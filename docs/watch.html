@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1928">
+  <meta name="description" content="Watch a pulley change from six holes to eight in WAO CAD. See the feature tree, rebuild and STEP readback in a 30-second screen recording.">
+  <meta property="og:title" content="WAO CAD · From six holes to eight">
+  <meta property="og:description" content="A 30-second screen recording of a parametric edit and STEP check. Watch in English or Simplified Chinese.">
+  <meta property="og:image" content="https://zhangtianruiwork-droid.github.io/WAO-CAD/media/poster-en.jpg">
+  <meta property="og:image:alt" content="WAO CAD pulley demonstration">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>From six holes to eight · WAO CAD</title>
+  <link rel="alternate" hreflang="en" href="https://zhangtianruiwork-droid.github.io/WAO-CAD/watch.html?lang=en">
+  <link rel="alternate" hreflang="zh-CN" href="https://zhangtianruiwork-droid.github.io/WAO-CAD/watch.html?lang=zh">
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./watch.css">
+  <script defer src="./watch.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="audible" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+  </svg>
+  <header>
+    <div class="shell top">
+      <a class="brand" href="./" data-cn-href="./?lang=zh"><img alt="" width="36" height="36" src="./assets/mark.svg">WAO CAD</a>
+      <nav aria-label="Navigation" data-cn-label="导航">
+        <a class="overview" href="./" data-cn-href="./?lang=zh" data-cn="项目首页">Overview</a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD#readme">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
+        <div class="locale" role="group" aria-label="Language · 语言">
+          <a data-lang="en" href="?lang=en" aria-current="true" lang="en" aria-label="English">EN</a>
+          <a data-lang="zh" href="?lang=zh" aria-current="false" lang="zh-CN">简体中文</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="heading">
+      <h1 id="title" data-cn="带轮从六孔改到八孔">From six holes to eight</h1>
+      <p class="duration"><span data-cn="操作实录">Screen recording</span> 00:30</p>
+    </div>
+    <figure>
+      <div class="frame">
+        <video id="film" controls playsinline preload="none" poster="./media/poster-en.jpg"
+               src="./media/wao-en.mp4" aria-labelledby="title" aria-describedby="description">
+          <a href="./media/wao-en.mp4">English MP4</a> · <a href="./media/wao-zh.mp4">中文 MP4</a>
+        </video>
+      </div>
+      <figcaption>
+        <button type="button" id="audio" hidden>
+          <svg aria-hidden="true"><use href="#audible"/></svg><span>Play with sound</span>
+        </button>
+        <span class="credit" data-cn="WAO CAD 7.0.2 实录，已剪辑加速并标注点击位置。">WAO CAD 7.0.2 screen capture with cuts, zooms and click highlights.</span>
+        <a id="movie" href="./media/wao-en.mp4" data-cn-href="./media/wao-zh.mp4" download>
+          <svg aria-hidden="true"><use href="#download"/></svg><span data-cn="下载中文版 MP4">Download English MP4</span>
+        </a>
+      </figcaption>
+    </figure>
+    <p id="problem" role="status" hidden data-cn="无法在当前浏览器播放。请下载 MP4，或切换到另一种语言。">Playback unavailable. Download the MP4 or switch languages.</p>
+    <section class="more" aria-labelledby="next">
+      <div>
+        <h2 id="next" data-cn="自己试一试">Try the edit</h2>
+        <p id="description" data-cn="Codex 通过 MCP 建立六孔带轮。在特征树中将孔数改为八个，实体体积减少 6,355.442 mm³。保存新版本后，重新读取 STEP 文件，核验导出实体。">Codex built the six-hole pulley via MCP. Changing the pattern to eight holes removes 6,355.442 mm³ from the solid. Save a new revision and read the STEP file back to verify the export.</p>
+        <a class="compare" href="./#pulley" data-cn-href="./?lang=zh#pulley"><span data-cn="在线对比两版带轮">Compare the two pulleys online</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="links">
+        <a class="primary" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Windows-x64.zip">
+          <svg aria-hidden="true"><use href="#download"/></svg><span data-cn="下载 Windows x64 安装包">Get WAO CAD for Windows x64</span>
+        </a>
+        <div>
+          <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Source.zip"><span data-cn="下载源码">Source code</span><svg aria-hidden="true"><use href="#download"/></svg></a>
+          <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/docs/contribute.md" data-cn-href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/docs/contribute.md#第一次参与-wao-cad"><span data-cn="第一次参与">First contribution</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+        </div>
+        <a class="install" href="./#setup" data-cn-href="./?lang=zh#setup" data-cn="未签名工程预览版 · 查看安装步骤">Unsigned preview · Setup instructions</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

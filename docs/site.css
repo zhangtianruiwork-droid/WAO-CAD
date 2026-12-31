@@ -29,6 +29,7 @@ h1 em{font-style:normal;color:var(--signal)}
 .lede{color:#b9c9d8;font-size:clamp(16px,1.25vw,19px);line-height:1.6;max-width:28em;letter-spacing:-.012em;text-wrap:pretty}
 .actions{gap:clamp(16px,2vw,32px);margin-top:28px;flex-wrap:wrap}
 .actions a{gap:10px;min-height:50px;font-size:15px;font-weight:650}
+#watch-demo svg{width:1.5em;height:1.5em;color:var(--signal)}
 .button{padding:0 22px;background:var(--signal);color:#081421;border-radius:5px}
 .button:hover{background:#ff8a55}
 .button svg{stroke-width:2.3}

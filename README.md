@@ -3,6 +3,11 @@
 </p>
 
 <p align="center">
+  <a href="https://zhangtianruiwork-droid.github.io/WAO-CAD/watch.html?lang=en"><img width="49%" src="docs/media/demo-en.gif" alt="▶ Watch in English · 30 seconds · Change a pulley from six holes to eight and verify the STEP export"></a>
+  <a href="https://zhangtianruiwork-droid.github.io/WAO-CAD/watch.html?lang=zh"><img width="49%" src="docs/media/demo-zh.gif" alt="▶ 中文操作实录 · 30 秒 · 带轮六孔改八孔，导出并回读 STEP"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/tag/v7.0.2"><img src="https://img.shields.io/github/v/release/zhangtianruiwork-droid/WAO-CAD?color=175272&amp;label=Windows%20x64" alt="Latest release for Windows x64"></a>
   <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/actions/workflows/ci.yml"><img src="https://github.com/zhangtianruiwork-droid/WAO-CAD/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows CI"></a>
   <a href="docs/agents.md"><img src="https://img.shields.io/badge/MCP-stdio-C84B14" alt="MCP over stdio"></a>

@@ -31,6 +31,7 @@ function translate() {
     el.href = 'https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/docs/'+text('agents.md', 'agents.zh-CN.md');
   }
   document.querySelector('.readme').href = 'https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/' + text('README.md', 'README.zh-CN.md');
+  get('watch-demo').href = text('./watch.html?lang=en', './watch.html?lang=zh');
   get('copy-result').textContent = '';
   for (const el of document.querySelectorAll('[data-assembly]')) el.href = text('./assembly.html','./assembly.html?lang=zh');
   if (failed) showFailure();
