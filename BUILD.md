@@ -1,6 +1,6 @@
 # Building and installing WAO CAD
 
-Windows x64 · engineering preview 7.0.0
+Windows x64 · engineering preview 7.0.1
 
 The [release kit](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/latest) contains the compiled WAO host, workers, web assets and notices. It lets you build a portable executable locally without installing developer tooling. The desktop UI is in Simplified Chinese.
 

@@ -157,7 +157,7 @@ fn handle(mut r: Request, app: &App, port: u16) {
         return reply(r, 405, json!({"ok":false}));
     }
     match path {
-        "/ping" => return reply(r, 200, json!({"app":"wao-7","version":"7.0.0"})),
+        "/ping" => return reply(r, 200, json!({"app":"wao-7","version":env!("CARGO_PKG_VERSION")})),
         "/local.json" => {
             return reply(
                 r,

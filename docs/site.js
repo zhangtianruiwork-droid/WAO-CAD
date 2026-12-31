@@ -4,25 +4,32 @@
 const get = id => document.getElementById(id);
 const canvas = get('part-view');
 const lang = new URL(location.href).searchParams.get('lang');
-let zh = lang === 'zh' || (lang !== 'en' && /^zh/i.test(navigator.language));
+let zh = /^zh(?:-cn)?$/i.test(lang ?? '');
+let showPrompt = false;
 let meshes, failed = false, mode = 'section', selected = 1;
 const labels = [...document.querySelectorAll('[data-zh]')].map(el => [el, el.textContent]);
 const descriptions = [...document.querySelectorAll('[data-label]')].map(el => [el, el.getAttribute('aria-label')]);
 const text = (en, cn) => zh ? cn : en;
 const decimal = new Intl.NumberFormat('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const alts = [...document.querySelectorAll('[data-alt]')].map(el => [el, el.alt]);
 const header = document.title;
 let yaw = 27, pitch = 31, dragging, frame, copyTimer;
 
 function translate() {
   document.documentElement.lang = text('en', 'zh-CN');
-  document.title = text(header, 'WAO CAD · 为 AI 智能体打造的参数化 CAD');
+  document.title = text(header, 'WAO CAD — 面向工程师与 AI 智能体的本地优先参数化 3D CAD');
   for (const [el, en] of labels) el.textContent = text(en, el.dataset.zh);
   for (const [el, en] of descriptions) {
     el.title = text(en, el.dataset.label);
     el.setAttribute('aria-label', el.title);
   }
-  get('language').lang = text('zh-CN', 'en');
-  get('language').textContent = text('中文', 'EN');
+  for (const [el, en] of alts) el.alt = text(en, el.dataset.alt);
+  get('english').setAttribute('aria-current',String(!zh));
+  get('chinese').setAttribute('aria-current',String(zh));
+  document.querySelector('.parallel').lang = text('zh-CN','en');
+  for (const el of document.querySelectorAll('[data-doc="agents"]')) {
+    el.href = 'https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/docs/'+text('agents.md', 'agents.zh-CN.md');
+  }
   document.querySelector('.readme').href = 'https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/' + text('README.md', 'README.zh-CN.md');
   get('copy-result').textContent = '';
   if (failed) showFailure();
@@ -32,21 +39,36 @@ function showFailure() {
   failed = true;
   get('notice').textContent = text('Could not load the 3D sample. Reload this page to retry.', '三维样件未加载，请刷新页面重试。');
 }
-get('language').onclick = () => {
-  zh = !zh;
-  translate();
-  const loc = new URL(location.href);
-  loc.searchParams.set('lang', zh ? 'zh' : 'en');
-  history.replaceState(null, '', loc);
-};
+for (const language of ['english','chinese']) {
+  get(language).addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    zh = language === 'chinese';
+    translate();
+    const loc = new URL(location.href);
+    loc.searchParams.set('lang', zh ? 'zh' : 'en');
+    history.replaceState(null, '', loc);
+  });
+}
+for (const target of ['prompt','config']) {
+  get('show-'+target).onclick = () => {
+    showPrompt = target === 'prompt';
+    get('show-prompt').setAttribute('aria-pressed',String(showPrompt));
+    get('show-config').setAttribute('aria-pressed',String(!showPrompt));
+    get('example').hidden = showPrompt;
+    get('prompt').hidden = !showPrompt;
+    get('copy-result').textContent = '';
+  };
+}
 get('copy-config').onclick = async () => {
   clearTimeout(copyTimer);
+  const source = get(showPrompt ? 'prompt' : 'config');
   try {
-    await navigator.clipboard.writeText(get('config').textContent);
-    get('copy-result').textContent = text('Copied. Update the path before use.', '已复制，请替换程序路径。');
+    await navigator.clipboard.writeText(source.textContent);
+    get('copy-result').textContent = showPrompt ? text('Prompt copied.', '已复制指令。') : text('Copied. Update the path before use.', '已复制，请替换程序路径。');
   } catch {
     const range = document.createRange();
-    range.selectNodeContents(get('config'));
+    range.selectNodeContents(source);
     window.getSelection().removeAllRanges();
     window.getSelection().addRange(range);
     get('copy-result').textContent = text('Text selected. Copy with Ctrl+C or ⌘C.', '已选中，请按 Ctrl+C 或 ⌘C 复制。');

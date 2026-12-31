@@ -4,13 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0c1928">
-  <meta name="description" content="WAO CAD is an open-source parametric CAD workbench for Windows. Compare two real cross sections and connect an AI agent through MCP.">
-  <meta property="og:title" content="WAO CAD · Parametric CAD for AI agents">
+  <meta name="description" content="Local-first parametric 3D CAD for engineers and AI agents. Inspect a real section, compare STEP volumes and connect your tools over MCP. Open source on Windows x64.">
+  <meta property="og:title" content="WAO CAD — Local-first parametric 3D CAD for engineers and AI agents">
   <meta property="og:description" content="Inspect a design change in 3D. Explore the open-source Windows workbench and its local MCP tools.">
   <meta property="og:image" content="https://zhangtianruiwork-droid.github.io/WAO-CAD/assets/social.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="WAO CAD — an exploded flange assembly and the WAO mark">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://zhangtianruiwork-droid.github.io/WAO-CAD/">
+  <meta name="twitter:card" content="summary_large_image">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>WAO CAD · Parametric CAD for AI agents</title>
+  <title>WAO CAD — Local-first parametric 3D CAD for engineers and AI agents</title>
+  <link rel="canonical" href="https://zhangtianruiwork-droid.github.io/WAO-CAD/">
+  <link rel="alternate" hreflang="en" href="https://zhangtianruiwork-droid.github.io/WAO-CAD/">
+  <link rel="alternate" hreflang="zh-CN" href="https://zhangtianruiwork-droid.github.io/WAO-CAD/?lang=zh">
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./site.css">
   <script defer src="./site.js"></script>
@@ -24,31 +32,40 @@
   <symbol id="orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"/><circle cx="12" cy="12" r="8"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 15V3h11"/></symbol>
 </svg>
-<div class="dark">
+<a href="#main" class="skip" data-zh="跳至主要内容">Skip to content</a>
+<div class="masthead dark">
   <header class="wrap">
-    <a class="wordmark" href="./"><img alt="" width="44" height="44" src="./assets/mark.svg">WAO CAD</a>
-    <nav>
-      <a href="#connect" class="desktop" data-zh="连接 AI">Connect an agent</a>
+    <a class="wordmark" href="#main" aria-label="WAO CAD"><span class="glyph" aria-hidden="true"></span><span>WAO CAD</span></a>
+    <nav aria-label="Main" data-label="主导航">
+      <a href="#workflow" class="desktop" data-zh="工作流">Workflow</a>
+      <a href="#connect" class="desktop" data-zh="连接 AI">AI &amp; MCP</a>
+      <a href="#validation" class="desktop" data-zh="验证记录">Validation</a>
       <a href="#community" class="desktop" data-zh="参与贡献">Contribute</a>
-      <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
-      <button type="button" id="language" lang="zh-CN">中文</button>
+      <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD" class="source">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
+      <div class="locale" role="group" aria-label="Language · 语言">
+        <a id="english" lang="en" href="?lang=en" aria-current="true" aria-label="English">EN</a>
+        <a id="chinese" lang="zh-CN" href="?lang=zh" aria-current="false">简体中文</a>
+      </div>
     </nav>
   </header>
-  <main>
+</div>
+<main id="main">
+  <div class="dark">
     <div class="hero wrap">
       <section class="intro">
-        <p class="kicker"><span class="pin"></span><span data-zh="开源工程预览版">Open source preview</span> <span class="version">v7.0</span></p>
-        <h1><span data-zh="参数化 CAD">Parametric CAD</span><br><em data-zh="为 AI 智能体打造">for AI agents</em><span class="period">.</span></h1>
-        <p class="lede" data-zh="让智能体修改尺寸，在本机检查几何变化。每次保存都会保留可重新打开的设计版本。">Let an agent change a dimension. Check the geometry on your PC and keep a revision you can reopen.</p>
+        <p class="kicker"><span class="pin"></span><span data-zh="开源工程预览版">Engineering preview</span> <span class="version">v7.0.1</span></p>
+        <h1><span data-zh="本地优先的">Local-first</span> <em data-zh="参数化 3D CAD">parametric 3D CAD</em> <span class="audience" data-zh="面向工程师与 AI 智能体">for engineers and AI agents</span></h1>
+        <p class="parallel" lang="zh-CN" data-zh="Local-first parametric 3D CAD for engineers and AI agents">面向工程师与 AI 智能体的本地优先参数化 3D CAD</p>
+        <p class="lede" data-zh="在桌面、命令行或 MCP 客户端中编辑同一棵特征树。项目保存在本机，导出 STEP 后可重新读取并核验几何。">Edit the same feature tree from the desktop, CLI or MCP. Keep revisions on your PC and verify the solid after STEP export.</p>
         <div class="actions">
-          <a class="button" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/latest"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="下载 Windows 安装包">Get the Windows kit</span></a>
+          <a class="button" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Windows-x64.zip"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="下载 Windows 安装包">Get the Windows kit</span></a>
           <a class="plain readme" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/README.md"><span data-zh="阅读文档">Read the docs</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
-        <p class="meta" data-zh="Windows x64 · 中文界面。首次安装从官方来源下载 Python 和 OCP，之后可离线建模。">Windows x64 · Chinese interface. Setup downloads Python and OCP from official sources. Model offline after setup.</p>
+        <p class="meta"><span data-zh="Windows x64 · 简体中文界面 · 未签名预览版">Windows x64 · Chinese UI · Unsigned preview</span><br><span data-zh="首次安装下载运行库，之后可离线建模。">Download the runtime once, then model offline.</span> <a href="#setup" data-zh="安装步骤">Setup guide</a></p>
       </section>
       <section class="viewer" id="demo" aria-labelledby="part">
         <div class="tools">
-          <h2 id="part"><i></i>Wave<span>.SLDPRT</span></h2>
+          <h2 id="part"><i></i>Wave<span>.SLDPRT</span><span class="tag" data-zh="原型实测">Prototype</span></h2>
           <div class="switch" role="group" aria-label="Geometry view" data-label="几何视图">
             <button type="button" id="section" aria-pressed="true" data-zh="剖面">Section</button>
             <button type="button" id="whole" aria-pressed="false" data-zh="完整">Solid</button>
@@ -76,49 +93,178 @@
       </section>
     </div>
     <section class="reading wrap">
-      <div class="rule"><span data-zh="样件测量记录">Sample measurements</span><span>01 / Wave</span></div>
+      <div class="rule"><span data-zh="样件测量记录">Sample measurements</span><a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/ACCEPTANCE.md" class="intext"><span data-zh="验证说明">Test notes</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
       <div class="reading-body">
-        <h2 data-zh="加厚 4 mm，通孔变盲孔。">Four extra millimeters close the hole.</h2>
+        <h2 data-zh="加厚 4 mm，通孔变盲孔。">A 4 mm change turns a through hole into a blind hole.</h2>
         <div>
           <p data-zh="切除从底面向上延伸 14 mm。板厚 12 mm 时孔贯穿，加厚到 16 mm 后留下 2 mm 材料。切换上方的板厚，再旋转剖面查看新增的孔底。">The cut starts underneath and runs up 14 mm. It passes through a 12 mm plate. At 16 mm, a 2 mm wall remains. Switch thicknesses above and rotate the section to see the new face.</p>
-          <p class="fine" data-zh="演示使用 7.0 原型的两份预计算 STEP 网格，体积来自原始实体。写回时用同源变体 WaveDeep 提供盲孔拓扑。浏览器只显示样件，不上传文件，也不运行 CAD 内核。">This example displays two precomputed STEP meshes from the 7.0 prototype. Volumes come from the solids. The edit used a matching WaveDeep variant for the blind-hole topology. The browser only displays the samples, with no file uploads or live CAD kernel.</p>
+          <p class="fine" data-zh="演示使用 7.0 原型的两份预计算 STEP 网格，体积来自原始实体。写回时用同源变体 WaveDeep 提供盲孔拓扑。浏览器只显示样件，不上传文件，也不运行 CAD 内核。">The 7.0 prototype used a matching WaveDeep variant to supply the new topology. Volumes were measured on the solids. This viewer uses precomputed STEP meshes with no uploads or browser-side CAD kernel.</p>
         </div>
       </div>
     </section>
-  </main>
-</div>
-<section class="connect wrap" id="connect">
-  <div>
-    <p class="label">MCP / STDIO</p>
-    <h2 data-zh="先让 AI 只读检查。">Start with read-only access.</h2>
-    <p data-zh="在支持 MCP 的客户端中填入实际程序路径。只读模式提供 36 个工具。受信任的客户端可用 --mcp 启用全部 53 个工具，包括保存版本。">Point your MCP client to the installed executable. Read-only mode offers 36 tools. For a trusted client, use --mcp to access all 53 tools, including saves.</p>
-    <p class="fine" data-zh="工具结果可能包含设计数据。如需保密，请使用获准的本地客户端和模型。">Tool results can contain design data. Use an approved local client and model for private work.</p>
   </div>
-  <div class="snippet">
-    <div><span>mcpServers.json</span><button id="copy-config" type="button"><svg aria-hidden="true"><use href="#copy"/></svg><span id="copy-text" data-zh="复制">Copy</span></button></div>
-    <pre tabindex="0"><code id="config">{
+  <section id="examples" class="wrap models">
+    <div class="model-head"><h2 data-zh="从真实的特征树开始。">Start with a feature tree.</h2><p data-zh="三件样品均由 WAO CAD 生成，STL 网格已在 7.0.1 版复测。选择样件可查看它的参数与特征定义。">Rendered from WAO CAD exports verified with 7.0.1. Select a part to inspect its parameters and feature order.</p></div>
+    <div class="gallery">
+      <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/split-clamp.json">
+        <img width="840" height="630" src="./assets/split-clamp.jpg" alt="Split clamp with counterbored mounting holes" data-alt="带沉孔的开口夹座" loading="lazy">
+        <span class="model-title"><b data-zh="开口夹座">Split clamp</b><small>JSON <svg aria-hidden="true"><use href="#out"/></svg></small></span>
+        <span class="spec" data-zh="夹持孔 Ø38 mm · 3 mm 开缝">Ø38 mm bore · 3 mm slot</span>
+      </a>
+      <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/pulley.json">
+        <img width="840" height="630" src="./assets/pulley.jpg" alt="Single-groove pulley and six web holes" data-alt="带六个减重孔的单槽带轮" loading="lazy">
+        <span class="model-title"><b data-zh="单槽带轮">Grooved pulley</b><small>JSON <svg aria-hidden="true"><use href="#out"/></svg></small></span>
+        <span class="spec" data-zh="旋转轮廓 · 六孔圆周阵列">Revolved profile · 6-hole pattern</span>
+      </a>
+      <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/heat-sink.json">
+        <img width="840" height="630" src="./assets/heat-sink.jpg" alt="Heat sink with two rows of fins" data-alt="双列鳍片散热器" loading="lazy">
+        <span class="model-title"><b data-zh="功率模块散热器">Heat sink</b><small>JSON <svg aria-hidden="true"><use href="#out"/></svg></small></span>
+        <span class="spec" data-zh="两列各 12 片 · 7 mm 节距">2 rows of 12 fins · 7 mm pitch</span>
+      </a>
+    </div>
+  </section>
+  <section class="chapter wrap" id="workflow">
+    <p class="label" data-zh="01 / 可复现的工作流">01 / Reproducible workflow</p>
+    <div class="chapter-title">
+      <h2 data-zh="改一个参数，核对两份实体。">Change one parameter. Check both solids.</h2>
+      <p data-zh="将带轮腹板上的六个孔改成八个。孔径和分度圆保持不变，轮毂孔和键槽也不动。保存新版本之前，先计算应去除多少材料。">Take the pulley from six web holes to eight. Keep the diameter, bolt circle, hub holes and keyway fixed. Predict how much material should disappear before saving the revision.</p>
+    </div>
+    <div class="pulley">
+      <figure>
+        <a href="./assets/pulley.svg"><img src="./assets/pulley.svg" alt="Pulley with six and eight Ø17 mm holes on an Ø84 mm pitch circle." data-alt="带轮改孔前后对照，分度圆直径 84 mm，六个直径 17 mm 的孔改为八个。" width="1536" height="660" loading="lazy"></a>
+        <figcaption><span data-zh="带轮 · 俯视图 · 单位 mm">Pulley · Plan view · mm</span><a href="./assets/pulley.svg" class="intext"><span data-zh="放大图纸">Open drawing</span><svg aria-hidden="true"><use href="#out"/></svg></a></figcaption>
+      </figure>
+      <div class="measure">
+        <p class="label" data-zh="实体体积变化">Solid volume change</p>
+        <strong>−6,355.442 <small>mm³</small></strong>
+        <p data-zh="两个直径 17 mm 的孔贯穿 14 mm 厚的腹板。计算出的去除体积与两次实测的体积差一致。">Two Ø17 mm holes pass through a 14 mm web. The measured change matches the volume of both cylinders.</p>
+        <code>2 × π × (17 / 2)² × 14</code>
+        <table>
+          <thead><tr><th data-zh="版本">Revision</th><th data-zh="孔数">Holes</th><th data-zh="体积 (mm³)">Volume (mm³)</th><th data-zh="STEP 回读">STEP</th></tr></thead>
+          <tbody><tr><th>P0001</th><td>6</td><td>184,162.910872</td><td data-zh="通过">Passed</td></tr>
+            <tr><th>P0002</th><td>8</td><td>177,807.468934</td><td data-zh="通过">Passed</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="walk">
+      <div><h3 data-zh="查看特征树">Inspect the features</h3><p data-zh="样件有四个特征。只改第二个特征里的阵列数量，保持其余操作的先后顺序。">Open the four-feature recipe. Edit the pattern count in the second feature and keep the operation order intact.</p>
+        <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/pulley.json">pulley.json <svg aria-hidden="true"><use href="#out"/></svg></a></div>
+      <div><h3 data-zh="预览并保存">Preview and save</h3><p data-zh="检查完整的特征列表和体积。确认后以当前版本为基础提交，旧版本仍可回看。">Review the complete feature list and volume. Commit against the current revision so the earlier version remains available.</p>
+        <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/docs/agents.md" data-doc="agents"><span data-zh="查看调用顺序">See the tool sequence</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
+      <div><h3 data-zh="重新打开并核验">Reopen and verify</h3><p data-zh="本地脚本会创建独立工作目录，重新读取两份 STEP，并校验实体体积和修改历史。">The local script creates a separate workspace, reopens both STEP files and checks the volume change and revision history.</p>
+        <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/pulley_roundtrip.py"><span data-zh="查看复测脚本">View the test script</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
+    </div>
+    <div class="sample-download"><a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Pulley-Example.zip"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="下载带轮示例 · ZIP">Download the pulley example · ZIP</span></a></div>
+  </section>
+  <div class="agent-band dark">
+    <section class="connect wrap" id="connect">
+      <div>
+        <p class="label" data-zh="02 / 本地 MCP 服务器">02 / Local MCP server</p>
+        <h2 data-zh="从只读检查开始。">Start with read-only access.</h2>
+        <p data-zh="将示例路径改为本机程序路径，在支持 stdio 的 MCP 客户端中启动。只读模式提供 36 个工具，可以读取项目并预览编辑。">Set the path to your local executable in a client that supports MCP over stdio. The 36 read-only tools can inspect projects and preview edits.</p>
+        <p class="fine" data-zh="仅在信任客户端时使用 --mcp 启用全部 53 个工具。写入不会等待桌面端逐次确认。请在客户端配置审批，并核对模型服务能否接收设计数据。">Use --mcp with a trusted client to enable all 53 tools. Writes can proceed without desktop confirmation. Configure approvals in your client and check where it sends design data.</p>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/docs/agents.md" data-doc="agents" class="intext"><span data-zh="阅读 AI 接入指南">Read the agent guide</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+      <div class="snippet">
+        <div>
+          <div role="group" class="code-tabs" data-label="切换示例" aria-label="Select example">
+            <button type="button" id="show-config" aria-pressed="true" data-zh="MCP 配置">MCP config</button>
+            <button type="button" id="show-prompt" aria-pressed="false" data-zh="示例指令">Try a prompt</button>
+          </div>
+          <button id="copy-config" type="button"><svg aria-hidden="true"><use href="#copy"/></svg><span id="copy-text" data-zh="复制">Copy</span></button>
+        </div>
+        <pre id="example" tabindex="0"><code id="config">{
   <b>"mcpServers"</b>: {
     <b>"wao"</b>: {
-      <b>"command"</b>: <i>"C:\\WAO\\WAO-CAD-7.0-x64.exe"</i>,
+      <b>"command"</b>: <i>"C:\\Apps\\WAO-CAD-7.0-x64.exe"</i>,
       <b>"args"</b>: [<i>"--mcp-readonly"</i>]
     }
   }
 }</code></pre>
-    <p id="copy-result" role="status"></p>
+        <p id="prompt" hidden data-zh="检查零件建模语法，生成一份轮毂样件的特征定义，以毫米为单位预览。列出特征名称、实体体积和 STEP 有效性，等待我确认。不要保存文件或向其他服务发送数据。">Inspect the part grammar and generate a hub recipe. Preview it in millimeters. List the feature names, solid volume and STEP validity. Wait for my review. Do not save files or send data to another service.</p>
+        <p id="copy-result" role="status"></p>
+      </div>
+    </section>
   </div>
-</section>
-<section class="community wrap" id="community">
-  <div>
-    <p class="label" data-zh="开源社区">Open development</p>
-    <h2 data-zh="带一个设计问题来。">Bring a design problem.</h2>
-    <p data-zh="用一个可公开的简单零件和一组测量值，帮助我们复现偏差。欢迎提交代码、译文和测试。">A synthetic part and a measurement can turn a design discrepancy into a regression test. Contributions in English and Chinese are welcome.</p>
-  </div>
-  <div class="links">
-    <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/CONTRIBUTING.md"><span data-zh="贡献指南">Contribution guide</span><svg aria-hidden="true"><use href="#out"/></svg></a>
-    <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new/choose"><span data-zh="反馈问题或建议">Report an issue or idea</span><svg aria-hidden="true"><use href="#out"/></svg></a>
-    <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/THIRD_PARTY.md"><span data-zh="开源依赖与致谢">Dependencies and credits</span><svg aria-hidden="true"><use href="#out"/></svg></a>
-  </div>
-</section>
-<footer class="wrap"><span>WAO CAD · <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/LICENSE">MIT</a></span><nav><a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/README.md">English</a><a lang="zh-CN" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/README.zh-CN.md">中文文档</a><a href="https://github.com/zhangtianruiwork-droid/WAO-CAD">GitHub</a></nav></footer>
+  <section class="chapter wrap checks" id="validation">
+    <p class="label" data-zh="03 / 验证记录与适用范围">03 / Validation and scope</p>
+    <div class="chapter-title">
+      <h2 data-zh="查看实测结果与限制。">What the preview can verify.</h2>
+      <p data-zh="以下数据来自 WAO CAD 7.0.1 公开版在 Windows x64 开发机上的测试。该机器安装了 SOLIDWORKS。标准安装包不包含原厂桌面适配器。">These results come from the public WAO CAD 7.0.1 build on a Windows x64 development PC with SOLIDWORKS installed. The standard kit excludes the SOLIDWORKS desktop adapter.</p>
+    </div>
+    <div class="stats">
+      <div><strong>34</strong><p data-zh="项 Rust 测试通过，覆盖主程序、文档引擎和桌面宿主。">Rust tests passed across the app, document engine and desktop host.</p></div>
+      <div><strong>10</strong><p data-zh="项原生文件结果，包括 8 份零件结果、1 组装配和 1 份关联图纸。">Native file outcomes covered eight part edits, one assembly and one linked drawing.</p></div>
+      <div><strong>21</strong><p data-zh="次 MCP 调用，覆盖 3 个原生项目、过期版本冲突及只读拒写。">MCP calls covered three native projects, a stale revision and a denied read-only write.</p></div>
+    </div>
+    <div class="scope">
+      <details open>
+        <summary data-zh="参数化零件与原生文件">Parts and native documents</summary>
+        <div><p data-zh="支持约束草图、拉伸、旋转、阵列和 STEP 回读。导入的 STEP 实体无法恢复源软件的特征历史。">Use constrained sketches, extrusions, revolves, patterns and STEP readback. Imported STEP solids do not recover the source feature history.</p>
+          <p data-zh="只支持部分 SLDPRT、SLDASM 和 SLDDRW 记录。改变拓扑时需要同源变体或合适的历史版本。请用副本测试，体积相同并不能证明设计意图完全一致。">Only selected SLDPRT, SLDASM and SLDDRW records are supported. Topology changes require a matching variant or a suitable prior revision. Work on copies. Matching volume alone cannot prove design intent survived.</p>
+          <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/NATIVE.md"><span data-zh="原生文件操作范围">Native file matrix</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
+      </details>
+      <details>
+        <summary data-zh="装配配合与关联工程图">Assembly mates and linked drawings</summary>
+        <div><p data-zh="嵌套装配支持刚性组、指定平移和部分基准面配合。柔性子装配和通用六自由度求解尚未覆盖。">Nested assemblies support rigid groups, specific translations and selected plane mates. Flexible subassemblies and general six-degree-of-freedom mating remain open.</p>
+          <p data-zh="指定矩形板件可更新成对的正视图、俯视图及现有公差。其他标注、明细表和缩略图仍需单独检查。">Linked updates cover particular two-view plate layouts and existing tolerances. Check other annotations, bills of materials and thumbnails separately.</p>
+          <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/ASSEMBLY7.md"><span data-zh="装配说明">Assembly notes</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+          <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/DRAWING7.md"><span data-zh="工程图说明">Drawing notes</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
+      </details>
+      <details>
+        <summary data-zh="工程分析与加工预演">Engineering analysis and toolpaths</summary>
+        <div><p data-zh="公差筛查、耦合计算和三轴刀路预演仍属实验功能。请独立核对单位、载荷、收敛性、夹具和控制器。软件未获生产认证，也未完成机床调试。">Tolerance screening, coupled calculations and three-axis toolpath review are experimental. Check units, loads, convergence, fixtures and controls independently. Production qualification and machine commissioning are outside these tests.</p>
+          <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/MULTI.md"><span data-zh="耦合计算">Coupled studies</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+          <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/POST.md"><span data-zh="离线刀路复核">Offline toolpath review</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
+      </details>
+      <details>
+        <summary data-zh="早期 AXIS 原型的隔离机测试">Earlier AXIS prototype study</summary>
+        <div><p data-zh="早期原型在没有安装 SOLIDWORKS 的 Microsoft Validation OS 虚拟机中处理了 12 组样件，之后在参考机上全部重新打开并强制重建。该测试只覆盖命令行。当前 WAO 安装包使用不同的程序及 OCP 版本，尚未在相同环境中复测。">The earlier prototype handled 12 sample sets in a Microsoft Validation OS guest without SOLIDWORKS. A reference machine reopened and force-rebuilt all 12. That command-line study used a different application and OCP build. The current WAO kit has yet to repeat it in the same environment.</p>
+          <a class="intext" href="./validation/final-evidence.json"><span data-zh="客机记录 JSON">Guest log · JSON</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+          <a class="intext" href="./validation/sw-reference.json"><span data-zh="参考机记录 JSON">Reference log · JSON</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
+      </details>
+    </div>
+    <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/ACCEPTANCE.md" class="intext"><span data-zh="查看完整验收记录与 SHA-256">All validation notes and SHA-256 digests</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+  </section>
+  <section class="setup wrap" id="setup">
+    <div>
+      <p class="label" data-zh="04 / 本地安装">04 / Local setup</p>
+      <h2 data-zh="在 Windows 上开始。">Start on Windows.</h2>
+      <p data-zh="适用 Windows x64，简体中文界面。请预留至少 1 GB 可用空间。建模无需安装 SOLIDWORKS 或接入大模型。">Windows x64, Simplified Chinese interface. Allow at least 1 GB of free space. Modeling works without SOLIDWORKS or an AI provider.</p>
+      <div class="actions">
+        <a class="button" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Windows-x64.zip"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="下载 Windows 安装包">Get the Windows kit</span></a>
+        <a class="plain" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/BUILD.md"><span data-zh="离线安装与构建">Offline setup &amp; build</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+      <div class="release-links"><a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/tag/v7.0.1" data-zh="v7.0.1 发行说明">v7.0.1 release notes</a><a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/SHA256SUMS.txt" data-zh="SHA-256 校验文件">SHA-256 checksums</a></div>
+    </div>
+    <ol>
+      <li><h3 data-zh="核验并解压">Verify and extract</h3><p data-zh="核对发行页上的校验值，解压至可写目录。此预览版尚未进行代码签名。">Check the release checksums and extract the unsigned preview to a writable directory.</p></li>
+      <li><h3>WAO-CAD-Setup-x64.exe</h3><p data-zh="运行安装程序并确认一次性下载。它会从上游下载 Python 和 OCP，核对固定的 SHA-256 摘要。">Run the setup helper. Approve the one-time Python and OCP downloads from upstream. Setup checks the pinned SHA-256 digests.</p></li>
+      <li><h3>WAO-CAD-7.0-x64.exe</h3><p data-zh="打开程序，在「零件工作台 → 新建」中选择内置样件与装配。首次安装完成后即可离线建模。">Launch the app. Choose 零件工作台 → 新建 to import examples and an assembly. After setup, modeling works offline.</p></li>
+    </ol>
+  </section>
+  <section class="community wrap" id="community">
+    <div>
+      <p class="label" data-zh="05 / 开源社区">05 / Open development</p>
+      <h2 data-zh="带一个设计问题来。">Bring a design problem.</h2>
+      <p data-zh="可公开的简单样件和一次测量，就能让设计偏差成为一条回归测试。欢迎用中文或英文提交案例、代码或译文。请勿公开客户图纸或访问凭据。">A synthetic part and a measurement can turn a design discrepancy into a regression test. Share a case, patch or translation in English or Chinese. Keep customer drawings and credentials private.</p>
+    </div>
+    <div class="links">
+      <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/CONTRIBUTING.md"><span data-zh="贡献指南">Contribution guide</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+      <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new/choose"><span data-zh="反馈问题或建议">Report an issue or idea</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+      <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/SECURITY.md"><span data-zh="安全问题与设计隐私">Security and design privacy</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+  </section>
+</main>
+<div class="dark end">
+  <section class="wrap credits">
+    <h2 data-zh="致谢开源社区">Built with open source</h2>
+    <p data-zh="Rust 负责应用和原生文档，Rattle 的 Rust 方言模块通过 rustc 编译。几何运算由 Python、CadQuery OCP 和 Open CASCADE 完成，cadmpeg 用于原生记录解码，Three.js 驱动桌面视口。感谢这些项目以及 Sculta Rattle 提供的早期启发。">Rust powers the app and native document workers. The Rattle Rust-dialect modules compile with rustc. Python, CadQuery OCP and Open CASCADE handle solids. cadmpeg decodes native records, and Three.js renders the desktop viewport. Thanks to their maintainers and to Sculta Rattle for early inspiration.</p>
+    <p data-zh="WAO CAD 原创代码使用 MIT 许可证。第三方组件遵循各自许可证。">The original WAO CAD code is MIT licensed. Third-party components retain their own licenses.</p>
+    <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/THIRD_PARTY.md"><span data-zh="开源项目与致谢">Projects and credits</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+    <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/licenses/DEPENDENCIES.md"><span data-zh="完整依赖清单">Dependency inventory</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+  </section>
+  <footer class="wrap"><span>WAO CAD · <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/LICENSE">MIT</a></span><nav><a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/README.md">English</a><a lang="zh-CN" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/README.zh-CN.md">中文文档</a><a href="https://github.com/zhangtianruiwork-droid/WAO-CAD">GitHub</a></nav></footer>
+</div>
 </body>
 </html>

@@ -108,7 +108,7 @@ pub fn openapi(app: &App, port: u16) -> V {
             "requestBody":{"required":true,"content":{"application/json":{"schema":fields(app,op,fieldspec,req)}}},
             "responses":{"200":{"description":"Check ok, warnings and revision before proceeding.","content":{"application/json":{"schema":{"type":"object","additionalProperties":true}}}}}}}));
     }
-    json!({"openapi":"3.1.0","info":{"title":"WAO CAD local","version":"7.0.0"},"servers":[{"url":format!("http://127.0.0.1:{port}")}],"paths":paths})
+    json!({"openapi":"3.1.0","info":{"title":"WAO CAD local","version":env!("CARGO_PKG_VERSION")},"servers":[{"url":format!("http://127.0.0.1:{port}")}],"paths":paths})
 }
 fn answer(app: &App, r: &V, ro: bool) -> V {
     let id = &r["id"];
@@ -121,7 +121,7 @@ fn answer(app: &App, r: &V, ro: bool) -> V {
                 Some(v @ ("2024-11-05" | "2025-03-26" | "2025-06-18" | "2025-11-25")) => v,
                 _ => "2025-11-25",
             };
-            json!({"protocolVersion":ver,"serverInfo":{"name":"WAO CAD","version":"7.0.0"},"capabilities":{"tools":{"listChanged":false}},
+            json!({"protocolVersion":ver,"serverInfo":{"name":"WAO CAD","version":env!("CARGO_PKG_VERSION")},"capabilities":{"tools":{"listChanged":false}},
                 "instructions":"Local parametric CAD. Use cad_eng_describe for saved-part engineering studies, cad_asm_describe for assemblies, cad_fab_describe for fabrication. Use cad_studio_describe for arbitrary parts, cad_describe for the flange assembly. Units mm. Inspect and preview, request approval for writes, commit with current base, then verify STEP. Never invent inspection data."})
         }
         "ping" => json!({}),

@@ -95,7 +95,7 @@ fn assemble(temp: &Path, to: &Path, cached: Option<&Path>) -> Result<()> {
         .arg("--version")
         .output()?;
     if !version.status.success()
-        || String::from_utf8_lossy(&version.stdout).trim() != "WAO CAD 7.0.0"
+        || String::from_utf8_lossy(&version.stdout).trim() != concat!("WAO CAD ", env!("CARGO_PKG_VERSION"))
     {
         return Err("WAO CAD version check failed".into());
     }

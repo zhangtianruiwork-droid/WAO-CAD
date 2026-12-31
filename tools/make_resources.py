@@ -22,8 +22,24 @@ def sdk_compiler():
 
 
 def refresh_icon():
-    """Convert the existing favicon to multi-resolution ICO. Optional build dependency only."""
+    """Place the original WAO outline on its app tile, then render every ICO size."""
+    from xml.etree import ElementTree
+    from xml.sax.saxutils import quoteattr
     import pymupdf
+
+    assets = ROOT / "docs/assets"
+    source = ElementTree.parse(assets / "wao-ink.svg").getroot()
+    if source.get("viewBox") != "0 0 996 428":
+        raise ValueError("Expected the WAO A1.1 996 × 428 artboard")
+    path, = source.findall("{http://www.w3.org/2000/svg}path")
+    outline = quoteattr(path.attrib["d"])
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="WAO CAD">
+  <rect width="256" height="256" rx="51" fill="#0C1928"/>
+  <path transform="translate(128 128) scale(.225) translate(-498 -214)" fill="#FF732D" fill-rule="evenodd" d={outline}/>
+</svg>
+"""
+    for dest in (assets / "mark.svg", ROOT / "web/favicon.svg"):
+        dest.write_bytes(svg.encode("utf-8"))
 
     sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
     header = bytearray(struct.pack("<HHH", 0, 1, len(sizes)))
@@ -45,7 +61,7 @@ def refresh_icon():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh-icon", action="store_true",
-                        help="Reconvert web/favicon.svg using PyMuPDF")
+                        help="Recreate the app marks and ICO from docs/assets/wao-ink.svg using PyMuPDF")
     options = parser.parse_args()
     if options.refresh_icon or not (TOOLS / "wao.ico").exists():
         refresh_icon()

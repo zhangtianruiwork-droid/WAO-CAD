@@ -1,0 +1,846 @@
+{
+  "product": "WAO CAD 7.0.1 Windows x64 engineering preview",
+  "environment": "Windows x64 development workstation with SOLIDWORKS installed. No desktop adapter in the kit. The tests below used the independent engine. No new clean-guest test.",
+  "setup_sha256": "c5202bef3a4e212979ccf8f70efae000fc8aca5b2db4f444f6ba6db76023b68b",
+  "app_sha256": "a9ba5f0a9c7c3ff769f0241a45e4033fb6732598ab51353780a233e26a09130b",
+  "online_offline_installs_match": true,
+  "logo_svg_sha256": "70ff8eed08709cd610b1f6c803b0fc1dd07170f592b011376c53a3295d7994ac",
+  "icon_sizes_verified_in_setup_and_app": 10,
+  "rust_tests_passed": {
+    "host": 29,
+    "native": 4,
+    "desktop": 1
+  },
+  "pulley": [
+    "P0001 | 6 holes | 184,162.910872 mm^3 | STEP valid",
+    "P0002 | 8 holes | 177,807.468934 mm^3 | STEP valid",
+    "Removed 6,355.441938 mm^3 | analytic check passed"
+  ],
+  "gallery": {
+    "split-clamp": {
+      "features": 10,
+      "volume_mm3": 98497.9878461796,
+      "step": {
+        "area_mm2": 24676.77343541611,
+        "bbox": [
+          -60.0,
+          -35.0,
+          -1e-07,
+          60.0,
+          35.0000001,
+          32.0000001
+        ],
+        "faces": 48,
+        "valid": true,
+        "volume_error_mm3": 3.026798367500305e-09,
+        "volume_mm3": 98497.98784617656
+      },
+      "stl_sha256": "33ad6b27697f1970f192cf4d682d34e256227bda12b52e48eb75a334bf0c469c",
+      "matches_gallery_bytes": true
+    },
+    "pulley": {
+      "features": 4,
+      "volume_mm3": 184162.91087190047,
+      "step": {
+        "area_mm2": 44752.62141290968,
+        "bbox": [
+          -64.0,
+          -64.0,
+          0.0,
+          64.0,
+          64.0,
+          27.0
+        ],
+        "faces": 35,
+        "valid": true,
+        "volume_error_mm3": 5.2677933126688004e-08,
+        "volume_mm3": 184162.91087195315
+      },
+      "stl_sha256": "9eb10fc90f11ca010819e1e67ccb17b13b049ff47833c7239ba8c3a1e0899c28",
+      "matches_gallery_bytes": true
+    },
+    "heat-sink": {
+      "features": 7,
+      "volume_mm3": 100857.6600685328,
+      "step": {
+        "area_mm2": 54849.73073557007,
+        "bbox": [
+          -56.0,
+          -36.0,
+          0.0,
+          56.0,
+          36.0,
+          30.0
+        ],
+        "faces": 230,
+        "valid": true,
+        "volume_error_mm3": 5.820766091346741e-10,
+        "volume_mm3": 100857.66006853335
+      },
+      "stl_sha256": "9e8f28f6243583899fb014ed967a73af0603df415c976d968b29710f38310a2e",
+      "matches_gallery_bytes": true
+    }
+  },
+  "native": {
+    "exe": "a9ba5f0a9c7c3ff769f0241a45e4033fb6732598ab51353780a233e26a09130b",
+    "checks": {
+      "Spline": {
+        "volume_mm3": 53138.53404516133,
+        "old_faces": 6,
+        "faces": 6,
+        "depth": 17.5,
+        "step_error_mm3": 2.597516868263483e-09,
+        "sha256": "4a341a2a7f7001dc4328162b518d83a6f114ea22645fe549d856df9cb81dcf5a",
+        "cache": {
+          "archive": {
+            "changes": 50,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 36437.851916682055,
+          "binary_mass_records": 2,
+          "display_strips": 16,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 53138.53404516133,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed"
+        },
+        "primary_only_reopen": true
+      },
+      "Oval": {
+        "volume_mm3": 34557.51918948772,
+        "old_faces": 3,
+        "faces": 3,
+        "depth": 11,
+        "step_error_mm3": 0.0,
+        "sha256": "de5f7663cdc7a4293e1f3ef2946a3967e006618fe45f1da67ac725518ee77851",
+        "cache": {
+          "archive": {
+            "changes": 21,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 37699.11184307752,
+          "binary_mass_records": 2,
+          "display_strips": 5,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 34557.51918948772,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed"
+        },
+        "primary_only_reopen": true
+      },
+      "RowReturn": {
+        "volume_mm3": 34266.94698188383,
+        "old_faces": 12,
+        "faces": 9,
+        "cache": {
+          "archive": {
+            "changes": 72,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 50012.47797694306,
+          "binary_mass_records": 2,
+          "display_strips": 31,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 34266.94698188383,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 12,
+            "mass_records": 1,
+            "reference_sha256": "3c97d08b1e69323a6a9699a6967eef690c34f521c791e42049e44a513c85572c",
+            "source": "N0001",
+            "to_faces": 9
+          }
+        }
+      },
+      "Row": {
+        "volume_mm3": 50012.47797694306,
+        "old_faces": 9,
+        "faces": 12,
+        "depth": 16,
+        "step_error_mm3": 1.4551915228366852e-11,
+        "sha256": "a966711660f3351241e60bd9c49fe9f5141d2afbaf92a97c4515cfaba6c7e262",
+        "cache": {
+          "archive": {
+            "changes": 43,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 37382.12398023691,
+          "binary_mass_records": 2,
+          "display_strips": 5,
+          "horizontal_faces": 5,
+          "mass_records": 1,
+          "native_mm3": 50012.47797694306,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 9,
+            "mass_records": 1,
+            "source": "RowDeep.SLDPRT",
+            "to_faces": 12
+          }
+        },
+        "primary_only_reopen": true
+      },
+      "WaveReturn": {
+        "volume_mm3": 33090.346584253166,
+        "old_faces": 8,
+        "faces": 7,
+        "cache": {
+          "archive": {
+            "changes": 62,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 48187.96188122376,
+          "binary_mass_records": 2,
+          "display_strips": 27,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 33090.346584253166,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 8,
+            "mass_records": 1,
+            "reference_sha256": "cce4e7a8b206346f54491260853d786f217a6683ecfd3439816523a1b399616a",
+            "source": "N0001",
+            "to_faces": 7
+          }
+        }
+      },
+      "Wave": {
+        "volume_mm3": 48187.96188122376,
+        "old_faces": 7,
+        "faces": 8,
+        "depth": 16,
+        "step_error_mm3": 2.459273673593998e-09,
+        "sha256": "e4b35f31508f73211245bb7180cb81673ab33cf12b05e9efec59a45757c4ab89",
+        "cache": {
+          "archive": {
+            "changes": 53,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 36098.559910094365,
+          "binary_mass_records": 2,
+          "display_strips": 19,
+          "horizontal_faces": 3,
+          "mass_records": 1,
+          "native_mm3": 48187.96188122376,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 7,
+            "mass_records": 1,
+            "source": "WaveDeep.SLDPRT",
+            "to_faces": 8
+          }
+        },
+        "primary_only_reopen": true
+      },
+      "RowDeep": {
+        "volume_mm3": 31151.76998353076,
+        "old_faces": 12,
+        "faces": 9,
+        "depth": 10,
+        "step_error_mm3": 0.0,
+        "sha256": "a1b13e787b06e8539b6480d8782807f8d4d521aab0f6b80fdd02eabf6d7d8d7a",
+        "cache": {
+          "archive": {
+            "changes": 72,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 56412.47797694306,
+          "binary_mass_records": 2,
+          "display_strips": 31,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 31151.76998353076,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 12,
+            "mass_records": 1,
+            "source": "Row.SLDPRT",
+            "to_faces": 9
+          }
+        },
+        "primary_only_reopen": true
+      },
+      "WaveDeep": {
+        "volume_mm3": 33090.346584253166,
+        "old_faces": 8,
+        "faces": 7,
+        "depth": 11,
+        "step_error_mm3": 1.7025740817189215e-09,
+        "sha256": "4343845c7a5033938008db439192bb673bf84f33a75c362e7f0d726f1b7b3d41",
+        "cache": {
+          "archive": {
+            "changes": 62,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 54260.93720067077,
+          "binary_mass_records": 2,
+          "display_strips": 27,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 33090.346584253166,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 8,
+            "mass_records": 1,
+            "source": "Wave.SLDPRT",
+            "to_faces": 7
+          }
+        },
+        "primary_only_reopen": true
+      },
+      "drawing": {
+        "links": [
+          {
+            "cached_mm": [
+              115.0,
+              140.0,
+              195.0,
+              180.0
+            ],
+            "configuration": "默认",
+            "driver_mm": 17.0,
+            "driver_name": "D1@AxisBase",
+            "model": "Plate.SLDPRT",
+            "projected_mm": [
+              115.0,
+              140.0,
+              195.0,
+              180.0
+            ],
+            "scale": 1.0,
+            "sheet": "图纸1",
+            "status": "bounds_match",
+            "view": "FrontAxis"
+          },
+          {
+            "cached_mm": [
+              115.0,
+              72.0,
+              195.0,
+              89.0
+            ],
+            "configuration": "默认",
+            "driver_mm": 17.0,
+            "driver_name": "D1@AxisBase",
+            "model": "Plate.SLDPRT",
+            "projected_mm": [
+              115.0,
+              72.0,
+              195.0,
+              89.0
+            ],
+            "scale": 1.0,
+            "sheet": "图纸1",
+            "status": "bounds_match",
+            "view": "TopAxis"
+          }
+        ],
+        "dims": [
+          {
+            "editable": true,
+            "kind": "symmetric",
+            "limit_mm": [
+              79.84,
+              80.16
+            ],
+            "lower_mm": -0.16,
+            "model": "Plate.SLDPRT",
+            "model_mm": 80.0,
+            "name": "RD1@FrontAxis",
+            "nominal_mm": 80.0,
+            "sheet": "图纸1",
+            "upper_mm": 0.16,
+            "view": "FrontAxis"
+          },
+          {
+            "editable": true,
+            "kind": "bilateral",
+            "limit_mm": [
+              16.71,
+              17.31
+            ],
+            "lower_mm": -0.29,
+            "model": "Plate.SLDPRT",
+            "model_mm": 17.0,
+            "name": "RD1@TopAxis",
+            "nominal_mm": 17.0,
+            "sheet": "图纸1",
+            "upper_mm": 0.31,
+            "view": "TopAxis"
+          }
+        ],
+        "hashes": {
+          "Plate.SLDDRW": "530fc01527b4121be31d32ce8ba7d5c77f8ecfaa83cf9a9e3ff75e70d8f253e7",
+          "Plate.SLDPRT": "d867ec9f6bd093f51c301df1a57ebf5fc4ef7b94a7d89c6d975b3dbc580f1c57",
+          "design.json": "cc1d0dc757d123f96d0586754dddc63a5cd1f0ef10e7747b7f747fe416e670da",
+          "sheet.png": "3b50f7a6a5cae6fa63734bd15c797524b1a7a41250b3f022377271a970cd826d",
+          "views.dxf": "73e3d9aecea96b0803d32d4f7d1e3c3515d5946e6165ca0c9278d4672cf39892",
+          "views.svg": "a0e34f92aaacbf918ff318a8b82a5e4ddac6dd0ebb692b8c24ef7302b47f2ab6"
+        }
+      },
+      "assembly": {
+        "solver": {
+          "cycle_residual_mm": 0.0,
+          "cycles": 0,
+          "dof": 6,
+          "groups": [
+            {
+              "components": [
+                "Block-1"
+              ],
+              "dof": 0,
+              "fixed": [
+                "Block-1"
+              ]
+            },
+            {
+              "components": [
+                "Block-2",
+                "Block-3",
+                "Unit-1"
+              ],
+              "dof": 6,
+              "fixed": []
+            }
+          ],
+          "method": "rigid-lock graph",
+          "positions_mm": {
+            "Block-1": [
+              -65.0,
+              -10.0,
+              -10.000000000000002
+            ],
+            "Block-2": [
+              1507.0000000000002,
+              225.99999999999997,
+              171.0
+            ],
+            "Block-3": [
+              1817.0,
+              216.0,
+              151.0
+            ],
+            "Unit-1": [
+              372.0000000000001,
+              146.00000000000003,
+              26.00000000000002
+            ]
+          },
+          "rank": 18,
+          "redundant_rows": 0,
+          "residual_mm": 2.220446049250313e-13,
+          "rows": 18,
+          "scope": "top-level rigid occurrences",
+          "solved": true,
+          "tolerance_mm": 1e-07
+        },
+        "moved": 15,
+        "leaf_instances": 12,
+        "hashes": {
+          "Block.SLDASM": "e338387b01f542c900555afbc7a17adf1bc98f5840d92b74fc435fa854850592",
+          "Nest.SLDASM": "c82e8a1132646324428b0efbd065a67d6296c44ef6baea2f4544581a294753a8",
+          "Plate.SLDPRT": "fd4dd196eb22537d068ccb4c0b84c0afa7ec936bdec602282d186cfa0100a0c2",
+          "Unit.SLDASM": "ceeaa71c2590ce89141715704559418f79fcfcb93083d3c415a41ee8518b3749",
+          "design.json": "67826471ed089ded685515fda1dfdecc02fe6893e315d1bdef6bb0b928b7e8be",
+          "preview.json": "d8c86dbf7f77207fdde7cea8b48457636e2ff52e0bf853cb4ce6312f18cb2da2"
+        }
+      }
+    }
+  },
+  "agent": {
+    "sha256": "a9ba5f0a9c7c3ff769f0241a45e4033fb6732598ab51353780a233e26a09130b",
+    "calls": [
+      {
+        "mode": "--mcp-readonly",
+        "op": "list",
+        "input": {},
+        "ok": true,
+        "revision": null,
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "commit",
+        "input": {
+          "id": "plate",
+          "base": "N0001",
+          "edit": {
+            "type": "dimension",
+            "name": "D1@AxisBase",
+            "value": 16
+          }
+        },
+        "ok": false,
+        "revision": null,
+        "code": -32602
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "plate"
+        },
+        "ok": true,
+        "revision": "N0001",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "list",
+        "input": {},
+        "ok": true,
+        "revision": null,
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "inspect",
+        "input": {
+          "id": "plate"
+        },
+        "ok": true,
+        "revision": "N0001",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "plate",
+          "base": "N0001",
+          "edit": {
+            "type": "dimension",
+            "name": "D1@AxisBase",
+            "value": 16,
+            "variant": "WaveDeep.SLDPRT"
+          }
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "plate",
+          "base": "N0001",
+          "edit": {
+            "type": "restore",
+            "revision": "N0001"
+          }
+        },
+        "ok": false,
+        "revision": null,
+        "code": "NATIVE_ERROR"
+      },
+      {
+        "mode": "--mcp",
+        "op": "inspect",
+        "input": {
+          "id": "nest"
+        },
+        "ok": true,
+        "revision": "N0001",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "nest",
+          "base": "N0001",
+          "edit": {
+            "type": "translate",
+            "name": "Block-2",
+            "value": [
+              32,
+              -4,
+              11
+            ]
+          }
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "inspect",
+        "input": {
+          "id": "sheet"
+        },
+        "ok": true,
+        "revision": "N0001",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "sheet",
+          "base": "N0001",
+          "edit": {
+            "type": "drawingTolerance",
+            "name": "RD1@TopAxis",
+            "lower_mm": -0.29,
+            "upper_mm": 0.31
+          }
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "sheet",
+          "base": "N0002",
+          "edit": {
+            "type": "drawingRefresh",
+            "model": "Plate.SLDPRT",
+            "partEdit": {
+              "type": "dimension",
+              "name": "D1@AxisBase",
+              "value": 17
+            }
+          }
+        },
+        "ok": true,
+        "revision": "N0003",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "list",
+        "input": {},
+        "ok": true,
+        "revision": null,
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "commit",
+        "input": {
+          "id": "plate",
+          "base": "N0001",
+          "edit": {
+            "type": "dimension",
+            "name": "D1@AxisBase",
+            "value": 16
+          }
+        },
+        "ok": false,
+        "revision": null,
+        "code": -32602
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "plate"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "verify",
+        "input": {
+          "id": "plate",
+          "revision": "N0002"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "plate"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "verify",
+        "input": {
+          "id": "nest",
+          "revision": "N0002"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "nest"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "verify",
+        "input": {
+          "id": "sheet",
+          "revision": "N0003"
+        },
+        "ok": true,
+        "revision": "N0003",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "sheet"
+        },
+        "ok": true,
+        "revision": "N0003",
+        "code": null
+      }
+    ],
+    "--mcp-readonly": 36,
+    "--mcp": 53,
+    "results": {
+      "plate": {
+        "rev": "N0002",
+        "sha256": "e4b35f31508f73211245bb7180cb81673ab33cf12b05e9efec59a45757c4ab89"
+      },
+      "nest": {
+        "rev": "N0002",
+        "sha256": "c82e8a1132646324428b0efbd065a67d6296c44ef6baea2f4544581a294753a8"
+      },
+      "sheet": {
+        "rev": "N0003",
+        "sha256": "530fc01527b4121be31d32ce8ba7d5c77f8ecfaa83cf9a9e3ff75e70d8f253e7"
+      }
+    }
+  },
+  "workflow": {
+    "test_gdt": [
+      "PASS 14 controls, MMC/LMC, coordinate and width calculations, compound frames, material references, SVG, CSV, JSON",
+      "PASS ASME subset and 12 invalid input checks",
+      "PASS 3-2-1 setup, bounded material datum shift, nested common translation, uncertainty guard bands",
+      "PASS parent artifact digest enforced"
+    ],
+    "test_linkage": [
+      "PASS closed six-bar collision, saved poses, XDE/STEP, ZIP trajectory, conflict and restore."
+    ],
+    "test_multi": [
+      "PASS multi. Analytic fields, errors, exports, mount, history and reopen."
+    ],
+    "test_native_ui": [
+      "PASS native.js simulated DOM and in-memory API: uploads, validation, history, downloads, verification, conversion, configuration and sheet switches, dimensions, properties, suppression and drawing scale. 39 mock requests",
+      "PASS WAO 7 independent native UI payloads"
+    ],
+    "test_post": [
+      "PASS NC playback, reverse seeking, stock heights and midpoint kinematics 3712",
+      "PASS linuxcnc 3712 positions, 928 passes, 13706ed735b97c719f18dce4d07db0d29b7744d37577392831b8cc07fc632197",
+      "PASS NC playback, reverse seeking, stock heights and midpoint kinematics 3712",
+      "PASS original Grbl parser Grbl 1.1h parser, 3725 lines, 3712 motion calls max position error 4.549454545310638e-05",
+      "PASS grbl 3712 positions, 928 passes, e6a422cc9f91fda0b439fed5797cc69a2d3cc4649294d969479a24a96b558c4f",
+      "PASS post rejects unsupported input, mismatch, limits, swept collision and tampering.",
+      "PASS post after reopen, independent offline replay only."
+    ],
+    "test_quality_ui": [
+      "PASS quality.js simulated DOM. Empty cases, scoped source/part/revision, anchors, pending data, dirty guard, invalid JSON and numbers, controller settings, archive links, verification and history. Calls: 81 src parameter: tested"
+    ],
+    "test_spatial": [
+      "PASS closure, analytic derivatives, prescribed acceleration, energy and load torque, branch limits and Jacobian rank.",
+      "PASS pinned 3D placements, STEP readback, collision checks, CSV, versions and restored parameters."
+    ],
+    "test_studies": [
+      "PASS engineering. Reopen preserved 9 studies and separated revisions."
+    ],
+    "test_surface": [
+      "PASS rational center, curvature and exact rectangular domain trim",
+      "PASS shape-preserving U/V insertions, repeated knots and endpoint derivatives",
+      "PASS downstream cut through trimmed surface, version conflict, restore and STEP/STL package",
+      "PASS invalid weights, folds, knot vectors, trims, domains and operation order",
+      "PASS exact splits, three fused patches, G0/G1/G2 tests, shared knots and tangent alignment",
+      "PASS concave XY boundary, polygon and circular holes, expected volume, STEP checks and history"
+    ],
+    "test_release": [
+      "PASS release"
+    ],
+    "test_assist": [
+      "PASS assist. Explicit commits passed, no fixture token in responses, logs or project data."
+    ],
+    "test_showcase": [
+      "PASS offline showcase, assembly links, STEP readbacks and conflict check."
+    ]
+  },
+  "notes": "Synthetic documents. Mock provider responses. Simulated DOM for UI checks. CAM used offline replay and a Grbl parser, with no physical machine."
+}

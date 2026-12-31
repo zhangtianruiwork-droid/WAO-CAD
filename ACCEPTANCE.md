@@ -1,6 +1,26 @@
 # Validation notes · WAO CAD 7.0
 
-## Current public build
+## 7.0.1 · WAO identity and public gallery
+
+[Machine-readable test record](docs/validation/wao-7.0.1.json) · [Gallery verification](examples/verify_gallery.py) · [Installation](BUILD.md)
+
+This patch updates the application identity, documentation and version reporting. It does not extend the geometry kernel or native file coverage. The setup and portable EXE both contain the ten new icon sizes. The program retains the filename `WAO-CAD-7.0-x64.exe` and the 7.0 data directory. Use a new extraction directory to keep the previous EXE intact.
+
+| Check | What we measured on Windows x64 |
+|---|---|
+| Setup | Online and offline assembly produced byte-identical applications. Setup SHA-256 `c5202bef3a4e212979ccf8f70efae000fc8aca5b2db4f444f6ba6db76023b68b`. Assembled EXE SHA-256 `a9ba5f0a9c7c3ff769f0241a45e4033fb6732598ab51353780a233e26a09130b`. |
+| Gallery | The three [sample designs](examples) rebuilt successfully. STEP readback matched the expected face counts and volumes within 0.00001 mm³. Each STL matched its published mesh byte for byte. |
+| Editable revisions | Two additional Ø17 mm through holes removed 6,355.441938 mm³. The [pulley test](examples/pulley_roundtrip.py) checked both exports and the two-entry history. |
+| Application | All 34 Rust tests passed. Two simulated UI suites passed. The release and showcase tests checked parts, assemblies, downloads and stale writes. |
+| Native documents | The eight part outcomes, one assembly and one linked drawing reproduced all ten result objects in the 7.0.0 record. These are synthetic fixtures. |
+| Agent access | 21 native MCP calls, including four edits, read-only denial and stale-base rejection. The assistant tests used local protocol fixtures for three provider formats. |
+| Engineering | Seven offline studies and workflow suites passed, including surface checks, mechanism tests, tolerance checks and postprocessing. The Grbl parser test ran offline. No machine was connected. |
+
+These tests ran on a development workstation with SOLIDWORKS installed. The release kit omits the desktop adapter. Neither the 7.0.1 nor the 7.0.0 build was tested in the historical clean guest described below.
+
+## 7.0.0 · First public build
+
+[Machine-readable test record](docs/validation/wao-7.0.0.json)
 
 Tested on Windows x64. The development machine has SOLIDWORKS installed. The standard setup kit contains no SOLIDWORKS desktop bridge or interop assemblies. Keep these results separate from the earlier virtual machine run below.
 

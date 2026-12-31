@@ -1,6 +1,6 @@
 [package]
 name = "wao-cad"
-version = "7.0.0"
+version = "7.0.1"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/zhangtianruiwork-droid/WAO-CAD"

@@ -190,7 +190,7 @@ fn direct_file(s: &str) -> bool {
 fn run(args: &[String]) -> Result<()> {
     let mode = args.first().map(String::as_str).unwrap_or("");
     if mode == "--version" {
-        println!("WAO CAD 7.0.0");
+        println!("WAO CAD {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     if matches!(

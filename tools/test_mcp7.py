@@ -36,7 +36,7 @@ def run(home):
                 assert r['id']==counter
                 return r
             hello=send('initialize',dict(protocolVersion='2025-06-18',capabilities={},clientInfo=dict(name='offline-lab',version='1')))
-            assert hello['result']['serverInfo']['version']=='7.0.0'
+            assert hello['result']['serverInfo']['version']=='7.0.1'
             send('notifications/initialized',{},True)
             tools={t['name']:t for t in send('tools/list',{})['result']['tools']}
             evidence[mode]=len(tools)

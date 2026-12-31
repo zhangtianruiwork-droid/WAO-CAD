@@ -1,0 +1,839 @@
+{
+  "product": "WAO CAD 7.0.0 Windows x64 engineering preview",
+  "repository": "https://github.com/zhangtianruiwork-droid/WAO-CAD",
+  "commit": "6eb705844b5d0bcef1a8196574e58a0b8f7675c7",
+  "environment": "Windows x64 development host. SOLIDWORKS present but not invoked by this build. No clean-guest claim for this binary.",
+  "setup_sha256": "807114857fba417b96e3f75cdfcf2665291bbd8bd5f18b9789da65419733fad6",
+  "app_sha256": "f8c3a26169af394d8a223acc0b8192a019db78b5bbecbfdae1953fcdaec7c391",
+  "online_offline_installs_match": true,
+  "public_download_hashes": {
+    "SHA256SUMS.txt": "7fa00d3b2eccd6a444c7d2304194088ca04489aac995482b26feeee9300add74",
+    "WAO-CAD-7.0.0-Pulley-Example.zip": "ac8f562b6d2e7448a9f34c3c9fa06c85150f923c4255d8e0f38cacd4b9668895",
+    "WAO-CAD-7.0.0-Source.zip": "875419c6d1540bf3f81025f9f927e595a5ff46ba831c078eff146050d584c796",
+    "WAO-CAD-7.0.0-Windows-x64.zip": "1ddd05c701a005765ebed94035985f76334a2f0d552a535b7451719cfcb2e27a"
+  },
+  "native": {
+    "exe": "f8c3a26169af394d8a223acc0b8192a019db78b5bbecbfdae1953fcdaec7c391",
+    "checks": {
+      "Spline": {
+        "volume_mm3": 53138.53404516133,
+        "old_faces": 6,
+        "faces": 6,
+        "depth": 17.5,
+        "step_error_mm3": 2.597516868263483e-09,
+        "sha256": "4a341a2a7f7001dc4328162b518d83a6f114ea22645fe549d856df9cb81dcf5a",
+        "cache": {
+          "archive": {
+            "changes": 50,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 36437.851916682055,
+          "binary_mass_records": 2,
+          "display_strips": 16,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 53138.53404516133,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed"
+        },
+        "primary_only_reopen": true
+      },
+      "Oval": {
+        "volume_mm3": 34557.51918948772,
+        "old_faces": 3,
+        "faces": 3,
+        "depth": 11,
+        "step_error_mm3": 0.0,
+        "sha256": "de5f7663cdc7a4293e1f3ef2946a3967e006618fe45f1da67ac725518ee77851",
+        "cache": {
+          "archive": {
+            "changes": 21,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 37699.11184307752,
+          "binary_mass_records": 2,
+          "display_strips": 5,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 34557.51918948772,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed"
+        },
+        "primary_only_reopen": true
+      },
+      "RowReturn": {
+        "volume_mm3": 34266.94698188383,
+        "old_faces": 12,
+        "faces": 9,
+        "cache": {
+          "archive": {
+            "changes": 72,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 50012.47797694306,
+          "binary_mass_records": 2,
+          "display_strips": 31,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 34266.94698188383,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 12,
+            "mass_records": 1,
+            "reference_sha256": "3c97d08b1e69323a6a9699a6967eef690c34f521c791e42049e44a513c85572c",
+            "source": "N0001",
+            "to_faces": 9
+          }
+        }
+      },
+      "Row": {
+        "volume_mm3": 50012.47797694306,
+        "old_faces": 9,
+        "faces": 12,
+        "depth": 16,
+        "step_error_mm3": 1.4551915228366852e-11,
+        "sha256": "a966711660f3351241e60bd9c49fe9f5141d2afbaf92a97c4515cfaba6c7e262",
+        "cache": {
+          "archive": {
+            "changes": 43,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 37382.12398023691,
+          "binary_mass_records": 2,
+          "display_strips": 5,
+          "horizontal_faces": 5,
+          "mass_records": 1,
+          "native_mm3": 50012.47797694306,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 9,
+            "mass_records": 1,
+            "source": "RowDeep.SLDPRT",
+            "to_faces": 12
+          }
+        },
+        "primary_only_reopen": true
+      },
+      "WaveReturn": {
+        "volume_mm3": 33090.346584253166,
+        "old_faces": 8,
+        "faces": 7,
+        "cache": {
+          "archive": {
+            "changes": 62,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 48187.96188122376,
+          "binary_mass_records": 2,
+          "display_strips": 27,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 33090.346584253166,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 8,
+            "mass_records": 1,
+            "reference_sha256": "cce4e7a8b206346f54491260853d786f217a6683ecfd3439816523a1b399616a",
+            "source": "N0001",
+            "to_faces": 7
+          }
+        }
+      },
+      "Wave": {
+        "volume_mm3": 48187.96188122376,
+        "old_faces": 7,
+        "faces": 8,
+        "depth": 16,
+        "step_error_mm3": 2.459273673593998e-09,
+        "sha256": "e4b35f31508f73211245bb7180cb81673ab33cf12b05e9efec59a45757c4ab89",
+        "cache": {
+          "archive": {
+            "changes": 53,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 36098.559910094365,
+          "binary_mass_records": 2,
+          "display_strips": 19,
+          "horizontal_faces": 3,
+          "mass_records": 1,
+          "native_mm3": 48187.96188122376,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 7,
+            "mass_records": 1,
+            "source": "WaveDeep.SLDPRT",
+            "to_faces": 8
+          }
+        },
+        "primary_only_reopen": true
+      },
+      "RowDeep": {
+        "volume_mm3": 31151.76998353076,
+        "old_faces": 12,
+        "faces": 9,
+        "depth": 10,
+        "step_error_mm3": 0.0,
+        "sha256": "a1b13e787b06e8539b6480d8782807f8d4d521aab0f6b80fdd02eabf6d7d8d7a",
+        "cache": {
+          "archive": {
+            "changes": 72,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 56412.47797694306,
+          "binary_mass_records": 2,
+          "display_strips": 31,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 31151.76998353076,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 12,
+            "mass_records": 1,
+            "source": "Row.SLDPRT",
+            "to_faces": 9
+          }
+        },
+        "primary_only_reopen": true
+      },
+      "WaveDeep": {
+        "volume_mm3": 33090.346584253166,
+        "old_faces": 8,
+        "faces": 7,
+        "depth": 11,
+        "step_error_mm3": 1.7025740817189215e-09,
+        "sha256": "4343845c7a5033938008db439192bb673bf84f33a75c362e7f0d726f1b7b3d41",
+        "cache": {
+          "archive": {
+            "changes": 62,
+            "members": 8,
+            "path": "WAO local records"
+          },
+          "before_mm3": 54260.93720067077,
+          "binary_mass_records": 2,
+          "display_strips": 27,
+          "horizontal_faces": 2,
+          "mass_records": 1,
+          "native_mm3": 33090.346584253166,
+          "partitions": 1,
+          "planes_changed": 1,
+          "status": "refreshed",
+          "topology": {
+            "archive": {
+              "changes": 9,
+              "members": 8,
+              "path": "WAO local records"
+            },
+            "design_checked": true,
+            "from_faces": 8,
+            "mass_records": 1,
+            "source": "Wave.SLDPRT",
+            "to_faces": 7
+          }
+        },
+        "primary_only_reopen": true
+      },
+      "drawing": {
+        "links": [
+          {
+            "cached_mm": [
+              115.0,
+              140.0,
+              195.0,
+              180.0
+            ],
+            "configuration": "默认",
+            "driver_mm": 17.0,
+            "driver_name": "D1@AxisBase",
+            "model": "Plate.SLDPRT",
+            "projected_mm": [
+              115.0,
+              140.0,
+              195.0,
+              180.0
+            ],
+            "scale": 1.0,
+            "sheet": "图纸1",
+            "status": "bounds_match",
+            "view": "FrontAxis"
+          },
+          {
+            "cached_mm": [
+              115.0,
+              72.0,
+              195.0,
+              89.0
+            ],
+            "configuration": "默认",
+            "driver_mm": 17.0,
+            "driver_name": "D1@AxisBase",
+            "model": "Plate.SLDPRT",
+            "projected_mm": [
+              115.0,
+              72.0,
+              195.0,
+              89.0
+            ],
+            "scale": 1.0,
+            "sheet": "图纸1",
+            "status": "bounds_match",
+            "view": "TopAxis"
+          }
+        ],
+        "dims": [
+          {
+            "editable": true,
+            "kind": "symmetric",
+            "limit_mm": [
+              79.84,
+              80.16
+            ],
+            "lower_mm": -0.16,
+            "model": "Plate.SLDPRT",
+            "model_mm": 80.0,
+            "name": "RD1@FrontAxis",
+            "nominal_mm": 80.0,
+            "sheet": "图纸1",
+            "upper_mm": 0.16,
+            "view": "FrontAxis"
+          },
+          {
+            "editable": true,
+            "kind": "bilateral",
+            "limit_mm": [
+              16.71,
+              17.31
+            ],
+            "lower_mm": -0.29,
+            "model": "Plate.SLDPRT",
+            "model_mm": 17.0,
+            "name": "RD1@TopAxis",
+            "nominal_mm": 17.0,
+            "sheet": "图纸1",
+            "upper_mm": 0.31,
+            "view": "TopAxis"
+          }
+        ],
+        "hashes": {
+          "Plate.SLDDRW": "530fc01527b4121be31d32ce8ba7d5c77f8ecfaa83cf9a9e3ff75e70d8f253e7",
+          "Plate.SLDPRT": "d867ec9f6bd093f51c301df1a57ebf5fc4ef7b94a7d89c6d975b3dbc580f1c57",
+          "design.json": "cc1d0dc757d123f96d0586754dddc63a5cd1f0ef10e7747b7f747fe416e670da",
+          "sheet.png": "3b50f7a6a5cae6fa63734bd15c797524b1a7a41250b3f022377271a970cd826d",
+          "views.dxf": "73e3d9aecea96b0803d32d4f7d1e3c3515d5946e6165ca0c9278d4672cf39892",
+          "views.svg": "a0e34f92aaacbf918ff318a8b82a5e4ddac6dd0ebb692b8c24ef7302b47f2ab6"
+        }
+      },
+      "assembly": {
+        "solver": {
+          "cycle_residual_mm": 0.0,
+          "cycles": 0,
+          "dof": 6,
+          "groups": [
+            {
+              "components": [
+                "Block-1"
+              ],
+              "dof": 0,
+              "fixed": [
+                "Block-1"
+              ]
+            },
+            {
+              "components": [
+                "Block-2",
+                "Block-3",
+                "Unit-1"
+              ],
+              "dof": 6,
+              "fixed": []
+            }
+          ],
+          "method": "rigid-lock graph",
+          "positions_mm": {
+            "Block-1": [
+              -65.0,
+              -10.0,
+              -10.000000000000002
+            ],
+            "Block-2": [
+              1507.0000000000002,
+              225.99999999999997,
+              171.0
+            ],
+            "Block-3": [
+              1817.0,
+              216.0,
+              151.0
+            ],
+            "Unit-1": [
+              372.0000000000001,
+              146.00000000000003,
+              26.00000000000002
+            ]
+          },
+          "rank": 18,
+          "redundant_rows": 0,
+          "residual_mm": 2.220446049250313e-13,
+          "rows": 18,
+          "scope": "top-level rigid occurrences",
+          "solved": true,
+          "tolerance_mm": 1e-07
+        },
+        "moved": 15,
+        "leaf_instances": 12,
+        "hashes": {
+          "Block.SLDASM": "e338387b01f542c900555afbc7a17adf1bc98f5840d92b74fc435fa854850592",
+          "Nest.SLDASM": "c82e8a1132646324428b0efbd065a67d6296c44ef6baea2f4544581a294753a8",
+          "Plate.SLDPRT": "fd4dd196eb22537d068ccb4c0b84c0afa7ec936bdec602282d186cfa0100a0c2",
+          "Unit.SLDASM": "ceeaa71c2590ce89141715704559418f79fcfcb93083d3c415a41ee8518b3749",
+          "design.json": "67826471ed089ded685515fda1dfdecc02fe6893e315d1bdef6bb0b928b7e8be",
+          "preview.json": "d8c86dbf7f77207fdde7cea8b48457636e2ff52e0bf853cb4ce6312f18cb2da2"
+        }
+      }
+    }
+  },
+  "standalone": {
+    "exe": "f8c3a26169af394d8a223acc0b8192a019db78b5bbecbfdae1953fcdaec7c391",
+    "tests": {
+      "plate": {
+        "sha256": "47c21faaabfb6e164ba8e6e9d941e6cb0683f2967555c9975281f2928ba9eecc",
+        "revision": "N0003",
+        "name": "Plate.SLDPRT",
+        "features": 7,
+        "sketches": 2,
+        "parameters": 1,
+        "volume": 57599.99999999999,
+        "diagnostics": 10,
+        "stale": false
+      },
+      "mount": {
+        "sha256": "a313a536caad28f978aab51c72eb771599f4b2f6d7afa38250ccb573d78bf16c",
+        "revision": "N0003",
+        "name": "Mount.SLDPRT",
+        "features": 32,
+        "sketches": 14,
+        "parameters": 27,
+        "volume": 182364.15715525384,
+        "diagnostics": 8,
+        "stale": false
+      },
+      "sheet": {
+        "sha256": "6f2caa4af8e39cca70747ab79766b023cd2c044a88a6c7626d410f70a5f9f555",
+        "revision": "N0002",
+        "name": "Plate.SLDDRW",
+        "features": 0,
+        "sketches": 0,
+        "parameters": 0,
+        "volume": null,
+        "diagnostics": 3,
+        "stale": false
+      },
+      "pair": {
+        "sha256": "cde8c7d382c1469564f6e497567092928cc085ee7f6bf558501eb0889ee56797",
+        "revision": "N0002",
+        "name": "Pair.SLDASM",
+        "features": 0,
+        "sketches": 0,
+        "parameters": 0,
+        "volume": null,
+        "diagnostics": 7,
+        "stale": false
+      }
+    }
+  },
+  "agent": {
+    "sha256": "f8c3a26169af394d8a223acc0b8192a019db78b5bbecbfdae1953fcdaec7c391",
+    "calls": [
+      {
+        "mode": "--mcp-readonly",
+        "op": "list",
+        "input": {},
+        "ok": true,
+        "revision": null,
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "commit",
+        "input": {
+          "id": "plate",
+          "base": "N0001",
+          "edit": {
+            "type": "dimension",
+            "name": "D1@AxisBase",
+            "value": 16
+          }
+        },
+        "ok": false,
+        "revision": null,
+        "code": -32602
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "plate"
+        },
+        "ok": true,
+        "revision": "N0001",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "list",
+        "input": {},
+        "ok": true,
+        "revision": null,
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "inspect",
+        "input": {
+          "id": "plate"
+        },
+        "ok": true,
+        "revision": "N0001",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "plate",
+          "base": "N0001",
+          "edit": {
+            "type": "dimension",
+            "name": "D1@AxisBase",
+            "value": 16,
+            "variant": "WaveDeep.SLDPRT"
+          }
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "plate",
+          "base": "N0001",
+          "edit": {
+            "type": "restore",
+            "revision": "N0001"
+          }
+        },
+        "ok": false,
+        "revision": null,
+        "code": "NATIVE_ERROR"
+      },
+      {
+        "mode": "--mcp",
+        "op": "inspect",
+        "input": {
+          "id": "nest"
+        },
+        "ok": true,
+        "revision": "N0001",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "nest",
+          "base": "N0001",
+          "edit": {
+            "type": "translate",
+            "name": "Block-2",
+            "value": [
+              32,
+              -4,
+              11
+            ]
+          }
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "inspect",
+        "input": {
+          "id": "sheet"
+        },
+        "ok": true,
+        "revision": "N0001",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "sheet",
+          "base": "N0001",
+          "edit": {
+            "type": "drawingTolerance",
+            "name": "RD1@TopAxis",
+            "lower_mm": -0.29,
+            "upper_mm": 0.31
+          }
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp",
+        "op": "commit",
+        "input": {
+          "id": "sheet",
+          "base": "N0002",
+          "edit": {
+            "type": "drawingRefresh",
+            "model": "Plate.SLDPRT",
+            "partEdit": {
+              "type": "dimension",
+              "name": "D1@AxisBase",
+              "value": 17
+            }
+          }
+        },
+        "ok": true,
+        "revision": "N0003",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "list",
+        "input": {},
+        "ok": true,
+        "revision": null,
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "commit",
+        "input": {
+          "id": "plate",
+          "base": "N0001",
+          "edit": {
+            "type": "dimension",
+            "name": "D1@AxisBase",
+            "value": 16
+          }
+        },
+        "ok": false,
+        "revision": null,
+        "code": -32602
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "plate"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "verify",
+        "input": {
+          "id": "plate",
+          "revision": "N0002"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "plate"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "verify",
+        "input": {
+          "id": "nest",
+          "revision": "N0002"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "nest"
+        },
+        "ok": true,
+        "revision": "N0002",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "verify",
+        "input": {
+          "id": "sheet",
+          "revision": "N0003"
+        },
+        "ok": true,
+        "revision": "N0003",
+        "code": null
+      },
+      {
+        "mode": "--mcp-readonly",
+        "op": "inspect",
+        "input": {
+          "id": "sheet"
+        },
+        "ok": true,
+        "revision": "N0003",
+        "code": null
+      }
+    ],
+    "--mcp-readonly": 36,
+    "--mcp": 53,
+    "results": {
+      "plate": {
+        "rev": "N0002",
+        "sha256": "e4b35f31508f73211245bb7180cb81673ab33cf12b05e9efec59a45757c4ab89"
+      },
+      "nest": {
+        "rev": "N0002",
+        "sha256": "c82e8a1132646324428b0efbd065a67d6296c44ef6baea2f4544581a294753a8"
+      },
+      "sheet": {
+        "rev": "N0003",
+        "sha256": "530fc01527b4121be31d32ce8ba7d5c77f8ecfaa83cf9a9e3ff75e70d8f253e7"
+      }
+    }
+  },
+  "workflow": {
+    "published-gdt": [
+      "PASS 14 controls, MMC/LMC, coordinate and width calculations, compound frames, material references, SVG, CSV, JSON",
+      "PASS ASME subset and 12 invalid input checks",
+      "PASS 3-2-1 setup, bounded material datum shift, nested common translation, uncertainty guard bands",
+      "PASS parent artifact digest enforced"
+    ],
+    "published-linkage": [
+      "PASS closed six-bar collision, saved poses, XDE/STEP, ZIP trajectory, conflict and restore."
+    ],
+    "published-multi": [
+      "PASS multi. Analytic fields, errors, exports, mount, history and reopen."
+    ],
+    "published-post": [
+      "PASS NC playback, reverse seeking, stock heights and midpoint kinematics 3712",
+      "PASS linuxcnc 3712 positions, 928 passes, 13706ed735b97c719f18dce4d07db0d29b7744d37577392831b8cc07fc632197",
+      "PASS NC playback, reverse seeking, stock heights and midpoint kinematics 3712",
+      "PASS grbl 3712 positions, 928 passes, e6a422cc9f91fda0b439fed5797cc69a2d3cc4649294d969479a24a96b558c4f",
+      "PASS post rejects unsupported input, mismatch, limits, swept collision and tampering.",
+      "PASS post after reopen, independent offline replay only."
+    ],
+    "published-spatial": [
+      "PASS closure, analytic derivatives, prescribed acceleration, energy and load torque, branch limits and Jacobian rank.",
+      "PASS pinned 3D placements, STEP readback, collision checks, CSV, versions and restored parameters."
+    ],
+    "published-studies": [
+      "PASS engineering. Reopen preserved 9 studies and separated revisions."
+    ],
+    "published-surface": [
+      "PASS rational center, curvature and exact rectangular domain trim",
+      "PASS shape-preserving U/V insertions, repeated knots and endpoint derivatives",
+      "PASS downstream cut through trimmed surface, version conflict, restore and STEP/STL package",
+      "PASS invalid weights, folds, knot vectors, trims, domains and operation order",
+      "PASS exact splits, three fused patches, G0/G1/G2 tests, shared knots and tangent alignment",
+      "PASS concave XY boundary, polygon and circular holes, expected volume, STEP checks and history"
+    ]
+  },
+  "earlier_test_file_comparison": {
+    "note": "26 files, including references, in ten synthetic result sets. Each matched the corresponding file in the earlier AXIS 7.0 test outputs byte for byte. No live SOLIDWORKS session in this comparison.",
+    "sha256": {
+      "assembly/Block.SLDASM": "e338387b01f542c900555afbc7a17adf1bc98f5840d92b74fc435fa854850592",
+      "assembly/Nest.SLDASM": "c82e8a1132646324428b0efbd065a67d6296c44ef6baea2f4544581a294753a8",
+      "assembly/Plate.SLDPRT": "fd4dd196eb22537d068ccb4c0b84c0afa7ec936bdec602282d186cfa0100a0c2",
+      "assembly/Unit.SLDASM": "ceeaa71c2590ce89141715704559418f79fcfcb93083d3c415a41ee8518b3749",
+      "drawing/Plate.SLDDRW": "530fc01527b4121be31d32ce8ba7d5c77f8ecfaa83cf9a9e3ff75e70d8f253e7",
+      "drawing/Plate.SLDPRT": "d867ec9f6bd093f51c301df1a57ebf5fc4ef7b94a7d89c6d975b3dbc580f1c57",
+      "Oval/Oval.SLDPRT": "de5f7663cdc7a4293e1f3ef2946a3967e006618fe45f1da67ac725518ee77851",
+      "Row/Oval.SLDPRT": "f1f5afeb00451b91e3f50636fa71c87c911b3a5258c3f9556ea87d85276e19b3",
+      "Row/Row.SLDPRT": "a966711660f3351241e60bd9c49fe9f5141d2afbaf92a97c4515cfaba6c7e262",
+      "Row/RowDeep.SLDPRT": "6d85c69a61ce06224884e455225ad6cbe462725e12fd9633eedf027de77dcf0f",
+      "RowDeep/Oval.SLDPRT": "f1f5afeb00451b91e3f50636fa71c87c911b3a5258c3f9556ea87d85276e19b3",
+      "RowDeep/Row.SLDPRT": "3c97d08b1e69323a6a9699a6967eef690c34f521c791e42049e44a513c85572c",
+      "RowDeep/RowDeep.SLDPRT": "a1b13e787b06e8539b6480d8782807f8d4d521aab0f6b80fdd02eabf6d7d8d7a",
+      "RowReturn/Oval.SLDPRT": "f1f5afeb00451b91e3f50636fa71c87c911b3a5258c3f9556ea87d85276e19b3",
+      "RowReturn/Row.SLDPRT": "c374ade45dca5f78518775bc7b17dcdf08d9c0aed3a4fa6536d0cd851c26735f",
+      "RowReturn/RowDeep.SLDPRT": "6d85c69a61ce06224884e455225ad6cbe462725e12fd9633eedf027de77dcf0f",
+      "Spline/Spline.SLDPRT": "4a341a2a7f7001dc4328162b518d83a6f114ea22645fe549d856df9cb81dcf5a",
+      "Wave/Oval.SLDPRT": "f1f5afeb00451b91e3f50636fa71c87c911b3a5258c3f9556ea87d85276e19b3",
+      "Wave/Wave.SLDPRT": "e4b35f31508f73211245bb7180cb81673ab33cf12b05e9efec59a45757c4ab89",
+      "Wave/WaveDeep.SLDPRT": "59d0e588218dfb6e4325f564163c7935be1eeff8934feb486fea8d456bbc42af",
+      "WaveDeep/Oval.SLDPRT": "f1f5afeb00451b91e3f50636fa71c87c911b3a5258c3f9556ea87d85276e19b3",
+      "WaveDeep/Wave.SLDPRT": "cce4e7a8b206346f54491260853d786f217a6683ecfd3439816523a1b399616a",
+      "WaveDeep/WaveDeep.SLDPRT": "4343845c7a5033938008db439192bb673bf84f33a75c362e7f0d726f1b7b3d41",
+      "WaveReturn/Oval.SLDPRT": "f1f5afeb00451b91e3f50636fa71c87c911b3a5258c3f9556ea87d85276e19b3",
+      "WaveReturn/Wave.SLDPRT": "b71c146c573bd29eee1bb8064506deeacbf8c489ca76a5c07007f3771c2d5c24",
+      "WaveReturn/WaveDeep.SLDPRT": "59d0e588218dfb6e4325f564163c7935be1eeff8934feb486fea8d456bbc42af"
+    }
+  }
+}

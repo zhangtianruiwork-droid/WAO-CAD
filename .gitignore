@@ -40,3 +40,8 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
+
+# Only the three reviewed synthetic gallery meshes are public.
+!examples/gallery/heat-sink.stl
+!examples/gallery/split-clamp.stl
+!examples/gallery/pulley.stl
