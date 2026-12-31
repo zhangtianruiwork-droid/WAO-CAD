@@ -45,3 +45,5 @@ __pycache__/
 !examples/gallery/heat-sink.stl
 !examples/gallery/split-clamp.stl
 !examples/gallery/pulley.stl
+# Verified export of the three synthetic parts in web/showcase.js.
+!docs/assets/ax3/assembly.step

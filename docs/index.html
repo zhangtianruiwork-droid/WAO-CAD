@@ -37,10 +37,12 @@
   <header class="wrap">
     <a class="wordmark" href="#main" aria-label="WAO CAD"><span class="glyph" aria-hidden="true"></span><span>WAO CAD</span></a>
     <nav aria-label="Main" data-label="主导航">
-      <a href="#workflow" class="desktop" data-zh="工作流">Workflow</a>
+      <a href="#workflow" class="desktop" data-zh="带轮示例">Pulley</a>
+      <a href="./assembly.html" data-assembly class="desktop" data-zh="三维装配">Assembly</a>
       <a href="#connect" class="desktop" data-zh="连接 AI">AI &amp; MCP</a>
       <a href="#validation" class="desktop" data-zh="验证记录">Validation</a>
-      <a href="#community" class="desktop" data-zh="参与贡献">Contribute</a>
+      <a href="#docs" class="desktop" data-zh="文档">Docs</a>
+      <a href="#community" class="desktop join" data-zh="参与贡献">Contribute</a>
       <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD" class="source">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
       <div class="locale" role="group" aria-label="Language · 语言">
         <a id="english" lang="en" href="?lang=en" aria-current="true" aria-label="English">EN</a>
@@ -122,30 +124,134 @@
         <span class="spec" data-zh="两列各 12 片 · 7 mm 节距">2 rows of 12 fins · 7 mm pitch</span>
       </a>
     </div>
+    <div class="try-more">
+      <a href="#pulley">
+        <svg class="symbol" viewBox="0 0 42 42" aria-hidden="true">
+          <circle cx="21" cy="21" r="18"/><circle cx="21" cy="21" r="6"/>
+          <g stroke-width="2.7"><circle cx="9" cy="21" r="1"/><circle cx="33" cy="21" r="1"/><circle cx="15" cy="10.6" r="1"/><circle cx="27" cy="31.4" r="1"/><circle cx="15" cy="31.4" r="1"/><circle cx="27" cy="10.6" r="1"/></g>
+        </svg>
+        <span><small data-zh="交互体验 · 参数">Interactive · Parameters</small><b data-zh="切换带轮孔阵列">Edit a pulley pattern</b></span>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+      </a>
+      <a href="./assembly.html" data-assembly>
+        <svg class="symbol" viewBox="0 0 42 42" aria-hidden="true">
+          <path d="M21 3 40 12 21 21 2 12Z M8 18 2 21 21 30 40 21 34 18 M8 27 2 30 21 39 40 30 34 27"/>
+          <ellipse cx="21" cy="12" rx="6" ry="3"/>
+        </svg>
+        <span><small data-zh="交互体验 · 三维装配">Interactive · 3D assembly</small><b data-zh="查看装配分解过程">Explore an exploded view</b></span>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+      </a>
+    </div>
   </section>
   <section class="chapter wrap" id="workflow">
     <p class="label" data-zh="01 / 可复现的工作流">01 / Reproducible workflow</p>
     <div class="chapter-title">
       <h2 data-zh="改一个参数，核对两份实体。">Change one parameter. Check both solids.</h2>
-      <p data-zh="将带轮腹板上的六个孔改成八个。孔径和分度圆保持不变，轮毂孔和键槽也不动。保存新版本之前，先计算应去除多少材料。">Take the pulley from six web holes to eight. Keep the diameter, bolt circle, hub holes and keyway fixed. Predict how much material should disappear before saving the revision.</p>
+      <p data-zh="切换下方的六孔和八孔版本，查看孔位、特征树与体积变化。试试叠加显示，在同一条分度圆上找出重合的孔。">Switch between six and eight holes. Watch the positions, feature tree and volume change together. Overlay both patterns to see which holes share a center.</p>
     </div>
-    <div class="pulley">
-      <figure>
-        <a href="./assets/pulley.svg"><img src="./assets/pulley.svg" alt="Pulley with six and eight Ø17 mm holes on an Ø84 mm pitch circle." data-alt="带轮改孔前后对照，分度圆直径 84 mm，六个直径 17 mm 的孔改为八个。" width="1536" height="660" loading="lazy"></a>
-        <figcaption><span data-zh="带轮 · 俯视图 · 单位 mm">Pulley · Plan view · mm</span><a href="./assets/pulley.svg" class="intext"><span data-zh="放大图纸">Open drawing</span><svg aria-hidden="true"><use href="#out"/></svg></a></figcaption>
-      </figure>
-      <div class="measure">
-        <p class="label" data-zh="实体体积变化">Solid volume change</p>
-        <strong>−6,355.442 <small>mm³</small></strong>
-        <p data-zh="两个直径 17 mm 的孔贯穿 14 mm 厚的腹板。计算出的去除体积与两次实测的体积差一致。">Two Ø17 mm holes pass through a 14 mm web. The measured change matches the volume of both cylinders.</p>
-        <code>2 × π × (17 / 2)² × 14</code>
+    <div class="pulley" id="pulley">
+      <div class="bench-header">
+        <h3><span data-zh="单槽带轮">Grooved pulley</span> <code id="revision">P0001</code></h3>
+        <div class="switch" role="group" aria-label="Number of web holes" data-label="腹板孔数">
+          <button type="button" id="six" aria-pressed="true" data-zh="六孔">6 holes</button>
+          <button type="button" id="eight" aria-pressed="false" data-zh="八孔">8 holes</button>
+        </div>
+      </div>
+      <div class="bench-body">
+        <figure class="drawing">
+          <svg id="pulley-plan" viewBox="-99 -79 198 158" role="img" aria-labelledby="plan-caption">
+            <defs>
+              <linearGradient id="steel" x1=".08" y1="0" x2=".96" y2="1">
+                <stop stop-color="#f8fcff"/><stop offset=".44" stop-color="#e8f0f7"/><stop offset="1" stop-color="#b9cddf"/>
+              </linearGradient>
+              <linearGradient id="bevel" x1=".22" y1=".1" x2=".84" y2="1">
+                <stop stop-color="#ffffff"/><stop offset=".56" stop-color="#93aec4"/><stop offset="1" stop-color="#496783"/>
+              </linearGradient>
+              <g id="web-hole">
+                <circle r="8.5" fill="#ffe3d2" stroke="#d34209" stroke-width=".78"/>
+                <path d="M-3.6 0h7.2M0 -3.6v7.2" stroke="#a73508" stroke-width=".4"/>
+              </g>
+              <g id="hub-hole">
+                <circle r="2.5" fill="#3c556d"/>
+                <path d="M-1.4 0h2.8M0 -1.4v2.8" stroke="#e9f5ff" stroke-width=".24"/>
+              </g>
+            </defs>
+            <g stroke="#18364d" fill="url(#steel)">
+              <circle r="64" fill="url(#bevel)" stroke-width=".63"/>
+              <circle r="62"/>
+              <circle r="56" stroke-width=".65"/>
+              <circle r="55" fill="none" stroke-width="1.6" opacity=".14"/>
+              <circle r="29.5" fill="none" stroke-width="2" opacity=".12"/>
+              <circle r="28" fill="url(#bevel)" stroke-width=".62"/>
+              <circle r="26"/>
+              <path d="M-3 -13H3V-9.5394A10 10 0 1 1 -3 -9.5394Z" fill="#f4f8fb" stroke-width=".56"/>
+              <g id="hub-holes"></g>
+            </g>
+            <g stroke-dasharray="5 1 .7 1" stroke="#587893" stroke-width=".35">
+              <path d="M-69 0H69M0 -71V71"/>
+              <circle r="42"/>
+            </g>
+            <g id="web-holes"></g>
+            <g id="other-holes" stroke="#315577" stroke-dasharray="1.3 1.2" stroke-width=".65" visibility="hidden"></g>
+            <g stroke="#ad3a09" stroke-width=".46">
+              <path id="spacing-arc"/>
+              <path d="M48 6l24 24h19"/>
+              <circle cx="48" cy="6" r=".78" fill="#ad3a09"/>
+            </g>
+            <path d="M-3 -64h-81m81 128h-81M-80 -64V64M-82 -59l2 -5 2 5m-4 118 2 5 2 -5"/>
+            <text transform="translate(-84 0) rotate(-90)">Ø128</text>
+            <text x="81" y="27" class="accent">Ø17</text>
+            <text id="spacing-angle" class="accent"></text>
+          </svg>
+          <figcaption>
+            <span id="plan-caption" data-zh="俯视图 · 分度圆 Ø84 mm">Top view · PCD Ø84 mm</span>
+            <label><input id="overlay" type="checkbox"><span data-zh="叠加另一版">Overlay other revision</span></label>
+          </figcaption>
+        </figure>
+        <div class="inspector">
+          <div class="metrics" role="status" aria-atomic="true">
+            <span class="sr-only" id="hole-info"></span>
+            <div><span data-zh="实体体积 (mm³)">Solid volume (mm³)</span><strong id="current-volume">184,162.911</strong></div>
+            <div><span data-zh="相对 P0001 (mm³)">Δ vs P0001 (mm³)</span><strong id="volume-change">0.000</strong></div>
+          </div>
+          <div class="tree-title">
+            <h4 data-zh="特征树">Feature tree</h4>
+            <span data-zh="4 项特征">4 features</span>
+          </div>
+          <ol class="feature-tree">
+            <li><span data-zh="旋转 · 轮毂、腹板与轮缘">Revolve · Hub, web and rim</span><small>360°</small></li>
+            <li class="active-feature">
+              <span data-zh="圆周阵列 · 腹板减重孔">Polar pattern · Web cuts</span>
+              <small id="pattern-summary">6 × Ø17</small>
+              <code>features[1].pattern.count</code><b id="tree-count">6</b>
+            </li>
+            <li><span data-zh="切除 · 键槽">Cut · Keyway</span><small>6 mm</small></li>
+            <li><span data-zh="圆周阵列 · 轮毂盲孔">Polar pattern · Hub holes</span><small>3 × Ø5</small></li>
+          </ol>
+          <a class="get-design" id="get-design" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/pulley.json"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="下载特征 JSON">Download feature JSON</span> <small id="design-file">pulley-6.json</small></a>
+        </div>
+      </div>
+    </div>
+    <noscript><a class="intext" href="./assets/pulley.svg">Compare the two drawings · 查看两版图纸</a></noscript>
+    <div class="bench-note">
+      <p data-zh="俯视图按设计参数绘制，体积和 STEP 结果来自 7.0.1 的预计算记录。切换孔数即可下载当前版本的可编辑 JSON，浏览器不进行实体重建。">The plan follows the feature dimensions. Volumes and STEP results come from precomputed 7.0.1 tests. Switch counts to download either editable JSON design. The browser does not rebuild the solid.</p>
+      <a class="intext" href="./assets/pulley.svg"><span data-zh="查看两版图纸">Compare drawings</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+    <details class="calculation">
+      <summary data-zh="如何核对 6,355.441938 mm³ 的体积差？">Why does the volume drop by 6,355.441938 mm³?</summary>
+      <div>
+        <div>
+          <p data-zh="叠加两版孔位。只有水平轴上的两个孔重合，其余孔随角间距从 60° 改到 45° 而重新分布。腹板厚度始终是 14 mm，因此净去除量正好是两个直径 17 mm 的圆柱体积。">Overlay the two patterns. Only the two holes on the horizontal axis coincide. The rest move as the spacing changes from 60° to 45°. The web stays 14 mm thick, so the net removal equals the volume of two Ø17 mm cylinders.</p>
+          <code>2 × π × (17 / 2)² × 14 ≈ 6,355.441938 mm³</code>
+          <a class="intext" href="./validation/wao-7.0.1.json"><span data-zh="复测记录 · JSON">Test record · JSON</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+        </div>
         <table>
           <thead><tr><th data-zh="版本">Revision</th><th data-zh="孔数">Holes</th><th data-zh="体积 (mm³)">Volume (mm³)</th><th data-zh="STEP 回读">STEP</th></tr></thead>
           <tbody><tr><th>P0001</th><td>6</td><td>184,162.910872</td><td data-zh="通过">Passed</td></tr>
             <tr><th>P0002</th><td>8</td><td>177,807.468934</td><td data-zh="通过">Passed</td></tr></tbody>
         </table>
       </div>
-    </div>
+    </details>
     <div class="walk">
       <div><h3 data-zh="查看特征树">Inspect the features</h3><p data-zh="样件有四个特征。只改第二个特征里的阵列数量，保持其余操作的先后顺序。">Open the four-feature recipe. Edit the pattern count in the second feature and keep the operation order intact.</p>
         <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/pulley.json">pulley.json <svg aria-hidden="true"><use href="#out"/></svg></a></div>
@@ -154,7 +260,7 @@
       <div><h3 data-zh="重新打开并核验">Reopen and verify</h3><p data-zh="本地脚本会创建独立工作目录，重新读取两份 STEP，并校验实体体积和修改历史。">The local script creates a separate workspace, reopens both STEP files and checks the volume change and revision history.</p>
         <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/pulley_roundtrip.py"><span data-zh="查看复测脚本">View the test script</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
     </div>
-    <div class="sample-download"><a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Pulley-Example.zip"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="下载带轮示例 · ZIP">Download the pulley example · ZIP</span></a></div>
+    <div class="sample-download"><span data-zh="使用 Python 3.11 或更高版本和本机 WAO 应用可重做这两次编辑。">Replay both edits with Python 3.11+ and the local WAO app.</span><a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Pulley-Example.zip"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="下载带轮示例 · ZIP">Download the pulley example · ZIP</span></a></div>
   </section>
   <div class="agent-band dark">
     <section class="connect wrap" id="connect">
@@ -184,6 +290,11 @@
         <p id="prompt" hidden data-zh="检查零件建模语法，生成一份轮毂样件的特征定义，以毫米为单位预览。列出特征名称、实体体积和 STEP 有效性，等待我确认。不要保存文件或向其他服务发送数据。">Inspect the part grammar and generate a hub recipe. Preview it in millimeters. List the feature names, solid volume and STEP validity. Wait for my review. Do not save files or send data to another service.</p>
         <p id="copy-result" role="status"></p>
       </div>
+      <div class="agent-choices">
+        <div><h3 data-zh="桌面助手">Desktop assistant</h3><p data-zh="可选择兼容 Chat Completions、Anthropic Messages 或 Gemini generateContent 的端点。自备模型与凭据，先审阅模型建议再保存。">Choose a Chat Completions, Anthropic Messages or Gemini generateContent endpoint. Provide your own model and credentials. Review proposed features before saving.</p></div>
+        <div><h3 data-zh="版本冲突">Revision conflicts</h3><p data-zh="在独立 WAO_HOME 中试用。更新时传入已检查的版本号 base。遇到 REVISION_CONFLICT，重新读取特征树，比较差异并重新预览。">Use a separate WAO_HOME for trials. Send the reviewed revision as base. On REVISION_CONFLICT, inspect the latest tree, compare changes and preview again.</p></div>
+        <div><h3 data-zh="设计数据">Design data</h3><p data-zh="只读模式允许预览并会写入本地审计记录。客户端可能把文件路径、设计参数和工具结果发送到外部模型。保密项目请使用审核过的本地服务。">Read-only mode permits previews and local audit records. Clients may forward paths, parameters and results to remote models. Use approved local services for confidential work.</p></div>
+      </div>
     </section>
   </div>
   <section class="chapter wrap checks" id="validation">
@@ -210,6 +321,18 @@
           <p data-zh="指定矩形板件可更新成对的正视图、俯视图及现有公差。其他标注、明细表和缩略图仍需单独检查。">Linked updates cover particular two-view plate layouts and existing tolerances. Check other annotations, bills of materials and thumbnails separately.</p>
           <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/ASSEMBLY7.md"><span data-zh="装配说明">Assembly notes</span><svg aria-hidden="true"><use href="#out"/></svg></a>
           <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/DRAWING7.md"><span data-zh="工程图说明">Drawing notes</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
+      </details>
+      <details>
+        <summary data-zh="版本历史和文件交换">Revision history and file exchange</summary>
+        <div><p data-zh="先在零件工作台创建示例项目，预览参数变化并保存新版本。草稿撤销和存档历史相互独立。恢复历史版本会新增一条记录。装配引用的是指定零件版本，零件更新后需主动替换引用。">Create sample projects in the part workbench. Preview a change and save a new revision. Undo applies to the draft. Restoring an older saved design adds a revision. Assemblies stay pinned until you replace their part references.</p>
+          <p data-zh="用 WAO 设计 JSON 保留参数和特征，用 STEP 交换实体，用 STL 传递三角网格。外部 STEP 只支持不超过 12 MiB 的单实体，可在上面追加特征。">Keep the WAO design JSON for parameters and features, STEP for solid exchange and STL for the triangle mesh. Import a single solid of up to 12 MiB from STEP and add features on top.</p>
+          <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/GUIDE.zh-CN.md"><span data-zh="工作台使用手册">Workbench guide · 中文</span><svg aria-hidden="true"><use href="#out"/></svg></a></div>
+      </details>
+      <details>
+        <summary data-zh="曲面拼接、钣金与闭环机构">Surface patches, sheet metal and mechanisms</summary>
+        <div><p data-zh="双片检修罩示例可以编辑共边控制点，并沿 Z 方向修剪。连续性判断来自采样。编辑制造基体后会重放后续加工特征，请核对钣金展开与焊件下料信息。">On the two-patch cover, edit shared control points and trim along Z. Continuity checks sample the surface. Editing a manufacturing base replays later operations. Review flat patterns and weldment cuts after rebuilding.</p>
+          <p data-zh="在平面或空间闭环中检查位置、速度与驱动载荷。干涉检查只覆盖离散姿态，两个采样点之间仍可能碰撞。">Inspect positions, velocities and drive loads in planar or spatial mechanisms. Interference checks cover discrete poses. Collisions between samples can go undetected.</p>
+          <a class="intext" href="#docs"><span data-zh="查阅工作台文档">Browse workbench manuals</span><svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
       </details>
       <details>
         <summary data-zh="工程分析与加工预演">Engineering analysis and toolpaths</summary>
@@ -243,9 +366,87 @@
       <li><h3>WAO-CAD-7.0-x64.exe</h3><p data-zh="打开程序，在「零件工作台 → 新建」中选择内置样件与装配。首次安装完成后即可离线建模。">Launch the app. Choose 零件工作台 → 新建 to import examples and an assembly. After setup, modeling works offline.</p></li>
     </ol>
   </section>
+  <section class="chapter wrap develop" id="developers">
+    <p class="label" data-zh="05 / 开发者">05 / For developers</p>
+    <div class="chapter-title">
+      <h2 data-zh="从源码构建，复现实测数据。">Build from source. Reproduce the measurements.</h2>
+      <p data-zh="在 Windows x64 的 VS 2022 开发者 PowerShell 中运行。需要 MSVC C++ 工具、Windows SDK、Rust 稳定版 MSVC 工具链和完整的 64 位 Python 3.11（含 pip）。界面测试还需 Node.js 22 或更新版本。">Use VS 2022 Developer PowerShell on Windows x64 with MSVC C++ tools, Windows SDK, stable Rust for MSVC and full 64-bit Python 3.11 with pip. The UI tests also use Node.js 22 or newer.</p>
+    </div>
+    <div class="build">
+      <div>
+        <h3 data-zh="生成便携应用">Build the portable app</h3>
+        <p data-zh="首次构建下载锁定的 Rust 依赖和两个固定版本的 OCP 包。脚本编译应用与文档引擎，并在 dist 生成 EXE。">The first build fetches locked Rust dependencies and two pinned OCP wheels. The script compiles the app and document engine and writes the executable to dist.</p>
+        <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/BUILD.md"><span data-zh="环境要求与离线构建">Prerequisites and offline build</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+      <pre tabindex="0"><code>git clone https://github.com/zhangtianruiwork-droid/WAO-CAD.git
+Set-Location WAO-CAD
+python -B -X utf8 tools/build.py</code></pre>
+    </div>
+    <div class="build">
+      <div>
+        <h3 data-zh="复测带轮与三个样件">Replay the pulley edit and gallery</h3>
+        <p data-zh="脚本使用临时项目目录。第一个脚本核验两条修改记录和两次 STEP 回读。第二个检查样件的面数和体积，并报告 STL 是否与仓库中的网格逐字节一致。">Both scripts use temporary workspaces. The first verifies two revisions and reopens both STEP files. The second checks face counts and volumes, then reports whether the STL files match the gallery byte for byte.</p>
+        <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/verify_gallery.py"><span data-zh="样件验证源码">Inspect the gallery test</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+      <pre tabindex="0"><code>$exe = 'dist/WAO-CAD-7.0-x64.exe'
+python -B -X utf8 examples/pulley_roundtrip.py $exe
+python -B -X utf8 examples/verify_gallery.py $exe</code></pre>
+    </div>
+    <details class="test-commands">
+      <summary data-zh="Rust 与界面测试命令">Rust and UI test commands</summary>
+      <div class="build">
+        <div>
+          <p data-zh="三套 Rust 测试分别覆盖应用、原生文档引擎和桌面宿主。两个 Node 脚本用模拟界面检查交互。原生文档的独立参考测试还需要仓库未附带的专用样件。">Run separate suites for the app, native document engine and desktop host. The two Node scripts exercise simulated UI controls. Native reference tests need separate fixtures that are excluded from this repository.</p>
+          <a class="intext" href="https://github.com/zhangtianruiwork-droid/WAO-CAD/actions"><span data-zh="查看持续集成">View CI runs</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+        </div>
+        <pre tabindex="0"><code>cargo test --release --locked
+cargo test --release --locked --manifest-path independent/Cargo.toml
+cargo test --release --locked --manifest-path desktop/Cargo.toml
+node tools/test_native_ui.mjs
+node tools/test_quality_ui.mjs</code></pre>
+      </div>
+    </details>
+  </section>
+  <section class="chapter wrap library" id="docs">
+    <p class="label" data-zh="06 / 文档索引">06 / Documentation</p>
+    <div class="chapter-title">
+      <h2 data-zh="按任务查找手册。">Find a guide by task.</h2>
+      <p data-zh="从入门、样件和接口开始，也可以直接查阅各工作台的操作步骤与限制。标有 EN 的文档为英文，简体中文手册均可直接阅读。">Start with an example or look up the limits of a particular workbench. The app and most technical manuals are in Simplified Chinese. Language tags identify each guide.</p>
+    </div>
+    <div class="manuals">
+      <div>
+        <h3 data-zh="入门与自动化">Getting started</h3>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/README.md"><span data-zh="项目概览">Project overview</span><small>EN</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/docs/first-part.md"><span data-zh="第一个零件 · 安装板">First part · Mounting plate</span><small>EN / 中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/GUIDE.zh-CN.md"><span data-zh="首次试用与项目迁移">First project and migration</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/docs/agents.md" data-doc="agents"><span data-zh="AI 与 MCP 接入">MCP integration</span><small>EN / 中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/docs/tool-reference.md"><span data-zh="工具参考手册">Tool reference</span><small>EN</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/BUILD.md"><span data-zh="安装与构建">Setup and build</span><small>EN</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/ACCEPTANCE.md"><span data-zh="版本验收记录">Validation records</span><small>EN</small></a>
+      </div>
+      <div>
+        <h3 data-zh="建模与交换">Design and exchange</h3>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/SURFACE.md"><span data-zh="自由曲面">Freeform surfaces</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/MANUFACTURE.md"><span data-zh="钣金与焊件">Sheet metal and weldments</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/NATIVE.md"><span data-zh="原生文件编辑">Native file editing</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/ASSEMBLY7.md"><span data-zh="嵌套原生装配">Nested native assemblies</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/DRAWING7.md"><span data-zh="关联工程图">Linked drawings</span><small>中文</small></a>
+      </div>
+      <div>
+        <h3 data-zh="运动与工程分析">Motion and inspection</h3>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/ASSEMBLY.md"><span data-zh="通用装配与物料清单">Assemblies and BOM</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/assembly_roundtrip.py"><span data-zh="复测三组件装配">Rebuild the shaft assembly</span><small>Python</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/LINKAGE.md"><span data-zh="平面闭环机构">Planar linkages</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/SPATIAL.md"><span data-zh="空间闭环机构">Spatial mechanisms</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/GDT.md"><span data-zh="形位公差与测量">GD&T and measurement</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/MULTI.md"><span data-zh="多物理场分析">Coupled analysis</span><small>中文</small></a>
+        <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/POST.md"><span data-zh="离线刀路复核">Offline toolpath review</span><small>中文</small></a>
+      </div>
+    </div>
+  </section>
   <section class="community wrap" id="community">
     <div>
-      <p class="label" data-zh="05 / 开源社区">05 / Open development</p>
+      <p class="label" data-zh="07 / 开源社区">07 / Open development</p>
       <h2 data-zh="带一个设计问题来。">Bring a design problem.</h2>
       <p data-zh="可公开的简单样件和一次测量，就能让设计偏差成为一条回归测试。欢迎用中文或英文提交案例、代码或译文。请勿公开客户图纸或访问凭据。">A synthetic part and a measurement can turn a design discrepancy into a regression test. Share a case, patch or translation in English or Chinese. Keep customer drawings and credentials private.</p>
     </div>

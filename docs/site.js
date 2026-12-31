@@ -32,7 +32,9 @@ function translate() {
   }
   document.querySelector('.readme').href = 'https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/' + text('README.md', 'README.zh-CN.md');
   get('copy-result').textContent = '';
+  for (const el of document.querySelectorAll('[data-assembly]')) el.href = text('./assembly.html','./assembly.html?lang=zh');
   if (failed) showFailure();
+  showPulley();
   refresh();
 }
 function showFailure() {
@@ -234,6 +236,81 @@ canvas.onkeydown = e => {
   else return;
   e.preventDefault();
 };
+
+// A frozen copy of examples/pulley.json keeps this GitHub Pages demo self-contained.
+// The only edited geometric input is features[1].pattern.count. The two labels
+// on the downloaded eight-hole variant also reflect its count.
+const pulley = {
+  "name": "单槽带轮 · 键槽与六孔腹板",
+  "features": [
+    {"op":"add","shape":"revolve","name":"轮毂、腹板与单槽轮缘","x":0,"y":0,"z":0,"points":[[10,0],[28,0],[28,4],[56,4],[56,0],[62,0],[64,2],[64,5],[57,9],[57,13],[64,17],[64,20],[62,22],[56,22],[56,18],[28,18],[28,25],[26,27],[10,27]]},
+    {"op":"cut","shape":"cylinder","name":"腹板减重孔 · 六等分","diameter":17,"h":30,"x":42,"y":0,"z":-1,"pattern":{"type":"polar","count":6,"cx":0,"cy":0}},
+    {"op":"cut","shape":"box","name":"键槽 · 宽 6","w":6,"d":6,"h":30,"x":0,"y":10,"z":-1},
+    {"op":"cut","shape":"cylinder","name":"轮毂端面盲孔 · 三等分","diameter":5,"h":12,"x":19,"y":0,"z":16,"pattern":{"type":"polar","count":3,"cx":0,"cy":0}}
+  ]
+};
+const measuredVolumes = {6:184162.910872, 8:177807.468934}; // docs/validation/wao-7.0.1.json
+const mm3 = new Intl.NumberFormat('en-US', {minimumFractionDigits:3,maximumFractionDigits:3});
+let holeCount = 6;
+
+function point(radius, degrees) {
+  const angle = degrees * Math.PI / 180;
+  return [radius * Math.cos(angle), -radius * Math.sin(angle)];
+}
+
+function plotHoles(id, feature, symbol) {
+  const layer = get(id);
+  layer.replaceChildren();
+  const count = feature.pattern.count;
+  for (let i = 0; i < count; ++i) {
+    const [x,y] = point(feature.x, 360 * i / count);
+    const hole = document.createElementNS('http://www.w3.org/2000/svg', symbol ? 'use' : 'circle');
+    hole.setAttribute('transform', `translate(${x} ${y})`);
+    if (symbol) hole.setAttribute('href', symbol);
+    else hole.setAttribute('r',feature.diameter/2);
+    layer.append(hole);
+  }
+}
+
+function showPulley() {
+  const six = holeCount === 6;
+  const design = structuredClone(pulley);
+  const cut = design.features[1];
+  if (!six) {
+    cut.pattern.count = 8;
+    design.name = '单槽带轮 · 键槽与八孔腹板';
+    cut.name = '腹板减重孔 · 八等分';
+  }
+  plotHoles('web-holes', cut, '#web-hole');
+  plotHoles('other-holes', {...cut, pattern:{count:six ? 8 : 6}});
+  const angle = 360 / holeCount;
+  const radial = r => point(r,angle).join(' ');
+  get('spacing-arc').setAttribute('d', `M53 0H74M71 0A71 71 0 0 0 ${radial(71)}M${radial(53)}L${radial(74)}`);
+  const [x,y] = point(80,angle/2);
+  get('spacing-angle').setAttribute('x',x);
+  get('spacing-angle').setAttribute('y',y + 2);
+  get('spacing-angle').textContent = angle+'°';
+  get('six').setAttribute('aria-pressed',String(six));
+  get('eight').setAttribute('aria-pressed',String(!six));
+  get('revision').textContent = six ? 'P0001' : 'P0002';
+  get('hole-info').textContent = text(`${holeCount} holes, ${angle} degrees apart.`,`${holeCount} 孔，间距 ${angle}°。`);
+  get('current-volume').textContent = mm3.format(measuredVolumes[holeCount]);
+  get('volume-change').textContent = mm3.format(measuredVolumes[holeCount] - measuredVolumes[6]).replace('-', '−');
+  get('pattern-summary').textContent = `${holeCount} × Ø${cut.diameter}`;
+  get('tree-count').textContent = holeCount;
+  const download = get('get-design');
+  if (download.href.startsWith('blob:')) URL.revokeObjectURL(download.href);
+  download.href = URL.createObjectURL(new Blob([JSON.stringify(design,null,2)+'\n'], {type:'application/json'}));
+  download.download = get('design-file').textContent = `pulley-${holeCount}.json`;
+}
+
+get('six').onclick = () => { holeCount = 6; showPulley(); };
+get('eight').onclick = () => { holeCount = 8; showPulley(); };
+get('overlay').onchange = e => {
+  get('other-holes').setAttribute('visibility',e.target.checked ? 'visible' : 'hidden');
+};
+plotHoles('hub-holes', pulley.features[3], '#hub-hole');
+
 translate();
 new ResizeObserver(schedule).observe(canvas);
 fetch('./assets/wave.json').then(res => {

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1536 622" width="1536" height="622" role="img" aria-labelledby="title desc">
-<title id="title">WAO CAD — Local-first parametric 3D CAD for engineers and AI agents</title>
+<title id="title">WAO CAD — Parametric CAD for AI agents</title>
 <desc id="desc">An exploded view of two machined steel flange halves, an orange gasket, and socket head screws.</desc>
 <defs>
 <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
@@ -655,22 +655,27 @@
 </g>
 <use xlink:href="#bolt" transform="translate(-151 -226)" />
 </g>
-<!-- WAO A1.1 -->
-<g transform="translate(83 113)">
-<path transform="translate(0 0) scale(.171)" fill="#FF732D" fill-rule="evenodd" d="M0 0 L117.56185 0 L290.21049 326.96291 L323.55739 267.92581 C335.31454 247.11103 327.77534 226.29624 339.53249 205.48145 C358.55598 171.80242 396.87583 138.12339 415.89931 104.44436 L453.09537 38.59274 L542.90463 38.59274 L705.78951 326.96291 L878.43815 0 L996 0 L770 428 L668.96291 428 L498 125.32855 L470.801 173.48145 C457.24469 197.48145 434.98837 221.48145 421.43206 245.48145 C405.61635 273.48145 398.50065 301.48145 382.68495 329.48145 L327.03709 428 L226 428 Z M352.05827 205.48145 A163.48145 163.48145 0 0 1 453.09537 163.48145 A1120.51855 1120.51855 0 0 0 352.05827 205.48145 Z"/>
-<g transform="translate(0 125) scale(.90 .94)" fill="#F6FBFF" aria-label="WAO CAD">
-<path d="M0 0H27L41 64L58 0H81L98 64L112 0H139L113 96H85L69.5 39L54 96H26Z"/>
-<path transform="translate(140 0)" d="M0 96L38 0H72L110 96H80L74.5 81H35.5L30 96ZM43 60H67L55 26Z" fill-rule="evenodd"/>
-<path transform="translate(256 0)" d="M51 -2C83 -2 102 16 102 48C102 80 83 98 51 98C19 98 0 80 0 48C0 16 19 -2 51 -2ZM51 21C35 21 28 30 28 48C28 66 35 75 51 75C67 75 74 66 74 48C74 30 67 21 51 21Z" fill-rule="evenodd"/>
-<g transform="translate(405 0)">
-<path d="M99 37H71C70 27 62 21 51 21C36 21 28 30 28 48C28 66 36 75 51 75C62 75 70 69 71 59H99C97 83 79 98 51 98C18 98 0 79 0 48C0 17 18 -2 51 -2C79 -2 97 13 99 37Z"/>
-<path transform="translate(107 0)" d="M0 96L38 0H72L110 96H80L74.5 81H35.5L30 96ZM43 60H67L55 26Z" fill-rule="evenodd"/>
-<path transform="translate(228 0)" d="M0 0H44C77 0 96 16 96 48C96 80 77 96 44 96H0ZM27 23V73H43C60 73 68 65 68 48C68 31 60 23 43 23Z" fill-rule="evenodd"/>
+<path transform="translate(83 53) scale(.094)" fill="#FFFFFF" fill-rule="evenodd" d="M0 0 L117.56185 0 L290.21049 326.96291 L323.55739 267.92581 C335.31454 247.11103 327.77534 226.29624 339.53249 205.48145 C358.55598 171.80242 396.87583 138.12339 415.89931 104.44436 L453.09537 38.59274 L542.90463 38.59274 L705.78951 326.96291 L878.43815 0 L996 0 L770 428 L668.96291 428 L498 125.32855 L470.801 173.48145 C457.24469 197.48145 434.98837 221.48145 421.43206 245.48145 C405.61635 273.48145 398.50065 301.48145 382.68495 329.48145 L327.03709 428 L226 428 Z M352.05827 205.48145 A163.48145 163.48145 0 0 1 453.09537 163.48145 A1120.51855 1120.51855 0 0 0 352.05827 205.48145 Z"/>
+<g transform="translate(83 223)">
+<g transform="scale(.905)">
+<path d="M0 0H31L46.5 48L62 0H93L108.5 48L124 0H155L124 96H93L77.5 48L62 96H31Z" fill="#ff6227"/>
+<path d="M31 96L62 0H93L62 96ZM93 96L124 0H155L124 96Z" fill="#ff9146"/>
+<g transform="translate(153 0)">
+<path d="M0 96L38 0H72L110 96H80L74.5 81H35.5L30 96ZM43 60H67L55 26Z" fill="#f6fbff" fill-rule="evenodd"/>
+</g>
+<g transform="translate(269 0)">
+<path d="M51 -2C83 -2 102 16 102 48C102 80 83 98 51 98C19 98 0 80 0 48C0 16 19 -2 51 -2ZM51 21C35 21 28 30 28 48C28 66 35 75 51 75C67 75 74 66 74 48C74 30 67 21 51 21Z" fill="#f6fbff" fill-rule="evenodd"/>
+</g>
+<g transform="translate(411 0)">
+<path d="M99 37H71C70 27 62 21 51 21C36 21 28 30 28 48C28 66 36 75 51 75C62 75 70 69 71 59H99C97 83 79 98 51 98C18 98 0 79 0 48C0 17 18 -2 51 -2C79 -2 97 13 99 37Z" fill="#aec5de"/>
+</g>
+<g transform="translate(515 0)">
+<path d="M0 96L38 0H72L110 96H80L74.5 81H35.5L30 96ZM43 60H67L55 26Z" fill="#aec5de" fill-rule="evenodd"/>
+</g>
+<g transform="translate(632 0)">
+<path d="M0 0H44C77 0 96 16 96 48C96 80 77 96 44 96H0ZM27 23V73H43C60 73 68 65 68 48C68 31 60 23 43 23Z" fill="#aec5de" fill-rule="evenodd"/>
 </g>
 </g>
-<g font-family="Arial, Helvetica, sans-serif" font-size="49" letter-spacing="-.4">
-<text x="3" y="299" fill="#F6FBFF">Local-first parametric 3D CAD</text>
-<text x="3" y="361" fill="#BFD5E9">for engineers and AI agents</text>
-</g>
+<text x="4" y="159" font-family="Arial, Helvetica, sans-serif" font-size="48" fill="#e2ecf6" letter-spacing="-.7">Parametric CAD for AI agents</text>
 </g>
 </svg>

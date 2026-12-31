@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091a2b">
+  <meta name="description" content="Explore a real three-part WAO CAD assembly. Separate a shaft and bushing, inspect nine motion samples and download the STEP, BOM and poses.">
+  <meta property="og:title" content="WAO CAD · Inside a shaft assembly">
+  <meta property="og:image" content="https://zhangtianruiwork-droid.github.io/WAO-CAD/assets/social.png">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Shaft assembly · WAO CAD</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="assembly.css">
+  <script defer src="assembly.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap">
+      <a class="brand" href="./" data-home><i></i> WAO CAD</a>
+      <a class="back" href="./" data-home data-cn="← 项目首页">← Overview</a>
+      <a href="assembly.html" id="english">EN</a>
+      <a href="?lang=zh" id="chinese" lang="zh-CN">简体中文</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="eyebrow" data-cn="装配体　/　AX3　/　A0001">ASSEMBLY　/　AX3　/　A0001</p>
+        <h1 data-cn="拆开看一组轴与衬套">Inside a shaft assembly</h1>
+      </div>
+      <a class="download" href="assets/ax3/assembly.step" download="WAO-AX3-A0001.step" data-cn="下载装配 STEP ↓">Download STEP ↓</a>
+    </div>
+    <section class="workbench">
+      <div class="view">
+        <div class="overlay">
+          <span id="viewLabel" data-cn="分解视图">Exploded view</span>
+          <button id="reset" data-cn="复位 ↺">Reset ↺</button>
+        </div>
+        <canvas id="model" tabindex="0" aria-label="3D shaft assembly" aria-describedby="tip"></canvas>
+        <p id="tip" data-cn="拖动或使用方向键旋转模型">Drag or use the arrow keys to orbit</p>
+        <p id="loading" role="status" data-cn="正在载入实测网格…">Loading verified meshes…</p>
+        <img class="poster" src="assets/ax3/assembly.jpg" alt="Mount, bushing and shaft in an exploded view">
+        <noscript><p>Enable JavaScript for the interactive model. 启用 JavaScript 后可操作装配。</p></noscript>
+      </div>
+      <div class="inspector">
+        <h2 data-cn="装配控制">Assembly controls</h2>
+        <div class="slider">
+          <label for="explosion" data-cn="分解距离">Explode</label><output id="percent" for="explosion">100%</output>
+          <input type="range" id="explosion" min="0" max="100" value="100">
+        </div>
+        <div class="slider">
+          <label for="sample" data-cn="转轴角度">Shaft angle</label><output for="sample" id="angle">0°</output>
+          <input type="range" id="sample" min="0" max="8" value="0" step="1" list="ticks">
+          <datalist id="ticks"><option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="5"></option><option value="6"></option><option value="7"></option><option value="8"></option></datalist>
+        </div>
+        <div class="row"><button id="toggle" data-cn="合拢">Assemble</button><button id="play" data-cn="播放采样 ▶">Play samples ▶</button></div>
+        <h3 data-cn="组件可见性">Visible components</h3>
+        <label class="part"><input type="checkbox" checked><i></i><b data-cn="安装座">Mount</b><span data-cn="固定">Fixed</span></label>
+        <label class="part"><input type="checkbox" checked><i></i><b data-cn="翻边衬套">Bushing</b><span data-cn="刚性">Rigid</span></label>
+        <label class="part"><input type="checkbox" checked><i></i><b data-cn="横孔转轴">Shaft</b><span data-cn="转动副">Hinge</span></label>
+        <p class="check" id="check" aria-live="polite"></p>
+      </div>
+    </section>
+    <p class="note" data-cn="页面读取导出的 STL 网格和已求解的九组位姿。分解距离和隐藏组件仅影响显示。干涉结果取自合拢状态的原始装配，在相邻采样点之间仍可能碰撞。">The viewer uses exported meshes and nine solved poses. Exploding or hiding parts only changes the display. Checks refer to the assembled geometry. Collisions between samples remain possible.</p>
+    <div class="info">
+      <section>
+        <h2 data-cn="直径间隙是怎样算的？">Where does the clearance come from?</h2>
+        <p data-cn="把分解距离调为零，隐藏安装座，就能看到轴与衬套的配合。两个接口的名义直径间隙相同，单边径向间隙均为 0.03 mm。">Assemble the model and hide the mount to see the shaft inside its bushing. Both interfaces have the same nominal diametral clearance, giving a radial gap of 0.03 mm on each side.</p>
+        <div class="fit"><b data-cn="座孔与衬套">Mount to bushing</b><code>36 − 35.94 = 0.06 mm</code></div>
+        <div class="fit"><b data-cn="衬套与转轴">Bushing to shaft</b><code>20 − 19.94 = 0.06 mm</code></div>
+        <p class="note" data-cn="以上为图样名义值。实际配合还取决于尺寸公差、温度和表面状态。">These are nominal dimensions. Actual fit also depends on tolerances, temperature and surface finish.</p>
+      </section>
+      <section>
+        <h2 data-cn="核对装配结果">Check the export</h2>
+        <p data-cn="WAO CAD 回读了含三个实体的装配 STEP。合计体积为 227,049.416284 mm³。物料清单列出三件零件各自引用的版本。">WAO CAD reopened the assembly STEP and measured three solids totaling 227,049.416284 mm³. The bill of materials identifies each part and its pinned revision.</p>
+        <div class="files">
+          <a download="WAO-AX3-BOM.csv" href="assets/ax3/bom.csv" data-cn="物料清单 · CSV ↓">Bill of materials · CSV ↓</a>
+          <a download="WAO-AX3-motion.csv" href="assets/ax3/motion.csv" data-cn="采样矩阵 · CSV ↓">Pose matrices · CSV ↓</a>
+          <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/assembly_roundtrip.py" data-cn="复现实验 · Python ↗">Rebuild the example · Python ↗</a>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap"><a href="./" data-home>WAO CAD</a>　/　<a href="https://github.com/zhangtianruiwork-droid/WAO-CAD" data-cn="在 GitHub 参与贡献 ↗">Contribute on GitHub ↗</a></footer>
+</body>
+</html>
