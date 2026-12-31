@@ -1,0 +1,193 @@
+#![dialect(Rust)]
+// Millimetre fabrication compiler. Do not infer proof status from the dialect header.
+// The compatibility target receives whitespace-delimited numeric parameters from
+// manufacture3.py. This program owns the dimensional checks and geometry plan.
+use std::f64::consts::PI;
+use std::str::SplitWhitespace;
+type R<T> = Result<T, &'static str>;
+fn number(t:&mut SplitWhitespace, low:f64, high:f64)->R<f64> {
+    let n=t.next().and_then(|s|s.parse::<f64>().ok()).ok_or("缺少有效数值")?;
+    if !(low..=high).contains(&n){return Err("输入值超出范围")}
+    Ok(n)
+}
+fn integer(t:&mut SplitWhitespace, low:usize, high:usize)->R<usize>{
+    let n=number(t,low as f64,high as f64)?;
+    if n.fract()!=0. {return Err("数量或类型必须是整数")}
+    Ok(n as usize)
+}
+fn sheet(t:&mut SplitWhitespace)->R<String>{
+    // Coordinates of circular arcs in XZ. The central tangent is at z=th/2.
+    let profile=integer(t,0,2)?; // U, L, Z
+    let state=integer(t,0,1)?;
+    let w=number(t,10.,2500.)?;
+    let len=number(t,10.,2500.)?;
+    let left_in=number(t,1.,1000.)?;
+    let left=if profile==1 {0.}else{left_in};
+    let right=number(t,1.,1000.)?;
+    let th=number(t,0.2,20.)?;
+    let ri=number(t,0.2,80.)?;
+    let a=number(t,15.,120.)?.to_radians();
+    let k=number(t,0.,1.)?;
+    let d=number(t,0.,100.)?;
+    let inset=number(t,0.1,1000.)?;
+    if d>0. && (inset<=d/2. || w.min(len)-2.*inset<=d) {return Err("安装孔相交或超出中部直段边界")}
+    if ri+th>=w && profile!=1 && a>PI/2.0 {return Err("弯曲半径相对底面过大")}
+    let mid=ri+th/2.;
+    let ba=a*(ri+k*th);
+    let n=if profile==1 {1.0}else{2.0};
+    let flat=w+left+right+n*ba;
+    let mut centers=Vec::new();
+    let zero=if profile==1 {0.}else{left+ba};
+    if profile!=1 {centers.push(left+ba/2.);}
+    centers.push(zero+w+ba/2.);
+    let mut holes=Vec::new();
+    if d>0. {
+        for x in [inset,w-inset] {
+            for y in [inset,len-inset] {
+                holes.push([zero+x,y,x-w/2.,y-len/2.]);
+            }
+        }
+    }
+    // [start.x,z, arcMid.x,z, arcEnd.x,z, flangeEnd.x,z] for each face of each bend.
+    let mut sides=Vec::new();
+    for dir in [-1.,1.] {
+        let sign=if profile==2 && dir>0. {-1.0} else {1.0};
+        let side_len=if dir<0. {left}else{right};
+        let mut side=Vec::new();
+        for off in [-th/2.,th/2.] {
+            let radius=mid-off*sign;
+            let pt=|v:f64| [dir*(w/2.+radius*v.sin()), th/2.+sign*(mid-radius*v.cos())];
+            let end=pt(a);
+            let tip=[end[0]+dir*side_len*a.cos(),end[1]+sign*side_len*a.sin()];
+            if side_len>0. && dir*tip[0]<=0. { return Err("折边跨过中心，请减小折边长度或折弯角"); }
+            side.push([pt(0.),pt(a/2.),end,tip]);
+        }
+        sides.push(side);
+    }
+    let length=if state==0{w+left+right+a*mid*n}else{flat};
+    let volume=th*(length*len-holes.len() as f64*PI*d*d/4.);
+    Ok(format!(r#"{{"allowance":{ba},"bend_centers":{centers:?},"flat_width":{flat},"holes":{holes:?},"sides":{sides:?},"expected_mm3":{volume},"flat_area":{}}}"#,flat*len-holes.len() as f64*PI*d*d/4.))
+}
+fn weldment(t:&mut SplitWhitespace)->R<String>{
+    let style=integer(t,0,2)?; // frame, stand, cage
+    let w=number(t,40.,5000.)?;
+    let d=number(t,40.,5000.)?;
+    let h=number(t,40.,5000.)?;
+    let a=number(t,5.,250.)?;
+    let wall=number(t,0.3,20.)?;
+    let ribs=integer(t,0,12)?;
+    let stock=number(t,100.,15000.)?;
+    let kerf=number(t,0.,10.)?;
+    if a<=2.*wall { return Err("壁厚必须小于型材边长的一半") }
+    if w<=(2+ribs) as f64*a || d<=2.*a || (style>0 && h<=a*style as f64) {
+        return Err("框架尺寸不足以容纳截面及加强梁")
+    }
+    // Each row contains the outside corner, axis index and sawn length.
+    let mut cuts=Vec::new();
+    let z=if style==0 {0.}else{h-a};
+    for level in 0..=if style==2 {1}else{0} {
+        let top=if level==0{z}else{0.};
+        for y in [-d/2.,d/2.-a] {cuts.push([-w/2.,y,top,0.,w]);}
+        for x in [-w/2.,w/2.-a] {cuts.push([x,-d/2.+a,top,1.,d-2.*a]);}
+        if level==0 {
+            for i in 1..=ribs {cuts.push([-w/2.+(w-a)*i as f64/(ribs+1) as f64,-d/2.+a,top,1.,d-2.*a]);}
+        }
+    }
+    if style>0 {
+        for y in [-d/2.,d/2.-a] {
+            for x in [-w/2.,w/2.-a] {
+                cuts.push([x,y,if style==2{a}else{0.},2.,h-style as f64*a]);
+            }
+        }
+    }
+    let total:f64=cuts.iter().map(|c|c[4]).sum();
+    let volume=4.*wall*(a-wall)*total;
+    // First fit decreasing. One kerf per finished member, no extra end trim.
+    let mut order:Vec<_>=(0..cuts.len()).collect();
+    order.sort_by(|i,j|cuts[*j][4].total_cmp(&cuts[*i][4]));
+    let mut waste:Vec<f64>=Vec::new();
+    let mut bars=vec![0;cuts.len()];
+    for i in order {
+        let need=cuts[i][4]+kerf;
+        if need>stock {return Err("单件加锯缝超过原料定尺")}
+        let bin=waste.iter().position(|v| *v>=need).unwrap_or(waste.len());
+        if bin==waste.len(){waste.push(stock);}
+        waste[bin]-=need;
+        bars[i]=bin+1;
+    }
+    let usage=total/(stock*waste.len() as f64);
+    Ok(format!(r#"{{"cuts":{cuts:?},"length":{total},"expected_mm3":{volume},"bars":{bars:?},"scrap":{waste:?},"yield_ratio":{usage}}}"#))
+}
+fn surface(t:&mut SplitWhitespace)->R<String>{
+    let mode=integer(t,0,1)?;
+    let wall=number(t,0.,200.)?;
+    if wall>0. && wall<0.1 { return Err("中空截面的缩进至少 0.1 mm") }
+    let n=integer(t,2,8)?;
+    let mut sections=Vec::new();
+    let mut areas=Vec::new();
+    let mut last_z=None;
+    let mut last_rot=None;
+    for _ in 0..n {
+        let w=number(t,1.,2000.)?;
+        let d=number(t,1.,2000.)?;
+        let z=number(t,-1000.,2000.)?;
+        let x=number(t,-1000.,1000.)?;
+        let y=number(t,-1000.,1000.)?;
+        let rot=number(t,-360.,360.)?;
+        let kind=integer(t,0,1)?;
+        if w.min(d)<=2.*wall+0.1 {return Err("缩进过大，截面未留出内腔")}
+        if last_z.is_some_and(|v:f64| z-v<0.5){ return Err("沿 Z 轴按升序排列截面，间距至少 0.5 mm") }
+        if last_rot.is_some_and(|v:f64|(rot-v).abs()>80.){return Err("相邻截面扭转请限制在 80° 内")}
+        last_z=Some(z);
+        last_rot=Some(rot);
+        sections.push([w/2.,d/2.,z,x,y,rot.to_radians(),kind as f64]);
+        let inner=if wall>0. {(w-2.*wall)*(d-2.*wall)}else{0.};
+        areas.push((w*d-inner)*if kind==0 {PI/4.}else{1.});
+    }
+    Ok(format!(r#"{{"sections":{sections:?},"areas":{areas:?},"ruled":{}}}"#,mode==1))
+}
+fn fastener(t:&mut SplitWhitespace)->R<String>{
+    // Basic dimensions in mm; not a tolerance or strength model.
+    let kind=integer(t,0,3)?;
+    let size=integer(t,0,5)?;
+    let len=number(t,3.,300.)?;
+    // nominal, coarse pitch, hex flats, hex height, socket head D, recess flats,
+    // nut height, plain washer ID, OD, thickness
+    let table=[
+        [5.,0.8,8.,3.5,8.5,4.,4.7,5.3,10.,1.],
+        [6.,1.,10.,4.,10.,5.,5.2,6.4,12.,1.6],
+        [8.,1.25,13.,5.3,13.,6.,6.8,8.4,16.,1.6],
+        [10.,1.5,16.,6.4,16.,8.,8.4,10.5,20.,2.],
+        [12.,1.75,18.,7.5,18.,10.,10.8,13.,24.,2.5],
+        [16.,2.,24.,10.,24.,14.,14.8,17.,30.,3.]
+    ];
+    let [d,p,w,k,head,socket,m,inner,outer,t]=table[size];
+    let (height,span,bore,depth)=match kind{
+        0=>(k,w,0.,0.),
+        1=>(d,head,0.,d*0.5),
+        2=>(m,w,d,0.),
+        _=>(t,outer,inner,0.),
+    };
+    let thread=if kind<2 {len}else if kind==2 {m}else{0.};
+    Ok(format!(r#"{{"diameter":{d},"pitch":{p},"head_height":{height},"span":{span},"bore":{bore},"socket":{socket},"depth":{depth},"thread_length":{thread}}}"#))
+}
+fn run(s:&str)->R<String>{
+    let mut t=s.split_whitespace();
+    let result=match t.next(){
+       Some("sheet")=>sheet(&mut t)?,
+       Some("weldment")=>weldment(&mut t)?,
+       Some("surface")=>surface(&mut t)?,
+       Some("fastener")=>fastener(&mut t)?,
+       _=>return Err("不存在该工艺类型")
+    };
+    if t.next().is_some(){return Err("意外的多余参数")}
+    Ok(result)
+}
+fn main(){
+    let mut line=String::new();
+    std::io::stdin().read_line(&mut line).unwrap();
+    match run(&line){
+        Ok(json)=>println!("{}",json),
+        Err(message)=>{eprintln!("{}",message);std::process::exit(2)}
+    }
+}

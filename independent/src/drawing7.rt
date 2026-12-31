@@ -1,0 +1,1318 @@
+#![dialect(Rust)]
+// SW 19000 engineering drawings. Match the model transform, both outline copies,
+// annotation backups, display strings and independent semantic PMI before writing.
+// Coordinate math in SI. Quantities exposed to WAO and the model decoder are mm.
+use super::*;
+use std::collections::{BTreeMap, BTreeSet};
+const DE: &str = "Contents/Definition";
+const DL: &str = "Contents/DisplayLists";
+const VB: &str = "Contents/VBLists";
+const PM: &str = "Contents/PMISemanticDataDB";
+type Streams = BTreeMap<String, Vec<u8>>;
+fn rows(v: &V) -> &[V] {
+    v.as_array().map_or(&[], Vec::as_slice)
+}
+fn get(b: &[u8], i: usize) -> R<f64> {
+    let n = f64::from_le_bytes(b.get(i..i + 8).ok_or("图纸字段越界")?.try_into()?);
+    if !n.is_finite() || n.abs() > 1e5 {
+        return Err("无效的图纸数值".into());
+    }
+    Ok(n)
+}
+fn block<const N: usize>(b: &[u8], i: usize) -> R<[f64; N]> {
+    let mut r = [0.; N];
+    for (j, x) in r.iter_mut().enumerate() {
+        *x = get(b, i + j * 8)?;
+    }
+    Ok(r)
+}
+fn same(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-10
+}
+fn at(b: &[u8], i: usize, x: f64) -> bool {
+    get(b, i).is_ok_and(|v| same(v, x))
+}
+fn mm(x: f64) -> f64 {
+    (x * 1e9).round() / 1e6
+}
+fn wide(s: &str) -> Vec<u8> {
+    s.encode_utf16().flat_map(u16::to_le_bytes).collect()
+}
+fn framed(s: &str) -> R<Vec<u8>> {
+    let w = wide(s);
+    if w.len() > 508 {
+        return Err("标注过长".into());
+    }
+    let mut v = vec![255, 254, 255, (w.len() / 2) as u8];
+    v.extend(w);
+    Ok(v)
+}
+fn find(b: &[u8], s: &[u8]) -> R<usize> {
+    if s.is_empty() {
+        return Err("内容为空".into());
+    }
+    let mut hits = memchr::memmem::find_iter(b, s);
+    let i = hits.next().ok_or("关联记录缺失")?;
+    if hits.next().is_some() {
+        return Err("关联记录不能唯一匹配".into());
+    }
+    Ok(i)
+}
+fn load(raw: &[u8]) -> R<Streams> {
+    let mut out = Streams::new();
+    let mut version = false;
+    labels::named(
+        raw,
+        |name, b| {
+            if name == "_MO_VERSION_19000/History" {
+                version = true
+            }
+            if [DE, DL, VB, PM].contains(&name)
+                && (b.len() > 32 * 1024 * 1024 || out.insert(name.to_owned(), b.clone()).is_some())
+            {
+                return Err("图纸记录过大或重复".into());
+            }
+            Ok(0)
+        },
+        0,
+    )?;
+    if !version || !out.contains_key(DE) || !out.contains_key(DL) {
+        return Err("当前只识别 19000 版的关联视图".into());
+    }
+    Ok(out)
+}
+fn index(raw: &[u8]) -> R<V> {
+    let mut index = json!({});
+    placement::drawing(raw, &mut index);
+    if rows(&index["drawing_views"]).is_empty() || rows(&index["drawing_views"]).len() > 64 {
+        return Err("无法确认图纸视图索引".into());
+    }
+    Ok(index)
+}
+struct View {
+    view: String,
+    sheet: String,
+    model: String,
+    config: String,
+    start: usize,
+    bound: usize,
+    display: usize,
+    rot: [f64; 9],
+    origin: [f64; 3],
+    scale: f64,
+    outline: [f64; 4],
+    box3: [f64; 6],
+}
+impl View {
+    fn parse(row: &V, b: &[u8], l: &[u8]) -> R<Self> {
+        let view = text(row, "view")?.to_owned();
+        let sheet = text(row, "sheet")?.to_owned();
+        let model = text(row, "model")?.to_owned();
+        let config = row["configuration"].as_str().unwrap_or("").to_owned();
+        let token = framed(&view)?;
+        let mut candidates = vec![];
+        for start in memchr::memmem::find_iter(b, &token).take(129) {
+            if !at(b, start + token.len(), 2.) {
+                continue;
+            }
+            let from = start + 317;
+            let stop = (start + 1024 * 1024).min(b.len().saturating_sub(586));
+            if from >= stop {
+                continue;
+            }
+            // Bounds repeated in the view and its rendering descriptor.
+            for j in from..stop {
+                if b[j + 32..j + 64] != b[j + 554..j + 586]
+                    || b[j + 32..j + 64] == [0; 32]
+                    || !at(b, j + 80, 0.)
+                {
+                    continue;
+                }
+                let Ok(full) = block::<13>(b, j) else {
+                    continue;
+                };
+                if !(0..2).all(|k| {
+                    full[k] <= full[k + 4]
+                        && full[k + 4] < full[k + 6]
+                        && full[k + 6] <= full[k + 2]
+                        && full[k].abs() < 20.
+                        && full[k + 2].abs() < 20.
+                }) {
+                    continue;
+                }
+                if full[11] <= 0. || full[12] <= 0. {
+                    continue;
+                }
+                let scale = full[11] / full[12];
+                if !(0.0001..=10000.).contains(&scale) {
+                    continue;
+                }
+                let Ok(p) = find(l, &b[j..j + 64]) else {
+                    continue;
+                };
+                if p < 143
+                    || !at(l, p - 47, scale)
+                    || !at(l, p + 371, scale)
+                    || !(0..3).all(|k| at(l, p - 37 + 8 * k, full[k + 8]))
+                {
+                    continue;
+                }
+                let identity = [1., 0., 0., 0., 1., 0., 0., 0., 1.];
+                let (rot, t) = if at(b, j - 221, scale) && b[j - 317..j - 245] == l[p - 143..p - 71]
+                {
+                    (block::<9>(b, j - 317)?, j - 245)
+                } else {
+                    (identity, j - 101)
+                };
+                let origin = block::<3>(b, t)?;
+                if !at(b, t + 24, scale)
+                    || !(0..3).all(|k| at(l, p - 71 + 8 * k, origin[k] - full[k + 8]))
+                {
+                    continue;
+                }
+                if !(0..3).all(|i| {
+                    (0..3).all(|j| {
+                        same(
+                            (0..3).map(|k| rot[i * 3 + k] * rot[j * 3 + k]).sum(),
+                            if i == j { 1. } else { 0. },
+                        )
+                    })
+                }) {
+                    continue;
+                }
+                let box3 = block::<6>(b, j + 242)?;
+                if !(0..6).all(|i| at(l, p + 122 + i * 8, box3[i])) {
+                    continue;
+                }
+                let outline = full[4..8].try_into()?;
+                candidates.push(Self {
+                    view: view.clone(),
+                    sheet: sheet.clone(),
+                    model: model.clone(),
+                    config: config.clone(),
+                    start,
+                    bound: j,
+                    display: p,
+                    scale,
+                    rot,
+                    origin,
+                    box3,
+                    outline,
+                });
+                break;
+            }
+        }
+        if candidates.len() != 1 {
+            return Err(format!("无法唯一匹配 {view} 的轮廓、比例和变换矩阵").into());
+        }
+        Ok(candidates.remove(0))
+    }
+    fn project(&self, p: [f64; 3]) -> [f64; 2] {
+        std::array::from_fn(|i| {
+            self.origin[i] + self.scale * (0..3).map(|j| p[j] * self.rot[j * 3 + i]).sum::<f64>()
+        })
+    }
+}
+fn views(index: &V, s: &Streams) -> R<Vec<View>> {
+    let mut seen = BTreeSet::new();
+    if rows(&index["drawing_views"]).len() > 64 {
+        return Err("视图总数超出本次可验证范围".into());
+    }
+    let mut out = vec![];
+    for row in rows(&index["drawing_views"]) {
+        let v = View::parse(row, &s[DE], &s[DL])?;
+        if !seen.insert(v.bound) {
+            return Err("多个视图指向同一组显示记录".into());
+        }
+        out.push(v)
+    }
+    out.sort_by_key(|v| v.start);
+    if out.windows(2).any(|p| p[0].bound >= p[1].start) {
+        return Err("视图记录交叉".into());
+    }
+    Ok(out)
+}
+
+#[derive(Copy, Clone, Debug)]
+struct Measure {
+    value: f64,
+    lo: f64,
+    hi: f64,
+    symmetric: bool,
+}
+impl Measure {
+    fn plain(&self) -> bool {
+        self.lo == 0. && self.hi == 0.
+    }
+    fn nominal(&self) -> String {
+        let mut s = format!("{:.2}", mm(self.value));
+        while s.ends_with('0') {
+            s.pop();
+        }
+        if s.ends_with('.') {
+            s.pop();
+        }
+        s
+    }
+    fn captions(&self) -> (String, String, Vec<String>) {
+        let n = self.nominal();
+        let lo = format!("{:.2}", -mm(self.lo));
+        let hi = format!("{:.2}", mm(self.hi));
+        if self.plain() {
+            let t = format!(" {n} ");
+            (t.clone(), t.clone(), vec![t])
+        } else if self.symmetric {
+            let t = format!(" {n} ±{hi} ");
+            (t.clone(), t.clone(), vec![t])
+        } else {
+            (format!(" {n} <STACK divider=DIM valign=BOTTOM>+<OVER>-</STACK><STACK divider=DIM valign=BOTTOM halign=LEFT>{hi}<OVER>{lo}</STACK> "),
+   format!(" {n} +/-{hi}/{lo} "),vec![format!(" {n} "),hi,lo])
+        }
+    }
+    fn fields(&self) -> Vec<u8> {
+        let mut out = vec![if self.symmetric { 4 } else { 2 }, 0, 0, 0, 0, 0, 0, 0];
+        out.extend(self.hi.to_le_bytes());
+        out.extend(self.lo.to_le_bytes());
+        out
+    }
+    fn semantic(&self) -> Vec<u8> {
+        if self.plain() {
+            let mut s = b"\xacvalPrecision\x02\xa5value\xcb".to_vec();
+            s.extend(self.value.to_be_bytes());
+            return s;
+        }
+        let mut s = b"\xacmaxVariation\xcb".to_vec();
+        s.extend(self.hi.to_be_bytes());
+        s.extend(b"\xacminVariation\xcb");
+        s.extend((if self.symmetric { -self.lo } else { self.lo }).to_be_bytes());
+        s.extend(b"\xactolPrecision\x02\xa7tolType");
+        s.push(if self.symmetric { 4 } else { 2 });
+        s.extend(b"\xacvalPrecision\x02\xa5value\xcb");
+        s.extend(self.value.to_be_bytes());
+        s
+    }
+    fn valid(&self) -> bool {
+        self.value > 0.
+            && self.value <= 10.
+            && (self.plain() || (self.lo < 0. && self.hi > 0.))
+            && self.value + self.lo > 0.
+            && (!self.symmetric || same(self.lo, -self.hi))
+            && [self.hi, self.lo, self.value]
+                .iter()
+                .all(|x| same(*x, (*x * 1e5).round() / 1e5))
+    }
+}
+struct Dimension {
+    name: String,
+    view: usize,
+    primary: usize,
+    backup: usize,
+    values: usize,
+    text: usize,
+    pmi: usize,
+    pmi_text: usize,
+    display: Vec<usize>,
+    measure: Measure,
+}
+fn put(b: &mut [u8], i: usize, old: &[u8], new: &[u8]) -> R<()> {
+    if old.len() != new.len() || b.get(i..i + old.len()) != Some(old) {
+        return Err("图纸关联值或字宽发生变化，取消写入".into());
+    }
+    b[i..i + old.len()].copy_from_slice(new);
+    Ok(())
+}
+impl Dimension {
+    fn parse(s: &Streams, v: &View, id: usize, i: usize) -> R<Self> {
+        let b = &s[DE];
+        let l = &s[DL];
+        let p = s.get(PM).ok_or("未找到 PMI 语义库")?;
+        let len = 2 * usize::from(b[i - 1]);
+        if !(6..=30).contains(&len) || i + len + 64 >= v.bound {
+            return Err("未识别尺寸名称".into());
+        }
+        let rd = String::from_utf16(
+            &b[i..i + len]
+                .chunks_exact(2)
+                .map(|q| u16::from_le_bytes([q[0], q[1]]))
+                .collect::<Vec<_>>(),
+        )?;
+        if !rd.starts_with("RD") || rd[2..].parse::<usize>().is_err() || !at(b, i + len, 2.) {
+            return Err("仅支持关联参考尺寸".into());
+        }
+        let name = format!("{rd}@{}", v.view);
+        let primary = i + len + 22;
+        let value = get(b, primary)?;
+        let typ = primary + 9;
+        let (values, m, backup, text) = if b[typ..].starts_with(&[0, 0]) {
+            let m = Measure {
+                value,
+                lo: 0.,
+                hi: 0.,
+                symmetric: false,
+            };
+            let mut record = vec![1, 0, 0, 0];
+            record.extend(value.to_le_bytes());
+            record.extend([0, 0, 255, 254, 255, 0]);
+            let from = primary + 36;
+            let backup = from + find(&b[from..(primary + 4096).min(v.bound)], &record)? + 4;
+            (typ, m, backup, backup + 34)
+        } else {
+            let values = if b[typ..].starts_with(b"\xff\xff\x01\x00\x10\x00moDimTolerance_c") {
+                typ + 22
+            } else if b[typ + 1] & 128 != 0 {
+                typ + 2
+            } else {
+                return Err("未识别公差记录".into());
+            };
+            let m = Measure {
+                value,
+                hi: get(b, values + 8)?,
+                lo: get(b, values + 16)?,
+                symmetric: b[values] == 4,
+            };
+            if !m.valid() || !b[values..].starts_with(&m.fields()) {
+                return Err("仅支持百分位毫米的双向或对称公差".into());
+            }
+            let end = (primary + 8192).min(v.bound);
+            if values + 24 >= end {
+                return Err("尺寸备份记录被截断".into());
+            }
+            let second = values + 24 + find(&b[values + 24..end], &m.fields())?;
+            let backup = second - 10;
+            if !at(b, backup, value) || b[backup + 9] & 128 == 0 {
+                return Err("备份尺寸不一致".into());
+            }
+            (values, m, backup, backup + 143)
+        };
+        if !m.valid() {
+            return Err("尺寸读值超过可验证精度".into());
+        }
+        let (caption, semantic, captions) = m.captions();
+        if !b
+            .get(text - 4..)
+            .ok_or("备份读数位置无效")?
+            .starts_with(&framed(&caption)?)
+        {
+            return Err("尺寸文字与公差定义不一致".into());
+        }
+        let pmi = find(p, &m.semantic())?;
+        let pmi_text = pmi + find(&p[pmi..(pmi + 256).min(p.len())], semantic.as_bytes())?;
+        if p[pmi_text - 1] as usize != 0xa0 + semantic.len()
+            || !p[..pmi_text - 1].ends_with(b"dispListText")
+        {
+            return Err("PMI 文字形式不匹配".into());
+        }
+        let mut display = vec![];
+        let mut from = v.display.saturating_sub(10000);
+        let end = v.display;
+        for (k, caption) in captions.iter().enumerate() {
+            let token = framed(caption)?;
+            let bound = if k == 0 { end } else { (from + 1024).min(end) };
+            let pos = if k == 0 {
+                memchr::memmem::rfind(&l[from..bound], &token)
+            } else {
+                memchr::memmem::find(&l[from..bound], &token)
+            }
+            .ok_or("显示文字与公差定义不一致")?
+                + from;
+            let stop = pos + token.len();
+            if l.get(stop..stop + 2) != Some(&[1, 0]) || l.get(stop + 2).copied() != Some(token[3])
+            {
+                return Err("显示文字没有对应字形序列".into());
+            }
+            display.push(pos + 4);
+            from = stop;
+        }
+        Ok(Self {
+            name,
+            view: id,
+            primary,
+            backup,
+            values,
+            text,
+            pmi,
+            pmi_text,
+            display,
+            measure: m,
+        })
+    }
+    fn rewrite(&self, s: &mut Streams, new: Measure) -> R<()> {
+        let old = self.measure;
+        if !new.valid() {
+            return Err(
+                "公差需满足下偏差 < 0 < 上偏差，最小尺寸为正，精度 0.01 mm；对称公差需等幅".into(),
+            );
+        }
+        let (def, pmi, dl) = old.captions();
+        let (d2, p2, l2) = new.captions();
+        if dl
+            .iter()
+            .zip(&l2)
+            .any(|(a, b)| wide(a).len() != wide(b).len())
+        {
+            return Err("新尺寸或偏差文字长度改变，原生显示字宽无法安全更新".into());
+        }
+        let b = s.get_mut(DE).unwrap();
+        for i in [self.primary, self.backup] {
+            put(b, i, &old.value.to_le_bytes(), &new.value.to_le_bytes())?;
+        }
+        if !old.plain() {
+            for i in [self.values, self.backup + 10] {
+                put(b, i, &old.fields(), &new.fields())?;
+            }
+        }
+        put(b, self.text, &wide(&def), &wide(&d2))?;
+        let p = s.get_mut(PM).ok_or("缺少 PMI")?;
+        put(p, self.pmi, &old.semantic(), &new.semantic())?;
+        put(p, self.pmi_text, pmi.as_bytes(), p2.as_bytes())?;
+        let l = s.get_mut(DL).unwrap();
+        for ((i, old), new) in self.display.iter().zip(dl).zip(l2) {
+            put(l, *i, &wide(&old), &wide(&new))?;
+        }
+        Ok(())
+    }
+}
+fn dimensions(s: &Streams, v: &[View]) -> R<Vec<Dimension>> {
+    let mut dims = vec![];
+    let mut seen = BTreeSet::new();
+    for (id, view) in v.iter().enumerate() {
+        let part = &s[DE][view.start..view.bound];
+        for i in memchr::memmem::find_iter(part, b"\xff\xfe\xff") {
+            if part.get(i + 4..i + 8) != Some(b"R\0D\0") {
+                continue;
+            }
+            if dims.len() >= 128 {
+                return Err("标注数量超过已验证规模".into());
+            }
+            let d = Dimension::parse(s, view, id, view.start + i + 4)?;
+            for offset in &d.display {
+                if !seen.insert(*offset) {
+                    return Err("标注文字匹配存在歧义".into());
+                }
+            }
+            dims.push(d)
+        }
+    }
+    if s.get(PM)
+        .is_some_and(|p| memchr::memmem::find_iter(p, b"DimSemData").count() != dims.len())
+    {
+        return Err("PMI 与标注数量不同".into());
+    }
+    Ok(dims)
+}
+
+type Point = [f64; 3];
+type Segment = [Point; 2];
+struct Model {
+    edges: Vec<Segment>,
+    limits: [f64; 6],
+    rect: bool,
+    driver: Option<String>,
+}
+fn model(dir: &Path, req: &V, v: &View) -> R<Model> {
+    let filename = &v.model;
+    if !filename.to_ascii_lowercase().ends_with(".sldprt")
+        || filename.contains(['\\', '/', ':'])
+        || filename.len() > 240
+        || rows(&req["files"])
+            .iter()
+            .filter(|f| f.as_str().is_some_and(|n| n.eq_ignore_ascii_case(filename)))
+            .count()
+            != 1
+    {
+        return Err("需要明确选择对应的 SLDPRT 引用文件".into());
+    }
+    let path = dir.join(filename);
+    if path.canonicalize()?.parent() != Some(dir.canonicalize()?.as_path())
+        || fs::symlink_metadata(&path)?.len() > 96 * 1024 * 1024
+    {
+        return Err("引用路径或文件大小无效".into());
+    }
+    let raw = fs::read(path)?;
+    let dirty = labels::dirty(&raw);
+    let (ir, _, _) = read(&raw)?.into_parts();
+    let d = serde_json::to_value(&ir.design)?;
+    if !rows(&d["configurations"])
+        .iter()
+        .any(|c| c["id"] == d["scopes"][0]["active_configuration"] && c["name"] == v.config)
+    {
+        return Err("所选零件的激活配置与视图不同".into());
+    }
+    if ir.geometry.bodies.len() != 1 || ir.geometry.edges.len() > 12000 {
+        return Err("仅支持单实体及有限数量的投影边".into());
+    }
+    let g = serde_json::to_value(&ir.geometry)?;
+    let mut ids = BTreeMap::new();
+    for k in ["vertices", "points", "curves"] {
+        for p in rows(&g[k]) {
+            if ids.insert(text(p, "id")?, p).is_some() {
+                return Err("拓扑编号重复".into());
+            }
+        }
+    }
+    let item = |v: &V| -> R<&V> {
+        Ok(*ids
+            .get(v.as_str().ok_or("拓扑编号无效")?)
+            .ok_or("无法关联拓扑")?)
+    };
+    let vertex = |v: &V| -> R<Point> {
+        Ok(cache::xyz(&item(&item(v)?["point"])?["position"])?.map(|x| x / 1000.))
+    };
+    let mut edges = vec![];
+    for edge in rows(&g["edges"]) {
+        let a = vertex(&edge["ends"]["start"])?;
+        let b = vertex(&edge["ends"]["end"])?;
+        let geom = &item(&edge["carrier"]["curve"])?["geometry"]["value"];
+        match geom["kind"].as_str() {
+            Some("line") => edges.push([a, b]),
+            Some("circle") => {
+                let axis = cache::xyz(&geom["axis"])?;
+                let center = cache::xyz(&geom["center"])?.map(|x| x / 1000.);
+                let u: Point = std::array::from_fn(|k| a[k] - center[k]);
+                let w: Point = std::array::from_fn(|k| b[k] - center[k]);
+                let z: Point = std::array::from_fn(|k| {
+                    u[(k + 2) % 3] * axis[(k + 1) % 3] - u[(k + 1) % 3] * axis[(k + 2) % 3]
+                });
+                let dot = |a: Point, b: Point| -> f64 { (0..3).map(|k| a[k] * b[k]).sum() };
+                let r = cache::num(&geom["radius"])? / 1000.;
+                if r <= 0.
+                    || r > 1e2
+                    || !same(dot(u, u), r * r)
+                    || !same(dot(w, w), r * r)
+                    || !same(dot(z, z), r * r)
+                {
+                    return Err("圆弧半径无效".into());
+                }
+                let sweep = if a == b {
+                    std::f64::consts::TAU
+                } else {
+                    dot(w, z).atan2(dot(w, u)).rem_euclid(std::f64::consts::TAU)
+                };
+                let steps =
+                    ((sweep / (2. * (1. - (0.00001 / r).min(0.01)).acos())).ceil() as usize).max(4);
+                if steps > 8192 || edges.len() + steps > 80000 {
+                    return Err("圆弧数量过多".into());
+                }
+                let mut last = a;
+                for j in 1..=steps {
+                    let theta = sweep * j as f64 / steps as f64;
+                    let next = if j == steps {
+                        b
+                    } else {
+                        std::array::from_fn(|k| center[k] + u[k] * theta.cos() + z[k] * theta.sin())
+                    };
+                    edges.push([last, next]);
+                    last = next
+                }
+            }
+            _ => return Err("不支持的投影曲线，未生成不完整工程图".into()),
+        }
+    }
+    let mut limits = [-1e9, -1e9, -1e9, 1e9, 1e9, 1e9];
+    if edges.is_empty() {
+        return Err("没有可投影的边".into());
+    }
+    for p in edges.iter().flatten() {
+        for k in 0..3 {
+            if !p[k].is_finite() || p[k].abs() > 100. {
+                return Err("素材坐标越界".into());
+            }
+            limits[k] = f64::max(limits[k], p[k]);
+            limits[k + 3] = f64::min(limits[k + 3], p[k]);
+        }
+    }
+    let rect = edges.len() == 12
+        && ir.geometry.faces.len() == 6
+        && ir.geometry.vertices.len() == 8
+        && edges
+            .iter()
+            .all(|[a, b]| (0..3).filter(|k| same(a[*k], b[*k])).count() == 2)
+        && cache::planes(&ir).is_ok_and(|h| {
+            h.len() == 2
+                && same(
+                    1e-9 * cache::volume(&h),
+                    (limits[0] - limits[3]) * (limits[1] - limits[4]) * (limits[2] - limits[5]),
+                )
+        });
+    // SW may preserve its own configuration-needs-update flag after the
+    // independent cache repair. Reconcile the only driving extrusion record
+    // with the recovered solid before trusting a flagged file.
+    let params = rows(&d["parameters"]);
+    let extrudes: Vec<_> = rows(&d["features"])
+        .iter()
+        .map(|f| &f["definition"]["operation"])
+        .filter(|f| f["kind"] == "extrude")
+        .collect();
+    let bound = extrudes.len() == 1
+        && params.len() == 1
+        && extrudes[0]["value"]["span"]["end"]["value"]["value"] == params[0]["id"]
+        && params[0]["value"]["value"]
+            .as_f64()
+            .is_some_and(|n| same(n / 1000., limits[2] - limits[5]));
+    if dirty && !(rect && bound) {
+        return Err("零件配置标记待重建，驱动值与几何无法核对".into());
+    }
+    let driver = if !bound || !rect {
+        None
+    } else {
+        rows(&d["features"])
+            .iter()
+            .find(|f| f["id"] == params[0]["owner"]["value"])
+            .and_then(|f| {
+                let name = format!("{}@{}", params[0]["name"].as_str()?, f["name"].as_str()?);
+                if rows(&records::formulas(&raw).ok()?)
+                    .iter()
+                    .any(|q| q["target"] == name)
+                {
+                    None
+                } else {
+                    Some(name)
+                }
+            })
+    };
+    Ok(Model {
+        limits,
+        edges,
+        rect: rect && bound,
+        driver,
+    })
+}
+fn projected(v: &View, m: &Model) -> [f64; 4] {
+    let mut r: [f64; 4] = [1e9, 1e9, -1e9, -1e9];
+    for p in m.edges.iter().flatten() {
+        let pt = v.project(*p);
+        for i in 0..2 {
+            r[i] = r[i].min(pt[i]);
+            r[2 + i] = r[2 + i].max(pt[i])
+        }
+    }
+    r
+}
+fn linked_dim(d: &Dimension, w: &View, m: &Model) -> Option<(usize, f64)> {
+    if !m.rect {
+        return None;
+    }
+    let mut axis =
+        (0..2).filter(|i| same(w.outline[i + 2] - w.outline[*i], d.measure.value * w.scale));
+    let k = axis.next()?;
+    if axis.next().is_some() {
+        return None;
+    }
+    let b = projected(w, m);
+    Some((k, (b[k + 2] - b[k]) / w.scale))
+}
+
+fn fput(b: &mut [u8], i: usize, expected: f64, new: f64) -> R<()> {
+    if !at(b, i, expected) || !new.is_finite() {
+        return Err("投影字段与记录不匹配，取消原生刷新".into());
+    }
+    b[i..i + 8].copy_from_slice(&new.to_le_bytes());
+    Ok(())
+}
+fn aabb(b: &mut [u8], needle: &[u8], count: usize, old: f64, new: f64, rad: f64) -> R<()> {
+    let hits: Vec<_> = memchr::memmem::find_iter(b, needle)
+        .take(count + 1)
+        .collect();
+    if hits.len() != count {
+        return Err("实体范围记录与视图数量不符".into());
+    }
+    for i in hits {
+        fput(b, i + 16, old / 2., new / 2.)?;
+        fput(b, i + 40, old, new)?;
+        fput(b, i + 72, rad.hypot(old / 2.), rad.hypot(new / 2.))?;
+    }
+    Ok(())
+}
+fn vertices(b: &mut [u8], x: f64, y: f64, old: f64, new: f64) -> R<()> {
+    // Certain SW display modes also cache explicit edge endpoint pairs
+    // alongside the rendered face strips. Require full endpoint recognition.
+    let mut tags = vec![];
+    for variant in [1, 33] {
+        let sig = [1, 0, 0, 0, variant, 3, 0, 0, 2, 0, 0, 0];
+        tags.extend(memchr::memmem::find_iter(b, &sig).map(|n| n + sig.len()));
+    }
+    if !matches!((b.len(), tags.len()), (7231, 0) | (8089, 4) | (8279, 8)) {
+        return Err("未识别的显式视图边缓存".into());
+    }
+    for start in tags {
+        let row = block::<6>(b, start)?;
+        if (0..3).filter(|j| same(row[*j], row[*j + 3])).count() != 2 {
+            return Err("显示边与矩形不符".into());
+        }
+        for k in [0, 3] {
+            if !same(row[k].abs(), x) || !same(row[k + 1].abs(), y) {
+                return Err("显示边超出模型".into());
+            }
+            if !same(row[k + 2], 0.) {
+                fput(b, start + (k + 2) * 8, old, new)?;
+            }
+        }
+    }
+    let mut found = vec![];
+    for sy in [y, -y, 0.] {
+        let top = sy == 0.;
+        let key = [
+            x,
+            if top { y } else { sy },
+            old,
+            -x,
+            if top { -y } else { sy },
+            if top { old } else { 0. },
+        ];
+        let mut valid = vec![];
+        for i in 280..b.len().saturating_sub(206) {
+            if !at(b, i, key[0]) || !(1..6).all(|j| at(b, i + j * 8, key[j])) {
+                continue;
+            }
+            let j = i + 16;
+            if at(b, j - 24, if top { old } else { old / 2. }) && at(b, j + 180, old) {
+                valid.push(j)
+            }
+        }
+        if valid.len() != 1 {
+            return Err("未能唯一匹配显示顶点块".into());
+        }
+        let j = valid[0];
+        found.push(j);
+        let mut coords = if top {
+            vec![(-x, y), (-x, -y), (x, y), (x, -y)]
+        } else {
+            vec![(-x * sy.signum(), sy), (x * sy.signum(), sy)]
+        };
+        let start = j - 238;
+        for (k, (xx, yy)) in coords.drain(..).enumerate() {
+            let z = start + 12 * k;
+            for (i, t) in [(z - 8, xx), (z - 4, yy)] {
+                if b[i..i + 4] != (t as f32).to_le_bytes() {
+                    return Err("投影顶点的横向坐标与实体不一致".into());
+                }
+            }
+            put(
+                b,
+                z,
+                &(old as f32).to_le_bytes(),
+                &(new as f32).to_le_bytes(),
+            )?;
+        }
+        fput(b, j, old, new)?;
+        fput(b, j + 180, old, new)?;
+        if top {
+            for i in [j - 24, j + 24] {
+                fput(b, i, old, new)?;
+            }
+        } else {
+            fput(b, j - 24, old / 2., new / 2.)?;
+            fput(b, j + 32, x.hypot(old / 2.), x.hypot(new / 2.))?;
+        }
+    }
+    let mut clip = vec![];
+    for i in found.into_iter().max().unwrap()..b.len().saturating_sub(15) {
+        if at(b, i, 0.55 * old) && at(b, i + 8, -0.55 * old) {
+            clip.push(i)
+        }
+    }
+    if clip.len() != 2 {
+        return Err("无法确认前后裁切深度".into());
+    }
+    for j in clip {
+        for (i, a) in [(j, 0.55), (j + 8, -0.55)] {
+            fput(b, i, a * old, a * new)?;
+        }
+    }
+    Ok(())
+}
+fn eligible(v: &[View], dims: &[Dimension], m: &Model) -> R<f64> {
+    if v.len() != 2
+        || !matches!(dims.len(), 0 | 2)
+        || !m.rect
+        || v[0].sheet != v[1].sheet
+        || v[0].model != v[1].model
+        || v[0].config != v[1].config
+    {
+        return Err("原生刷新需要同一图页上的一组正视和俯视矩形拉伸及两个关联标注".into());
+    }
+    let a = &v[0];
+    let t = &v[1];
+    if a.rot != [1., 0., 0., 0., 1., 0., 0., 0., 1.]
+        || t.rot != [1., 0., 0., 0., 0., 1., 0., -1., 0.]
+        || !same(a.scale, t.scale)
+        || a.box3 != t.box3
+    {
+        return Err("视图方向、比例或模型范围不一致".into());
+    }
+    let [x, y, old, nx, ny, z] = t.box3;
+    if !same(z, 0.)
+        || !same(x, -nx)
+        || !same(y, -ny)
+        || !(0..6).all(|i| i == 2 || same(t.box3[i], m.limits[i]))
+    {
+        return Err("仅支持截面未变、从基准面单向拉伸的矩形件".into());
+    }
+    let new = m.limits[2];
+    if !dims.is_empty()
+        && (dims[0].view != 0
+            || dims[1].view != 1
+            || !same(dims[0].measure.value, 2. * x)
+            || !same(dims[1].measure.value, old)
+            || !(dims[0].measure.plain() && dims[1].measure.plain()
+                || dims[0].measure.symmetric
+                    && !dims[1].measure.plain()
+                    && !dims[1].measure.symmetric)
+            || linked_dim(&dims[0], a, m).is_none_or(|(axis, n)| axis != 0 || !same(n, 2. * x))
+            || linked_dim(&dims[1], t, m).is_none_or(|(axis, n)| axis != 1 || !same(n, new)))
+    {
+        return Err("视图外形与标注端点不一致".into());
+    }
+    if !dims.is_empty()
+        && !same(new, old)
+        && (!(0.01..0.1).contains(&new)
+            || !same((new * 1000.).round(), new * 1000.)
+            || new * t.scale < 0.01)
+    {
+        return Err("新厚度超出已验证的两位毫米标注和箭头范围".into());
+    }
+    Ok(new)
+}
+// Refresh both model-space and paper-space geometry in the same archive
+// transaction. Only the verified two-view rectangular extrusion layout is
+// accepted. Every write is conditional on the pre-edit value and placement.
+fn refresh(s: &mut Streams, v: &[View], dims: &[Dimension], m: &Model) -> R<()> {
+    let new = eligible(v, dims, m)?;
+    let t = &v[1];
+    let a = &v[0];
+    let old = t.box3[2];
+    if same(new, old) {
+        return Err("关联尺寸已与模型一致".into());
+    }
+    let dy = (old - new) * t.scale;
+    let lo = t.outline[1];
+    let mid = (lo + t.outline[3]) / 2.;
+    let (x, y) = (a.box3[0], a.box3[1]);
+    let b = s.get_mut(DE).unwrap();
+    let mask = b[a.bound + 218..a.bound + 298].to_vec();
+    aabb(b, &mask, 4, old, new, x.hypot(y))?;
+    if let Some(d) = dims.get(1) {
+        let i = d
+            .primary
+            .checked_sub(28)
+            .filter(|n| *n >= v[1].start + 859 && *n + 1215 < d.backup)
+            .ok_or("无法定位尺寸端点")?;
+        if !at(b, i - 114, x) || !at(b, i - 90, x) || !at(b, i - 66, -x) || !at(b, i - 42, -x) {
+            return Err("顶点绑定与模型不匹配".into());
+        }
+        let skip = if d.measure.plain() { 109 } else { 0 };
+        for j in [
+            i - 98,
+            i - 74,
+            i + 588 - skip,
+            i + 1183 - skip,
+            i + 1207 - skip,
+        ] {
+            fput(b, j, old, new)?;
+        }
+        for j in [i + 973 - skip, i + 997 - skip] {
+            fput(b, j, -old, -new)?;
+        }
+        let i = dims[0].primary - if dims[0].measure.plain() { 129 } else { 0 };
+        for j in [i + 669, i + 930] {
+            fput(b, j, old, new)?;
+        }
+        fput(b, d.primary - 28 - 859, mid, mid + dy / 2.)?;
+    }
+    let outer = get(b, t.bound + 8)?;
+    if outer > lo || outer < lo - 0.1 {
+        return Err("无效的视图外框".into());
+    }
+    fput(b, t.bound + 8, outer, outer + dy)?;
+    for j in [t.bound + 40, t.bound + 562] {
+        fput(b, j, lo, lo + dy)?;
+    }
+    let l = s.get_mut(DL).unwrap();
+    aabb(l, &mask, 2, old, new, x.hypot(y))?;
+    let p = t.display;
+    if p < 1800 {
+        return Err("缺少尺寸线".into());
+    }
+    fput(l, p + 8, outer, outer + dy)?;
+    fput(l, p + 40, lo, lo + dy)?;
+    if let Some(d) = dims.get(1) {
+        if at(l, p - 809, lo) && at(l, p - 595, lo) {
+            for j in [p - 809, p - 785, p - 595, p - 538, p - 416] {
+                fput(l, j, lo, lo + dy)?;
+            }
+            for (j, gap) in [(p - 571, 0.00635), (p - 392, 0.00408), (p - 368, 0.00408)] {
+                fput(l, j, lo - gap, lo - gap + dy)?;
+            }
+        } else {
+            for j in [p - 695, p - 671, p - 481, p - 416] {
+                fput(l, j, lo, lo + dy)?;
+            }
+            for j in [p - 392, p - 368] {
+                fput(l, j, lo + 0.00408, lo + 0.00408 + dy)?;
+            }
+        }
+        let text = d.display[0];
+        if text < 36 {
+            return Err("尺寸文字位置不完整".into());
+        }
+        if !d.measure.plain()
+            && (text + 628 != d.display[2]
+                || text + 462 != d.display[1]
+                || !l[text + 162..].starts_with(&framed("+")?)
+                || !l[text + 310..].starts_with(&framed("-")?))
+        {
+            return Err("公差堆叠位置无法确认".into());
+        }
+        let offsets: &[usize] = if d.measure.plain() {
+            &[0]
+        } else {
+            &[0, 166, 314, 462, 628, 722]
+        };
+        for offset in offsets {
+            let pos = text - 36 + offset;
+            let y = get(l, pos)?;
+            if (y - mid).abs() > 0.02 {
+                return Err("尺寸文字偏移超出范围".into());
+            }
+            fput(l, pos, y, y + dy / 2.)?;
+        }
+        d.rewrite(
+            s,
+            Measure {
+                value: new,
+                ..d.measure
+            },
+        )?;
+    }
+    vertices(s.get_mut(VB).ok_or("无投影视图顶点数据")?, x, y, old, new)?;
+    Ok(())
+}
+
+fn xml(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+struct Draft {
+    svg: String,
+    dxf: String,
+}
+impl Draft {
+    fn line(&mut self, a: [f64; 2], b: [f64; 2], layer: &str) {
+        let [x, y] = a;
+        let [i, j] = b;
+        self.svg.push_str(&format!(
+            "<path class=\"{layer}\" d=\"M{x:.5} {:.5}L{i:.5} {:.5}\"/>",
+            -y, -j
+        ));
+        self.dxf.push_str(&format!(
+            "0\nLINE\n8\n{layer}\n10\n{x:.6}\n20\n{y:.6}\n11\n{i:.6}\n21\n{j:.6}\n"
+        ));
+    }
+    fn label(&mut self, x: f64, y: f64, s: &str, vertical: bool) {
+        let angle = if vertical { 90 } else { 0 };
+        self.svg.push_str(&format!(
+            "<text transform=\"translate({x:.4} {:.4}) rotate(-{angle})\">{}</text>",
+            -y,
+            xml(s)
+        ));
+        let ascii = s
+            .replace('±', "%%p")
+            .chars()
+            .map(|c| {
+                if c.is_ascii_graphic() || c == ' ' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect::<String>();
+        self.dxf.push_str(&format!("0\nTEXT\n8\nDIMENSIONS\n10\n{x:.4}\n20\n{y:.4}\n40\n3.2\n1\n{ascii}\n50\n{angle}\n72\n1\n11\n{x:.4}\n21\n{y:.4}\n"));
+    }
+    fn dimension(&mut self, b: [f64; 4], axis: usize, s: &str) {
+        let (lo, hi, base) = (b[axis], b[axis + 2], if axis == 0 { b[1] } else { b[2] });
+        let p = |u: f64, z: f64| {
+            if axis == 0 {
+                [u, base - z]
+            } else {
+                [base + z, u]
+            }
+        };
+        for u in [lo, hi] {
+            self.line(p(u, 1.), p(u, 10.), "DIMENSIONS");
+            self.line(p(u - 1., 7.), p(u + 1., 9.), "DIMENSIONS");
+        }
+        self.line(p(lo, 8.), p(hi, 8.), "DIMENSIONS");
+        let [x, y] = p((lo + hi) / 2., 6.);
+        self.label(x, y, s, axis == 1);
+    }
+}
+
+fn export(dir: &Path, views: &[View], dims: &[Dimension], models: &[Option<&Model>]) -> R<usize> {
+    // Keep the requested projection and physical scale. Place views on distinct
+    // tiles to avoid superimposing sheets. DXF coordinates are in mm.
+    let mut draft=Draft{svg:String::new(),dxf:String::from("0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n")};
+    let mut y = 0.;
+    let mut width: f64 = 180.;
+    let mut total = 0;
+    let mut count = 0;
+    for (id, (v, opt)) in views.iter().zip(models).enumerate() {
+        let Some(m) = opt else { continue };
+        let [x1, y1, x2, y2] = projected(v, m).map(mm);
+        let w = x2 - x1;
+        let h = y2 - y1;
+        if w <= 0. || h <= 0. || w.max(h) > 1e4 {
+            continue;
+        }
+        let x = 42.;
+        let top = y + 18.;
+        let q = |p: Point| {
+            let [xx, yy] = v.project(p).map(mm);
+            [xx - x1 + x, yy - y2 - top]
+        };
+        width = width.max(w + 86.);
+        draft.svg.push_str(&format!("<g><text class=\"caption\" x=\"10\" y=\"{:.3}\">V{:02}   {} / {}   ·   {}   ×{:.3}</text>",y+7.,id+1,xml(&v.sheet),xml(&v.view),xml(&v.model),v.scale));
+        let mut seen = BTreeSet::new();
+        for &[p, r] in &m.edges {
+            let (a, b) = (q(p), q(r));
+            let key = |p: [f64; 2]| p.map(|t| (t * 1e6).round() as i64);
+            let mut pair = [key(a), key(b)];
+            pair.sort();
+            if pair[0] == pair[1] || !seen.insert(pair) {
+                continue;
+            }
+            total += 1;
+            if total > 120000 {
+                return Err("投影边数超出导出限制".into());
+            }
+            draft.line(a, b, "MODEL")
+        }
+        let bound = [x, -top - h, x + w, -top];
+        for dim in dims.iter().filter(|d| d.view == id) {
+            if let Some((axis, value)) = linked_dim(dim, v, m) {
+                let m = dim.measure;
+                let limits = if m.plain() {
+                    String::new()
+                } else if m.symmetric {
+                    format!("±{:.2}", mm(m.hi))
+                } else {
+                    format!("+{:.2} / {:.2}", mm(m.hi), mm(m.lo))
+                };
+                draft.dimension(bound, axis, &format!("{:.2}  {limits}", mm(value)))
+            }
+        }
+        draft.svg.push_str("</g>");
+        y += h + 41.;
+        count += 1;
+    }
+    if count == 0 {
+        return Ok(0);
+    }
+    draft.dxf.push_str("0\nENDSEC\n0\nEOF\n");
+    let height = y + 20.;
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{width:.4}mm" height="{height:.4}mm" viewBox="0 0 {width:.4} {height:.4}"><title>WAO 7 · derived model projections · mm</title><style>text{{font:3.2px Arial,'Microsoft YaHei',sans-serif;fill:#155c85;text-anchor:middle}}.caption{{font-size:3.4px;fill:#193348;text-anchor:start}}path{{fill:none;stroke-linecap:round}}.MODEL{{stroke:#122c40;stroke-width:.42}}.DIMENSIONS{{stroke:#155c85;stroke-width:.22}}</style><rect width="100%" height="100%" fill="white"/><text class="caption" x="10" y="8">WAO 7  /  DERIVED EDGE PROJECTION  ·  mm  /  ALL EDGES</text><g transform="translate(0 14)">{}</g></svg>"##,
+        draft.svg
+    );
+    fs::write(dir.join("views.svg"), svg)?;
+    fs::write(dir.join("views.dxf"), draft.dxf)?;
+    Ok(count)
+}
+
+pub fn describe(dir: &Path, raw: &[u8], req: &V, out: &mut V) -> R<()> {
+    let s = load(raw)?;
+    let v = views(out, &s)?;
+    if matches!(
+        req["edit"]["type"].as_str(),
+        Some("drawingTolerance" | "drawingRefresh")
+    ) {
+        out["thumbnail_unchanged"] = json!(true)
+    }
+    if v.is_empty() {
+        return Err("无可识别的模型视图".into());
+    }
+    let (dims, complete) = match dimensions(&s, &v) {
+        Ok(rows) => (rows, true),
+        Err(e) => {
+            out["drawing_warning"] = json!(e.to_string());
+            (vec![], false)
+        }
+    };
+    let mut by_model = BTreeMap::new();
+    let mut warnings = vec![];
+    for w in &v {
+        let key = (&w.model, &w.config);
+        if by_model.contains_key(&key) {
+            continue;
+        }
+        if by_model.len() >= 16 {
+            return Err("关联零件过多".into());
+        }
+        let entry = match model(dir, req, w) {
+            Ok(m) => Some(m),
+            Err(e) => {
+                warnings.push(format!("{} / {}: {e}", w.model, w.config));
+                None
+            }
+        };
+        by_model.insert(key, entry);
+    }
+    let models = v
+        .iter()
+        .map(|w| by_model[&(&w.model, &w.config)].as_ref())
+        .collect::<Vec<_>>();
+    let mut editable = false;
+    let mut refreshable = false;
+    if let Some(m) = models[0] {
+        if let Ok(n) = eligible(&v, &dims, m) {
+            editable = complete && m.driver.is_some();
+            refreshable = complete && !same(n, v[0].box3[2]);
+        }
+    }
+    out["drawing_refreshable"] = json!(refreshable);
+    out["drawing_linked_editable"] = json!(editable);
+    out["drawing_links"]=json!(v.iter().zip(&models).map(|(w,m)|{
+   let mut row=json!({"sheet":w.sheet,"view":w.view,"model":w.model,"configuration":w.config,"scale":w.scale,"cached_mm":w.outline.map(mm),"status":"unresolved"});
+   if let Some(m)=m{
+    let q=projected(w,m);
+    let changed=!(0..4).all(|k|same(w.outline[k],q[k]))||!(0..6).all(|k|same(w.box3[k],m.limits[k]));
+    row["projected_mm"]=json!(q.map(mm));
+    row["status"]=json!(if changed{"bounds_changed"}else{"bounds_match"});
+    if editable{row["driver_name"]=json!(m.driver);row["driver_mm"]=json!(mm(m.limits[2]-m.limits[5]));}
+   }
+   row
+ }).collect::<Vec<_>>());
+    out["drawing_dimensions"]=json!(dims.iter().map(|d|{
+   let m=d.measure;let w=&v[d.view];
+   let linked=models[d.view].and_then(|part|linked_dim(d,w,part)).map(|p|mm(p.1));
+   json!({"name":d.name,"view":w.view,"model":w.model,"sheet":w.sheet,"nominal_mm":mm(m.value),"model_mm":linked,
+   "upper_mm":mm(m.hi),"lower_mm":mm(m.lo),"limit_mm":[mm(m.value+m.lo),mm(m.value+m.hi)],
+   "kind":if m.plain(){"none"}else if m.symmetric{"symmetric"}else{"bilateral"},"editable":!m.plain()})
+ }).collect::<Vec<_>>());
+    if !warnings.is_empty() {
+        out["drawing_link_warnings"] = json!(warnings)
+    }
+    let count = export(dir, &v, &dims, &models)?;
+    if count > 0 {
+        out["drawing_exports"] = json!(["views.svg", "views.dxf"]);
+        out["drawing_projection"] = json!({"unit":"mm","views":count,"total_views":v.len(),"layout":"separate_views","all_edges":true,"derived":true,"arc_chord_error_mm":0.01});
+    }
+    Ok(())
+}
+pub fn apply(dir: &Path, raw: &[u8], req: &V) -> R<(Vec<u8>, V)> {
+    let edit = &req["edit"];
+    let mut s = load(raw)?;
+    let idx = index(raw)?;
+    let v = views(&idx, &s)?;
+    let dims = dimensions(&s, &v)?;
+    let mut streams = vec![];
+    let action = if edit["type"] == "drawingTolerance" {
+        let name = text(edit, "name")?;
+        let dim = dims
+            .iter()
+            .find(|d| d.name == name)
+            .ok_or("未找到关联尺寸")?;
+        if dim.measure.plain() {
+            return Err("当前标注未定义公差，不允许在原生文件中追加公差块".into());
+        }
+        let m = Measure {
+            hi: cache::num(&edit["upper_mm"])? / 1000.,
+            lo: cache::num(&edit["lower_mm"])? / 1000.,
+            ..dim.measure
+        };
+        if dims.iter().filter(|d| d.name == name).count() != 1 {
+            return Err("同名尺寸不唯一".into());
+        }
+        if m.plain() {
+            return Err("不能删除公差类型".into());
+        }
+        if same(dim.measure.lo, m.lo) && same(dim.measure.hi, m.hi) {
+            return Err("公差未变化".into());
+        }
+        dim.rewrite(&mut s, m)?;
+        "drawingTolerance"
+    } else if edit["type"] == "drawingRefresh" {
+        let linked = model(dir, req, &v[0])?;
+        refresh(&mut s, &v, &dims, &linked)?;
+        "drawingRefresh"
+    } else {
+        return Err("不支持此视图关联".into());
+    };
+    let (new, mut meta) = labels::named(
+        raw,
+        |k, b| {
+            let Some(target) = s.get(k) else { return Ok(0) };
+            if target == b {
+                return Ok(0);
+            }
+            let changes = target.iter().zip(b.iter()).filter(|(x, y)| x != y).count();
+            b.copy_from_slice(target);
+            streams.push(k.to_owned());
+            Ok(changes)
+        },
+        3,
+    )?;
+    if index(&new)? != idx || load(&new)? != s {
+        return Err("图纸引用或写回记录不一致".into());
+    }
+    let v2 = views(&idx, &s)?;
+    let verified = dimensions(&s, &v2)?;
+    if dims.len() != verified.len() || dims.iter().zip(&verified).any(|(a, b)| a.name != b.name) {
+        return Err("标注或视图标识变化".into());
+    }
+    let linked = if action == "drawingRefresh" {
+        let m = model(dir, req, &v2[0])?;
+        eligible(&v2, &verified, &m)?;
+        for view in &v2 {
+            let expected = projected(view, &m);
+            if !(0..4).all(|k| same(view.outline[k], expected[k]))
+                || !(0..6).all(|k| same(view.box3[k], m.limits[k]))
+            {
+                return Err("关联几何、模型投影与保存后轮廓不一致".into());
+            }
+        }
+        Some(m)
+    } else {
+        None
+    };
+    let mut checks = vec![];
+    for (old, new) in dims.iter().zip(&verified) {
+        let mut expected = old.measure;
+        if let Some(m) = &linked {
+            expected.value = linked_dim(old, &v[old.view], m)
+                .ok_or("没有唯一的尺寸驱动关联")?
+                .1;
+        } else if edit["name"] == old.name {
+            expected.lo = cache::num(&edit["lower_mm"])? / 1000.;
+            expected.hi = cache::num(&edit["upper_mm"])? / 1000.;
+        }
+        let actual = new.measure;
+        if !same(expected.value, actual.value)
+            || !same(expected.lo, actual.lo)
+            || !same(expected.hi, actual.hi)
+            || expected.symmetric != actual.symmetric
+        {
+            return Err("回读尺寸或公差与请求不一致".into());
+        }
+        let data =
+            |m: Measure| json!({"nominal_mm":mm(m.value),"lower_mm":mm(m.lo),"upper_mm":mm(m.hi)});
+        checks.push(json!({"name":new.name,"before":data(old.measure),"after":data(actual)}));
+    }
+    meta["dimensions"] = json!(checks);
+    meta["projected_bounds_verified"] = json!(linked.is_some());
+    let (a, _, _) = read(raw)?.into_parts();
+    let (b, _, _) = read(&new)?.into_parts();
+    if serde_json::to_value(&a.model.product_definitions)?
+        != serde_json::to_value(&b.model.product_definitions)?
+        || serde_json::to_value(&a.design)? != serde_json::to_value(&b.design)?
+    {
+        return Err("设计或引用记录意外变化".into());
+    }
+    meta["path"] = json!(format!("WAO associative SLDDRW / {action}"));
+    meta["streams"] = json!(streams);
+    meta["thumbnail_unchanged"] = json!(true);
+    meta["reference_check"] = json!(true);
+    meta["verified_dimension_count"] = json!(verified.len());
+    Ok((new, meta))
+}

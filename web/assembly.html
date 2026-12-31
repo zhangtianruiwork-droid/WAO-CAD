@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAO CAD · 装配工作台</title><link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="assembly.css">
+</head><body>
+<header>
+ <a href="/" class="brand" title="WAO CAD"><img src="favicon.svg" alt="">WAO CAD</a><span class="sep"></span>
+ <div class="project"><strong id="title">装配工作台</strong><button id="revision" data-a="history">草稿</button></div>
+ <div class="grow"></div><div id="local"><span></span>本机项目</div>
+ <button data-a="new" title="新建装配"><i data-i="Plus"></i><span>新建</span></button>
+ <button data-a="open" title="打开装配"><i data-i="Database"></i><span>打开</span></button>
+ <button data-a="history" title="历史版本"><i data-i="History"></i><span>历史</span></button>
+ <button data-a="json" title="设计 JSON"><i data-i="SquareTerminal"></i><span>设计 JSON</span></button>
+ <button data-a="export" class="primary"><i data-i="Download"></i>导出</button>
+</header>
+<nav>
+ <button data-a="left" title="组件树"><i data-i="PanelLeft"></i></button>
+ <a class="btn" href="/studio.html"><i data-i="Box"></i>零件</a>
+ <button data-page="assembly" class="active"><i data-i="Boxes"></i>装配</button>
+ <a class="btn" href="/engineering.html"><i data-i="FilePenLine"></i>工程</a><div class="sep"></div>
+ <button data-a="undo" title="撤销（Ctrl+Z）"><i data-i="Undo2"></i></button>
+ <button data-a="redo" title="重做（Ctrl+Y）"><i data-i="Undo2"></i></button>
+ <div class="wide">
+  <div class="sep"></div><button data-a="add"><i data-i="Plus"></i>插入组件</button>
+  <button data-a="preview"><i data-i="Scan"></i>干涉检查</button>
+  <button data-a="bom"><i data-i="Table"></i>物料清单</button>
+  <button data-a="verify"><i data-i="RefreshCw"></i>复核 STEP</button>
+ </div>
+ <div class="grow"></div><button data-a="right" title="配合属性"><i data-i="PanelRight"></i></button>
+</nav>
+<main>
+ <aside id="tree">
+  <div class="head">装配结构<button data-a="add" title="插入组件"><i data-i="Plus"></i></button></div>
+  <div id="list" class="scroll treebody"></div>
+  <div class="summary" id="summary"></div>
+ </aside>
+ <section id="stage">
+  <div id="view"><svg id="triad" width="90" height="92"></svg><svg id="marks"></svg></div>
+  <div id="hud"><button class="pill" data-a="explode"><i data-i="Layers"></i>爆炸视图</button><button class="pill" id="verdict" data-a="report"></button></div>
+  <div id="toolbar">
+   <button data-a="iso" title="等轴测"><i data-i="Cuboid"></i></button>
+   <button data-a="top" title="俯视">顶</button><button data-a="front" title="正视">前</button><button data-a="rightview" title="右视">右</button>
+   <div class="sep"></div><button data-a="fit" title="适合窗口"><i data-i="Maximize"></i></button>
+   <button data-a="edges" title="边线" class="on"><i data-i="Layers"></i></button>
+   <button data-a="measure" title="拾取两点测量近似距离"><i data-i="Ruler"></i></button>
+  </div>
+  <div id="motion" hidden>
+   <button data-a="play" title="按离散采样顺序播放"><i data-i="Play"></i></button>
+   <span id="driver"></span><input type="range" aria-label="驱动采样" id="frame" min="0" value="0"><span id="value"></span>
+   <button data-a="reset" title="回到静态位姿"><i data-i="RotateCcw"></i></button>
+  </div>
+  <div id="msg" hidden role="status"></div>
+ </section>
+ <aside id="properties">
+  <div class="head">配合属性<button data-a="right" title="隐藏属性"><i data-i="PanelRight"></i></button></div>
+  <div id="editor" class="scroll"></div>
+  <div class="actionbar">
+   <div id="problem" class="notice bad" hidden></div>
+   <div id="dirty"></div>
+   <div class="row"><button class="outline" data-a="solve"><i data-i="RefreshCw"></i>定位</button>
+   <button class="primary" data-a="save"><i data-i="Save"></i>保存版本</button></div>
+  </div>
+ </aside>
+</main>
+<footer><span id="health">准备装配工作台…</span><div class="grow"></div><span id="kernel">OCCT · Rattle</span><span class="sep"></span>mm / °</footer>
+<dialog><div class="head"><b id="modalTitle"></b><button data-a="close" title="关闭"><i data-i="X"></i></button></div><div class="content" id="box"></div><div class="notice bad" id="modalError" hidden></div></dialog>
+<div id="busy"><div><img src="favicon.svg" alt=""><span>载入本机组件…</span></div></div>
+<script type="module" src="assembly.js"></script></body></html>

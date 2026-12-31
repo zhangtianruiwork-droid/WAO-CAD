@@ -1,0 +1,120 @@
+#![dialect(Rust)]
+// Integrate directed planar loops in millimetres from the re-decoded native
+// graph. For a prismatic solid the signed sum of z*area is its exact volume.
+use super::*;
+use std::{collections::HashMap, f64::consts::TAU};
+pub fn num(v:&V)->R<f64>{Ok(v.as_f64().filter(|n|n.is_finite()).ok_or("几何坐标缺失")?)}
+pub fn list(v:&V)->R<&[V]>{Ok(v.as_array().ok_or("缺少拓扑数组")?)}
+pub fn xyz(p:&V)->R<[f64;3]>{Ok([num(&p["x"])?,num(&p["y"])?,num(&p["z"])?])}
+#[derive(Clone,Debug)]
+pub struct Face { pub z:f64, pub xy:[f64;4], pub area:f64 }
+impl Face {
+ pub fn add(&mut self,x:f64,y:f64) {
+   self.xy=[self.xy[0].min(x),self.xy[1].min(y),self.xy[2].max(x),self.xy[3].max(y)];
+ }
+ pub fn contains(&self,x:f64,y:f64)->bool{
+   x>=self.xy[0]-0.0001 && y>=self.xy[1]-0.0001 && x<=self.xy[2]+0.0001 && y<=self.xy[3]+0.0001
+ }
+}
+pub fn planes(ir:&CadIr)->R<Vec<Face>>{
+ if ir.geometry.bodies.len()!=1||ir.geometry.faces.len()>4000{return Err("需要可识别的单实体".into())}
+ let g=serde_json::to_value(&ir.geometry)?;
+ let mut by_id=HashMap::new();
+ for k in ["points","vertices","curves","edges","coedges","loops","surfaces"]{
+  for v in list(&g[k])? { if by_id.insert(text(v,"id")?,v).is_some(){return Err("重复的拓扑编号".into())} }
+ }
+ let at=|k:&V|->R<&V>{Ok(*by_id.get(k.as_str().ok_or("拓扑编号缺失")?).ok_or("未解析的拓扑关系")?)};
+ let vertex=|k:&V|->R<[f64;3]>{xyz(&at(&at(k)?["point"])?["position"])};
+ let mut result=vec![];
+ for f in list(&g["faces"])? {
+   let s=&at(&f["surface"])?["geometry"]["value"];
+   if let Some(id)=s["construction"].as_str(){
+     let q=list(&g["procedural_surfaces"])?.iter().find(|v|v["id"]==id&&v["surface"]==f["surface"]).ok_or("未解析的扫掠面")?;
+     let d=&q["definition"];
+     if d["kind"]=="linear_sweep"&&(num(&d["direction"]["z"])?.abs()-1.).abs()<1e-12{
+       let c=&at(&d["directrix"])?["geometry"]["value"];
+       if c["kind"]=="nurbs" {profile7::Spline::parse(c)?;continue}
+       if c["kind"]=="ellipse"{continue}
+     }
+   }
+   if s["kind"]=="cylinder" && (num(&s["axis"]["z"])?.abs()-1.).abs()<1e-12{continue}
+   if s["kind"]!="plane"{return Err("曲面不满足沿 Z 轴等截面条件".into())}
+   let nz=num(&s["normal"]["z"])?;
+   if nz.abs()<1e-12{continue}
+   if (nz.abs()-1.).abs()>1e-12{return Err("存在倾斜平面".into())}
+   let mut face=Face{z:num(&s["origin"]["z"])?,area:0.,xy:[1e30,1e30,-1e30,-1e30]};
+   for l in list(&f["loops"]["loops"])? {
+    let mut first:Option<[f64;3]>=None;
+    let mut prev:Option<[f64;3]>=None;
+    for c in list(&at(l)?["boundary"]["coedges"])? {
+     let co=at(c)?;let e=at(&co["edge"])?;
+     let geom=&at(&e["carrier"]["curve"])?["geometry"]["value"];
+     let mut a=vertex(&e["ends"]["start"])?;let mut b=vertex(&e["ends"]["end"])?;
+     let reverse=co["sense"]=="reversed";
+     if reverse{std::mem::swap(&mut a,&mut b)}
+     if prev.is_some_and(|p|p!=a) || (a[2]-face.z).abs()>1e-6 || (b[2]-face.z).abs()>1e-6 {return Err("平面与边界不一致".into())}
+     first.get_or_insert(a); prev=Some(b);
+     face.add(a[0],a[1]);face.add(b[0],b[1]);
+     face.area+=0.5*(a[0]*b[1]-b[0]*a[1]);
+     if geom["kind"]=="circle" {
+      let [x,y,z]=xyz(&geom["center"])?;let r=num(&geom["radius"])?;
+      let az=num(&geom["axis"]["z"])?;
+      if (az.abs()-1.).abs()>1e-12 || (z-face.z).abs()>1e-6 || r<=0. {return Err("圆弧不在支承平面".into())}
+      let t=|q:[f64;3]|(q[1]-y).atan2(q[0]-x);
+      let dir=if reverse{-az}else{az};
+      let sweep=if a==b{TAU}else{((t(b)-t(a))*dir).rem_euclid(TAU)};
+      let delta=sweep*dir;
+      face.area+=0.5*r*r*(delta-delta.sin());
+      for i in 0..4{let ang=i as f64*TAU/4.;if ((ang-t(a))*dir).rem_euclid(TAU)<=sweep+1e-12{
+       face.add(x+r*ang.cos(),y+r*ang.sin());
+      }}
+     } else if geom["kind"]=="nurbs"{
+      profile7::Spline::parse(geom)?.arc(&mut face,a,b,&e["carrier"]["param_range"])?;
+     } else if geom["kind"]=="ellipse"{
+      let [x,y,z]=xyz(&geom["center"])?;let [u,v,_]=xyz(&geom["major_direction"])?;
+      let az=num(&geom["axis"]["z"])?;
+      let (r,t)=(num(&geom["major_radius"])?,num(&geom["minor_radius"])?);
+      if a!=b||(z-face.z).abs()>1e-7||(az.abs()-1.).abs()>1e-12||t<=0.||r<t{return Err("非完整水平椭圆".into())}
+      let (dx,dy)=((u*r).hypot(v*t),(v*r).hypot(u*t));
+      face.add(x-dx,y-dy);face.add(x+dx,y+dy);
+      face.area+=std::f64::consts::PI*r*t*if reverse{-az}else{az};
+     } else if geom["kind"]!="line"{return Err("边界包含未识别曲线".into())}
+    }
+    if first.is_none()||prev!=first{return Err("面环未封闭".into())}
+   }
+   let sign=if f["sense"]=="reversed"{-nz}else{nz};
+   if face.area*sign<=0.{return Err("面朝向与边界不一致".into())}
+   result.push(face)
+ }
+ let area:f64=result.iter().map(|f|f.area).sum();
+ if area.abs()>1e-5||result.len()<2||volume(&result)<=0.{return Err("实体投影不闭合".into())}
+ Ok(result)
+}
+pub fn volume(h:&[Face])->f64{h.iter().map(|f|f.z*f.area).sum()}
+pub fn match_planes(h:&[Face],model:&V)->R<Vec<(Face,f64)>>{
+ let mut target=list(&model["horizontal_mm"])?.to_vec();
+ if h.len()!=target.len(){return Err("水平面数量变化，需要重新生成拓扑".into())}
+ let mut shifts=vec![];
+ let mut vol=0.;
+ let mut ordered=h.to_vec();
+ ordered.sort_by(|a,b|a.z.total_cmp(&b.z));
+ for f in &ordered {
+  let mut hits=vec![];
+  for (i,s) in target.iter().enumerate(){
+   let xy:[f64;4]=serde_json::from_value(s["xy"].clone())?;
+   if (num(&s["area"])?-f.area.abs()).abs()<=1e-5 && xy.iter().zip(f.xy).all(|(a,b)|(a-b).abs()<1e-5){
+    hits.push((i,num(&s["z"])?))
+   }
+  }
+  let (idx,z)=match hits.as_slice(){
+   [p]=>*p,
+   _=>{hits.sort_by(|a,b|a.1.total_cmp(&b.1));
+    if hits.len()<2||hits[0].1==hits[1].1{return Err("无法唯一匹配孔底或端面".into())}hits[0]}
+  };
+  target.swap_remove(idx);
+  vol+=z*f.area;
+  if (z-f.z).abs()>1e-7{shifts.push((f.clone(),z))}
+ }
+ if (vol-num(&model["volume"])?).abs()>1e-4 {return Err("原生拓扑积分与重建体积不一致".into())}
+ Ok(shifts)
+}

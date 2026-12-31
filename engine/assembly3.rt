@@ -1,0 +1,296 @@
+#![dialect(Rust)]
+// WAO rigid-body pose and kinematics solver for a directed forest of datum mates.
+// Rigid transform convention: row-major 3x4, millimetres, extrinsic XYZ (degrees).
+use std::{io::{self,Read},str::SplitWhitespace};
+type Pose=[f64;12];
+type V=[f64;3];
+type Bounds=[f64;6];
+type Res<T>=Result<T,&'static str>;
+const ID:Pose=[1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0.];
+
+fn point(a:Pose,v:V)->V {
+    let mut r=[0.;3];
+    for i in 0..3 { r[i]=a[4*i+3]+a[4*i]*v[0]+a[4*i+1]*v[1]+a[4*i+2]*v[2]; }
+    r
+}
+fn mul(a:Pose,b:Pose)->Pose {
+    let mut r=[0.;12];
+    for i in 0..3 {
+        for j in 0..4 { for k in 0..3 {r[4*i+j]+=a[4*i+k]*b[4*k+j];} }
+        r[4*i+3]+=a[4*i+3];
+    }
+    r
+}
+fn inverse(a:Pose)->Pose {
+    let mut r=ID;
+    for i in 0..3 { for j in 0..3 {
+        r[4*i+j]=a[4*j+i]; r[4*i+3]-=r[4*i+j]*a[4*j+3];
+    }}
+    r
+}
+fn pose(t:V,r:V)->Pose {
+    let (sx,cx)=r[0].to_radians().sin_cos();
+    let (sy,cy)=r[1].to_radians().sin_cos();
+    let (sz,cz)=r[2].to_radians().sin_cos();
+    [cy*cz, cz*sy*sx-sz*cx, cz*sy*cx+sz*sx, t[0],
+     cy*sz, sz*sy*sx+cz*cx, sz*sy*cx-cz*sx, t[1],
+     -sy, cy*sx, cy*cx, t[2]]
+}
+fn bbox(a:Pose,bb:Bounds)->Bounds {
+    let mut out=[f64::INFINITY,f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY];
+    for i in 0..8 {
+        let p=point(a,[bb[3*(i&1)],bb[1+3*((i>>1)&1)],bb[2+3*((i>>2)&1)]]);
+        for j in 0..3 {out[j]=out[j].min(p[j]);out[j+3]=out[j+3].max(p[j]);}
+    }
+    out
+}
+fn broad(bb:&[Bounds])->Res<Vec<[usize;2]>> {
+    let mut order:Vec<usize>=(0..bb.len()).collect();
+    order.sort_by(|&a,&b|bb[a][0].total_cmp(&bb[b][0]));
+    let mut hits=Vec::new();
+    for (idx,&p) in order.iter().enumerate(){
+        let a=bb[p];
+        for &q in &order[idx+1..] {
+            let b=bb[q];
+            if b[0]>a[3]+1e-7 {break;}
+            if (1..=2).all(|k|a[k+3]+1e-7>=b[k] && b[k+3]+1e-7>=a[k]){
+                if hits.len()>=4096 {return Err("空间重叠候选过多，请缩小装配规模或减少阵列数量");}
+                hits.push([p.min(q),p.max(q)]);
+            }
+        }
+    }
+    Ok(hits)
+}
+struct Body {
+    parent:usize, mask:usize, q:Bounds, target:Pose, inv_local:Pose,
+    pattern:usize, count:usize, step:V, bb:Bounds,
+    drive:usize, from:f64, to:f64, steps:usize
+}
+fn f(t:&mut SplitWhitespace)->Res<f64>{
+    let n:f64=t.next().ok_or("参数缺失")?.parse().map_err(|_|"数值格式有误")?;
+    if n.is_finite() && n.abs()<=1e7 {Ok(n)}else{Err("坐标或角度过大")}
+}
+fn u(t:&mut SplitWhitespace)->Res<usize>{t.next().ok_or("缺少整数")?.parse().map_err(|_|"无效整数")}
+fn v(t:&mut SplitWhitespace)->Res<V>{Ok([f(t)?,f(t)?,f(t)?])}
+fn six(t:&mut SplitWhitespace)->Res<Bounds>{Ok([f(t)?,f(t)?,f(t)?,f(t)?,f(t)?,f(t)?])}
+fn parse(t:&mut SplitWhitespace)->Res<Vec<Body>>{
+    let n=u(t)?;
+    if n<1 || n>256 {return Err("组件数应为 1–256");}
+    let mut a=Vec::new();
+    let mut total=0;
+    let mut driven=false;
+    for _ in 0..n {
+        let parent=u(t)?;
+        // Allowed coordinates are tx,ty,tz,rx,ry,rz from least to most significant bit.
+        let mode=u(t)?;
+        let mask=match mode{
+            0|2=>0, 1=>63, 3=>35, 4=>36, 5=>32, 6=>4,7=>56,
+            _=>return Err("未知配合类型")
+        };
+        if (parent==0)!=(mode<2) || parent>n {return Err("配合需要有效的父组件");}
+        let q=six(t)?;
+        for j in 0..6 {
+            if mask&(1<<j)==0 && mode!=0 && q[j].abs()>1e-10 {
+                return Err("配合锁定的坐标必须为零，请改用配合基准设置偏置");
+            }
+        }
+        let target=pose(v(t)?,v(t)?);
+        let inv_local=inverse(pose(v(t)?,v(t)?));
+        let pattern=u(t)?;let count=u(t)?;let step=v(t)?;
+        if pattern>2 || count<1 || count>512 || (pattern==0)!=(count==1) {return Err("无效阵列数量");}
+        if pattern==1 && step.iter().all(|x|x.abs()<1e-8){return Err("线性阵列间距不能为零");}
+        total+=count;
+        if total>512 {return Err("展开实例不能超过 512 个");}
+        let bb=six(t)?;
+        for k in 0..3 {if bb[k+3]<bb[k] {return Err("包围盒无效");}}
+        let drive=u(t)?;
+        let from=f(t)?;let to=f(t)?;let steps=u(t)?;
+        if drive>0 {
+            if driven || drive>6 || mask&(1<<(drive-1))==0 || steps<2 || steps>16 || (to-from).abs()<1e-9{
+                return Err("一次只允许一个未锁定的运动轴、有效区间和 2–16 个采样位置");
+            }
+            driven=true;
+        }else if steps>0 {return Err("缺少运动方向");}
+        a.push(Body{parent,mask,q,target,inv_local,pattern,count,step,bb,drive,from,to,steps});
+    }
+    if t.next().is_some(){return Err("参数过多");}
+    Ok(a)
+}
+fn place(i:usize,all:&[Body],poses:&mut[Pose],mark:&mut[u8],t:Option<f64>)->Res<Pose>{
+    if mark[i]==1{return Err("配合链形成循环，请移除一个父级关系");}
+    if mark[i]==2{return Ok(poses[i]);}
+    mark[i]=1;
+    let b=&all[i];
+    let base=if b.parent==0{ID}else{place(b.parent-1,all,poses,mark,t)?};
+    let mut q=b.q;
+    if b.drive>0 {
+        if let Some(k)=t {q[b.drive-1]=b.from+(b.to-b.from)*k;}
+    }
+    let motion=pose([q[0],q[1],q[2]],[q[3],q[4],q[5]]);
+    poses[i]=mul(mul(mul(base,b.target),motion),b.inv_local);
+    mark[i]=2;
+    Ok(poses[i])
+}
+fn solve(all:&[Body],t:Option<f64>)->Res<()>{
+    let mut mark=vec![0;all.len()];
+    let mut seeds=vec![ID;all.len()];
+    for i in 0..all.len(){place(i,all,&mut seeds,&mut mark,t)?;}
+    let mut bodies=vec![];let mut bounds=vec![];
+    for (i,b) in all.iter().enumerate(){
+        let parent=if b.parent==0{ID}else{seeds[b.parent-1]};
+        for k in 0..b.count {
+            let mut matrix=seeds[i];
+            if k!=0 {
+                let a=k as f64;
+                let offset=if b.pattern==1 {
+                    pose(b.step.map(|v|a*v),[0.;3])
+                }else{
+                    mul(pose(b.step,[0.,0.,360.*a/b.count as f64]),inverse(pose(b.step,[0.;3])))
+                };
+                matrix=mul(mul(parent,offset),mul(inverse(parent),matrix));
+            }
+            let box_world=bbox(matrix,b.bb);
+            if box_world.iter().any(|v|v.abs()>1e7){return Err("装配体坐标超出范围");}
+            bodies.push(matrix);
+            bounds.push(box_world);
+        }
+    }
+    let pairs=broad(&bounds)?;
+    println!("{{\"matrices\":{:?},\"boxes\":{:?},\"pairs\":{:?}}}",bodies,bounds,pairs);
+    Ok(())
+}
+fn run()->Res<()>{
+    let mut s=String::new();
+    io::stdin().read_to_string(&mut s).map_err(|_|"读取失败")?;
+    if let Some(data)=s.strip_prefix("LINK4 "){return linkage::run(&mut data.split_whitespace());}
+    if let Some(data)=s.strip_prefix("SPACE5 "){return linkage::spatial::run(&mut data.split_whitespace());}
+    let all=parse(&mut s.split_whitespace())?;
+    let dofs:Vec<u32>=all.iter().map(|b|b.mask.count_ones()).collect();
+    println!("{:?}",dofs);
+    solve(&all,None)?;
+    if let Some(x)=all.iter().find(|b|b.drive>0) {
+        for i in 0..x.steps {solve(&all,Some(i as f64/(x.steps-1) as f64))?;}
+    }
+    Ok(())
+}
+fn main(){if let Err(e)=run(){eprintln!("{}",e);std::process::exit(1)}}
+
+// AXIS 4 planar mechanisms. Each joint closes a circle-circle or circle-guide
+// dyad on already constructed pivots. A fixed sign selects one assembly mode.
+// Jets propagate time derivatives analytically, including at travel reversals.
+mod linkage {
+    pub(crate) mod spatial {include!("spatial.rs");}
+    use super::{f,u,SplitWhitespace,Res};
+    use std::ops::{Add,Sub,Mul,Div};
+    #[derive(Copy,Clone)]
+    struct J(f64,f64,f64);
+    impl J {
+        fn c(v:f64)->J{J(v,0.,0.)}
+        fn sqrt(self)->J {
+            let y=self.0.sqrt();
+            let v=self.1/(2.*y);
+            J(y,v,(self.2-2.*v*v)/(2.*y))
+        }
+        fn ok(self)->bool{self.0.is_finite()&&self.1.is_finite()&&self.2.is_finite()}
+    }
+    impl Add for J {type Output=Self;fn add(self,b:Self)->Self{J(self.0+b.0,self.1+b.1,self.2+b.2)}}
+    impl Sub for J {type Output=Self;fn sub(self,b:Self)->Self{J(self.0-b.0,self.1-b.1,self.2-b.2)}}
+    impl Mul for J {type Output=Self;fn mul(self,b:Self)->Self{
+        J(self.0*b.0,self.1*b.0+self.0*b.1,self.2*b.0+2.*self.1*b.1+self.0*b.2)
+    }}
+    impl Div for J {type Output=Self;fn div(self,b:Self)->Self{
+        let y=self.0/b.0;let v=(self.1-y*b.1)/b.0;
+        J(y,v,(self.2-2.*v*b.1-y*b.2)/b.0)
+    }}
+    #[derive(Copy,Clone)]
+    struct P(J,J);
+    impl P {
+        fn c(x:f64,y:f64)->P{P(J::c(x),J::c(y))}
+        fn dot(self,b:P)->J{self.0*b.0+self.1*b.1}
+        fn n(self)->P{P(J::c(0.)-self.1,self.0)}
+        fn length(self)->J{self.dot(self).sqrt()}
+        fn scalar(self)->[f64;2]{[self.0.0,self.1.0]}
+    }
+    impl Add for P {type Output=Self;fn add(self,b:Self)->Self{P(self.0+b.0,self.1+b.1)}}
+    impl Sub for P {type Output=Self;fn sub(self,b:Self)->Self{P(self.0-b.0,self.1-b.1)}}
+    impl Mul<J> for P {type Output=Self;fn mul(self,b:J)->Self{P(self.0*b,self.1*b)}}
+    struct Joint {mode:usize,a:usize,b:usize,r:f64,s:f64,sign:f64}
+    fn solve(mut p:Vec<P>,joints:&[Joint],speed:f64)->String{
+        let mut invalid=false;
+        let mut min_angle=90f64;
+        let mut critical=0;
+        let mut residual=0f64;
+        let mut reversals=Vec::new();
+        for j in joints {
+            let a=p[j.a];let b=p[j.b];
+            let ab=b-a;
+            let fail=|status:&str,gap:f64|format!(r#"{{"status":"{}","joint":{},"gap":{:?}}}"#,status,p.len(),gap);
+            if j.mode==2 { // a material marker, in the frame of a rigid member
+                let length=ab.length();
+                if length.0<1e-9{return fail("indeterminate",0.);}
+                let axis=ab*(J::c(1.)/length);
+                p.push(a+axis*J::c(j.r)+axis.n()*J::c(j.s));continue;
+            }
+            let (origin,axis,h2,gap,factor)=if j.mode==0 {
+                let d=ab.length();
+                let gap=((j.r-j.s).abs()-d.0).max(d.0-(j.r+j.s));
+                if gap>1e-9{return fail("unreachable",gap);}
+                if d.0<1e-9{return fail("indeterminate",0.);}
+                let e=ab*(J::c(1.)/d);
+                let along=(d+J::c((j.r-j.s)*(j.r+j.s))/d)*J::c(0.5);
+                // Heron's product avoids cancellation near the folded branch.
+                let h=(J::c((j.r+j.s).powi(2))-d*d)*(d*d-J::c((j.r-j.s).powi(2)))/(J::c(4.)*d*d);
+                (a+e*along,e.n(),h,gap,d.0/(j.r*j.s))
+            }else{
+                let (sn,cs)=j.s.to_radians().sin_cos();
+                let direction=P::c(cs,sn);
+                let normal=ab.dot(direction.n());
+                (a+direction.n()*normal,direction,J::c(j.r*j.r)-normal*normal,normal.0.abs()-j.r,1./j.r)
+            };
+            if gap>1e-9{return fail("unreachable",gap);}
+            let h=if h2.0<=1e-16||gap.abs()<1e-11 {invalid=true;J::c(0.)}else{h2.sqrt()};
+            let node=origin+axis*(h*J::c(j.sign));
+            let angle=(h.0*factor).clamp(0.,1.).asin().to_degrees();
+            if angle<min_angle {min_angle=angle;critical=p.len();}
+            residual=residual.max(((node-a).length().0-j.r).abs());
+            residual=residual.max(if j.mode==0 {((node-b).length().0-j.s).abs()} else {(node-b).dot(axis.n()).0.abs()});
+            if !node.0.ok()||!node.1.ok()||residual>1e-6{return fail("unstable",residual);}
+            if !invalid && node.0.1.hypot(node.1.1)<speed*1e-8 && node.0.2.hypot(node.1.2)>1e-9{reversals.push(p.len());}
+            p.push(node);
+        }
+        if p.iter().any(|x|!x.0.ok()||!x.1.ok()){return r#"{"status":"unstable","joint":0,"gap":0}"#.into();}
+        let xy:Vec<_>=p.iter().map(|x|x.scalar()).collect();
+        let derivatives=if invalid{String::from(r#""v":null,"acc":null"#)}else{
+            let vel:Vec<_>=p.iter().map(|x|[x.0.1,x.1.1]).collect();
+            let acc:Vec<_>=p.iter().map(|x|[x.0.2,x.1.2]).collect();
+            format!(r#""v":{:?},"acc":{:?}"#,vel,acc)
+        };
+        format!(r#"{{"status":"{}","xy":{:?},{},"angle":{:?},"critical":{},"error":{:?},"reversals":{:?}}}"#,
+            if invalid{"singular"}else if min_angle<5.{"near"}else{"ok"},xy,derivatives,min_angle,critical,residual,reversals)
+    }
+    pub(super) fn run(t:&mut SplitWhitespace)->Res<()>{
+        let count=u(t)?;let n=u(t)?;let steps=u(t)?;
+        if !(1..=12).contains(&count)||!(1..=12).contains(&n)||!(2..=361).contains(&steps){return Err("闭环规模超出限制");}
+        let mut p=Vec::new();
+        for _ in 0..count {p.push(P::c(f(t)?,f(t)?));}
+        let base=u(t)?;let r=f(t)?;let start=f(t)?;let end=f(t)?;let rpm=f(t)?;
+        if base>=count||r<=0.||start==end||rpm<=0.{return Err("无效曲柄参数");}
+        let mut joints=Vec::new();
+        for i in 0..n{
+            let mode=u(t)?;let a=u(t)?;let b=u(t)?;let r=f(t)?;let s=f(t)?;let sign=f(t)?;
+            if a>=count+i+1||b>=count+i+1||a==b||mode>2||sign.abs()!=1.||(mode<2&&r<=0.)||(mode==0&&s<=0.){return Err("无效闭环信息");}
+            joints.push(Joint{mode,a,b,r,s,sign});
+        }
+        if t.next().is_some(){return Err("多余参数");}
+        let omega=rpm*std::f64::consts::PI/30.*(end-start).signum();
+        for i in 0..steps{
+            let theta=(start+(end-start)*i as f64/((steps-1)as f64)).to_radians();
+            let (s,c)=theta.sin_cos();
+            let mut pts=p.clone();
+            pts.push(p[base]+P(J(r*c,-r*s*omega,-r*c*omega*omega),J(r*s,r*c*omega,-r*s*omega*omega)));
+            println!("{}",solve(pts,&joints,r*omega.abs()));
+        }
+        Ok(())
+    }
+}
+

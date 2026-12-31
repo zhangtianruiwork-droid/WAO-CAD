@@ -1,0 +1,226 @@
+#![dialect(Rust)]
+// WAO design record index and commit checks. Do not use source byte offsets
+// for matching across revisions: compression moves IDs even in untouched data.
+use super::*;
+use std::collections::{BTreeMap,BTreeSet};
+use base64::Engine;
+fn rows(v:&V)->&[V]{v.as_array().map_or(&[],Vec::as_slice)}
+fn s(v:&V)->&str{v.as_str().unwrap_or_default()}
+fn short(v:&V)->&str{s(v).rsplit(['/', '\\']).next().unwrap_or_default()}
+fn fields(ir:&CadIr)->R<V>{
+ let d=serde_json::to_value(&ir.design)?;
+ let fs=rows(&d["features"]);let sk=rows(&d["sketches"]);
+ let names=fs.iter().map(|f|(s(&f["id"]),s(&f["name"]))).collect::<BTreeMap<_,_>>();
+ let feat=|id:&V|names.get(s(id)).copied().unwrap_or_default();
+ let mut order=vec![];
+ for c in rows(&d["containers"]).iter().filter(|c|c["value"]["kind"]=="timeline"){
+  for member in rows(&c["value"]["members"]){order.push(s(&member["value"]))}
+ }
+ let seq=order.iter().enumerate().map(|(i,v)|(*v,i)).collect::<BTreeMap<_,_>>();
+ let mut records=vec![];
+ let mut view=fs.iter().collect::<Vec<_>>();
+ view.sort_by_key(|f|seq.get(s(&f["id"])).copied().unwrap_or(usize::MAX));
+ for f in view {
+  let op=&f["definition"]["operation"];
+  let name=s(&f["name"]);
+  let mut parents=BTreeSet::new();
+  for pick in rows(&op["value"]["profile"]["picks"]["value"]){
+    if let Some(z)=sk.iter().find(|z|z["id"]==pick["target"]["value"]){
+      parents.insert(feat(&z["owner"]));
+    }
+  }
+  let kind=s(&op["kind"]);
+  let edit=matches!(kind,"extrude"|"revolve"|"fillet"|"chamfer"|"hole")&&name.chars().count()>=3;
+  records.push(json!({"name":name,"kind":kind,"editable":edit,"parents":parents,"suppressed":f["suppressed"]["value"]}));
+ }
+ let sketches=sk.iter().map(|z|{
+    let count=|k:&str|rows(&d[k]).iter().filter(|a|a["sketch"]==z["id"]).count();
+    json!({"name":feat(&z["owner"]),"entities":count("sketch_entities"),"constraints":count("sketch_constraints")})
+ }).collect::<Vec<_>>();
+ let configs=rows(&d["configurations"]);
+ let mut active="";
+ for c in configs {if c["id"]==d["scopes"][0]["active_configuration"]{active=s(&c["name"])}}
+ let mut dims=vec![];
+ for (idx,p) in rows(&d["parameters"]).iter().enumerate(){
+  let name=format!("{}@{}",s(&p["name"]),feat(&p["owner"]["value"]));
+  let rhs=&p["definition"]["value"]["value"];
+  let q=&p["value"]["value"];
+  let literal=s(&rhs["text"]).strip_suffix("[mm]").and_then(|x|x.parse::<f64>().ok());
+  let edit=p["definition"]["kind"]=="expression" && p["definition"]["value"]["kind"]=="neutral" && literal.is_some() && literal==q.as_f64() && rows(&rhs["refs"]).is_empty() && rows(&rhs["measures"]).is_empty() && !name.ends_with('@');
+  dims.push(json!({"index":idx,"name":name,"unit":if literal.is_some(){"mm"}else{"—"},"value":q,"formula":rhs["text"],"editable":edit}));
+ }
+ let mut mapped=BTreeMap::new();
+ for f in &records{if let Some(name)=f["name"].as_str(){*mapped.entry(name.to_owned()).or_insert(0)+=1}}
+ for f in &mut records{if mapped.get(s(&f["name"]))!=Some(&1){f["editable"]=json!(false)}}
+ let mut seen=BTreeMap::new();
+ for f in &dims{*seen.entry(s(&f["name"]).to_owned()).or_insert(0)+=1}
+ for f in &mut dims{if seen.get(s(&f["name"]))!=Some(&1){f["editable"]=json!(false)}}
+ Ok(json!({"records":records,"sketches":sketches,"dimensions":dims,"configurations":configs.iter().map(|c|s(&c["name"])).collect::<Vec<_>>(),"active":active,
+ "bodies":ir.geometry.bodies.len(),"faces":ir.geometry.faces.len(),"edges":ir.geometry.edges.len(),"vertices":ir.geometry.vertices.len()}))
+}
+fn sheets(ir:&CadIr)->R<Vec<String>>{
+ let dr=serde_json::to_value(&ir.model.drawings)?;
+ Ok(rows(&dr).iter().filter(|t|t["definition"]["kind"]=="sheet").map(|t|s(&t["name"]).to_owned()).collect())
+}
+pub fn validate_label(ir:&CadIr,file:&str,old:&str,new:&str)->R<()>{
+ let names=if file.to_lowercase().ends_with(".slddrw"){sheets(ir)?}
+ else if file.to_lowercase().ends_with(".sldprt"){
+  let mut ns=vec![];for f in rows(&fields(ir)?["records"]){
+   if f["name"]==old&&f["editable"]!=true{return Err("无法唯一定位此特征".into())}
+   ns.push(s(&f["name"]).to_owned())
+  }ns
+ }else{return Err("装配实例名称随引用文件解析，不支持直接修改".into())};
+ if names.iter().filter(|n|*n==old).count()!=1||names.iter().any(|n|n.eq_ignore_ascii_case(new)){
+   return Err("指定名称不存在、不唯一或新名称冲突".into())
+ }
+ Ok(())
+}
+pub fn apply(ir:&mut CadIr,e:&V)->R<bool>{
+ if e["type"]!="dimension"{return Err("不支持的变更类型".into())}
+ let val=e["value"].as_f64().filter(|x|x.is_finite()&&*x>=0.0001&&*x<=100000.).ok_or("设计值应为 0.0001 至 100000 mm")?;
+ let summary=fields(ir)?;
+ let field=rows(&summary["dimensions"]).iter().find(|d|d["name"]==e["name"]&&d["editable"]==true).ok_or("请选择可识别的唯一字面尺寸")?;
+ if field["value"].as_f64()==Some(val){return Err("参数未变化".into())}
+ let p=&mut ir.design.parameters[field["index"].as_u64().unwrap() as usize];
+ let mut d=serde_json::to_value(&*p)?;
+ d["definition"]["value"]["value"]["text"]=json!(format!("{val}[mm]"));d["value"]["value"]=json!(val);
+ *p=serde_json::from_value(d)?;
+ Ok(true)
+}
+pub fn verify(before:&CadIr,after:&CadIr,edit:&V)->R<()>{
+ let mut prior=fields(before)?;let current=fields(after)?;
+ let mut sheets0=sheets(before)?;
+ if edit["type"]=="rename"{
+  let old=text(edit,"name")?;let new=text(edit,"value")?;
+  for t in &mut sheets0{if *t==old{*t=new.to_owned()}}
+  for f in prior["records"].as_array_mut().unwrap(){if f["name"]==old{f["name"]=json!(new)}}
+  for p in prior["dimensions"].as_array_mut().unwrap(){
+   if let Some(k)=s(&p["name"]).strip_suffix(&format!("@{old}")){p["name"]=json!(format!("{k}@{new}"))}
+  }
+ }
+ if sheets0!=sheets(after)?{return Err("图纸名称回读不一致".into())}
+ for k in ["records","active","configurations","bodies","faces","edges","vertices"]{
+  if prior[k]!=current[k]{return Err(format!("重读 {k} 的结果不一致，已取消保存").into())}
+ }
+ for k in ["dimensions","sketches"]{
+   let sort=|v:&V|{
+    let mut a=rows(&v[k]).to_vec();for x in &mut a{x.as_object_mut().unwrap().remove("index");}
+    a.sort_by_key(|x|x.to_string());a
+   };
+   if sort(&prior)!=sort(&current){return Err(format!("{k} 重读结果不一致，已取消保存").into())}
+ }
+ if before.model.occurrences.len()!=after.model.occurrences.len()||before.model.drawings.len()!=after.model.drawings.len(){return Err("关联结构不一致".into())}
+ Ok(())
+}
+
+fn triangles(ir:&CadIr,tr:Option<&V>,list:&mut Vec<Vec<f64>>)->R<()>{
+ for layer in &ir.model.tessellations {
+  let m=serde_json::to_value(layer)?;
+  for strip in rows(&m["mesh"]["strips"]){
+   for t in rows(strip).windows(3){
+    if list.len()>=30000{return Err("预览超过 3 万个面片".into())}
+    let mut points=vec![];
+    for pt in t {
+     let q=&pt["position"];
+     let xyz=[q["x"].as_f64().ok_or("点坐标")?,q["y"].as_f64().ok_or("点坐标")?,q["z"].as_f64().ok_or("点坐标")?,1.];
+     for i in 0..3 {
+      points.push(if let Some(mat)=tr{let mut num=0.;for j in 0..4{num+=mat[i][j].as_f64().ok_or("组件位姿缺失")?*xyz[j]}num}else{xyz[i]});
+     }
+    }
+    list.push(points);
+   }
+  }
+ }
+ Ok(())
+}
+pub fn summarize(dir:&Path,req:&V,ir:&CadIr,stale:bool,raw:&[u8])->R<V>{
+ let mut v=fields(ir)?;
+ let file=text(req,"file")?.to_lowercase();
+ let defs=serde_json::to_value(&ir.model.product_definitions)?;
+ let reference=|item:&V|short(&item["storage"]["path"]).to_owned();
+ let files=rows(&req["files"]);
+ let mut mesh=vec![];let mut failed=false;
+ v["references"]=json!(rows(&defs).iter().map(reference).filter(|s|!s.is_empty()).collect::<BTreeSet<_>>());
+ if file.ends_with(".sldasm"){
+   if let Some(bad)=placement::nest::summarize(raw,dir,req,&mut v,&mut mesh,triangles)?{failed=bad}else{
+   let mut items=vec![];let mut cache=BTreeMap::new();
+   let occ=serde_json::to_value(&ir.model.occurrences)?;
+   for x in rows(&occ){
+    let part=rows(&defs).iter().find(|t|t["id"]==x["prototype"]).map(reference).unwrap_or_default();
+    let local=files.iter().find(|k|s(k).eq_ignore_ascii_case(&part));
+    items.push(json!({"name":x["name"],"part":part,"transform":x["transform"],"local":local.is_some(),"suppressed":x["suppressed"],"visible":x["visible"]}));
+    if x["suppressed"]==true||x["visible"]==false{continue}
+    if let Some(n)=local.map(s).filter(|n|n.to_lowercase().ends_with(".sldprt")&&!n.contains(['/', '\\',':'])){
+      if !cache.contains_key(n){
+       let raw=fs::read(dir.join(n))?;
+       if let Ok(dec)=read(&raw){cache.insert(n,dec.into_parts().0);}else{failed=true;continue}
+      }
+      let start=mesh.len();
+      if triangles(&cache[n],Some(&x["transform"]),&mut mesh).is_err()||mesh.len()==start{failed=true}
+    }else{failed=true}
+   }
+   v["components"]=json!(items);
+   }
+ }else if file.ends_with(".slddrw"){
+   v["sheets"]=json!(sheets(ir)?);
+   let mut images=vec![];
+   for asset in &ir.model.assets {
+    let a=serde_json::to_value(asset)?;
+    if a["media_type"]=="image/png" && a["content"]["kind"]=="embedded"{
+      let payload=s(&a["content"]["data"]);
+      if payload.len()>10*1024*1024{continue}
+      let bytes=base64::engine::general_purpose::STANDARD.decode(payload)?;
+      if bytes.starts_with(b"\x89PNG\r\n\x1a\n") && bytes.len()>=24 {
+       let dim=|i|u32::from_be_bytes(bytes[i..i+4].try_into().unwrap());
+       if dim(16)>8192||dim(20)>8192{continue}
+       if images.is_empty(){fs::write(dir.join("sheet.png"),&bytes)?}
+       images.push(json!({"name":a["name"],"png":payload}));
+      }
+    }
+   }
+   if images.len()>1{fs::write(dir.join("preview.json"),serde_json::to_vec(&json!({"sheets":images}))?)?}
+ }else if file.ends_with(".sldprt"){
+   failed=triangles(ir,None,&mut mesh).is_err();
+ }
+ if !failed && !mesh.is_empty()&&(!stale||file.ends_with(".sldasm")){fs::write(dir.join("preview.json"),serde_json::to_vec(&json!({"triangles":mesh}))?)?}
+ if failed{v["previewWarning"]=json!("外部引用不完整或显示网格超限，未绘制部分模型。")}
+ if rows(&v["records"]).is_empty()&&rows(&v["sheets"]).is_empty()&&rows(&v["components"]).is_empty()&&ir.geometry.bodies.is_empty()&&mesh.is_empty(){return Err("未能从此文件读取可用的实体、特征、组件或图页".into())}
+ Ok(v)
+}
+
+// Retain the text independently of expression folding in the neutral IR.
+// Read only framed Unicode strings in identified configuration members.
+pub fn formulas(raw:&[u8])->R<V>{
+ let mut rows=vec![];
+ labels::named(raw,|name,b|{
+   if let Some(config)=name.strip_prefix("Contents/Config-").and_then(|x|x.parse::<u32>().ok()){
+    for i in memchr::memmem::find_iter(b,&[255,254,255]){
+      let Some(&small)=b.get(i+3) else{continue};
+      let (start,n)=if small==255{
+       let Some(pair)=b.get(i+4..i+6)else{continue};
+       (i+6,u16::from_le_bytes(pair.try_into()?)as usize)
+      }else{(i+4,small as usize)};
+      if !(5..=4096).contains(&n){continue}
+      let Some(bytes)=b.get(start..start+2*n)else{continue};
+      if !bytes.starts_with(&[34,0]){continue}
+      let Ok(expr)=String::from_utf16(&bytes.chunks_exact(2).map(|a|u16::from_le_bytes([a[0],a[1]])).collect::<Vec<_>>())else{continue};
+      let Some((target,rhs))=expr[1..].split_once('"')else{continue};
+      if !rhs.trim_start().starts_with('=')||target.is_empty(){continue}
+      rows.push(json!({"configuration":config,"target":target,"text":expr}));
+      if rows.len()>4096{return Err("方程数量超限".into())}
+    }
+   }
+   Ok(0)
+ },0)?;
+ rows.sort_by_key(|q|q.to_string());Ok(json!(rows))
+}
+pub fn lock_formulas(v:&mut V,eq:&V){
+ if let Some(dims)=v["dimensions"].as_array_mut(){
+  for d in dims {
+   if let Some(q)=rows(eq).iter().find(|q|q["target"]==d["name"]){
+    d["editable"]=json!(false);d["sourceEquation"]=q["text"].clone()
+   }
+  }
+ }
+ v["nativeEquations"]=eq.clone()
+}

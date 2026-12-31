@@ -1,0 +1,31 @@
+name: Feature proposal · 功能建议
+description: Describe one design task that WAO CAD could make easier.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share a workshop problem, an AI workflow, or an improvement to the docs. English and 中文 are welcome.
+        用一个可以公开的例子，说明想完成的任务和验收方法。请保留企业图纸与内部工艺信息在本地。
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do? · 想完成什么任务？
+      description: Tell us where the current workflow gets in the way. Share a workaround if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: success
+    attributes:
+      label: How would you verify it? · 如何验证效果？
+      placeholder: For a pattern of six holes, change the pitch circle and confirm all six centers remain equally spaced after reopening.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Ways I could help · 我可以参与
+      options:
+        - label: Supply a small synthetic example
+        - label: Prototype the change
+        - label: Test or document the result

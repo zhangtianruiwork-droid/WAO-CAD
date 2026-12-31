@@ -1,0 +1,71 @@
+#![dialect(Rust)]
+// Axis: executable part-family definition. All geometry in mm, phase in degrees.
+// stdout is the typed instruction stream for the OCCT adapter, not a triangle model.
+// Input: D,t,P,n,d,B,K,h,r,S,J,z,rpm,tol,position,runout,alloy,V1,V2,V3.
+use std::f64::consts::PI;
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() != 21 { std::process::exit(2); }
+    let mut a = [0.0_f64;20];
+    for i in 0..20 {
+        a[i] = args[i+1].parse::<f64>().unwrap();
+        if !a[i].is_finite() { std::process::exit(2); }
+    }
+    let (outer,t,pcd,n,hole) = (a[0],a[1],a[2],a[3] as usize,a[4]);
+    let (bore,boss,rise,rf,bush,journal,offset)=(a[5],a[6],a[7],a[8],a[9],a[10],a[11]);
+    let rpm=a[12];
+    if n<3 || n>16 || n as f64!=a[3] || rpm<=0.0 || journal<=2.0 || bush<=0.0 {
+        std::process::exit(2);
+    }
+    // A fixes the flange bottom at z=0. B is the shared Z axis. The revolute
+    // mate fixes the shaft axial position and leaves rotation about B free.
+    let h=t+rise;
+    let r=journal/2.0;
+    let low=offset-16.0;
+    let top=offset+h+28.0;
+    let pin=top-9.0;
+    let cap=h+3.0;
+    let step=360.0/n as f64;
+    println!("{{\"protocol\":1,\"unit\":\"mm\",\"disc\":[{},0,{}],\"fillet\":{},",outer,t,rf);
+    println!("\"boss\":[{},{},{}],\"bore\":[{},-1,{}],",boss,t,rise,bore,h+2.0);
+    println!("\"holes\":[");
+    for i in 0..n {
+        let theta = (i as f64)*step*PI/180.0;
+        let (s,c)=theta.sin_cos();
+        let sep=if i+1==n {""} else {","};
+        println!("[{},{},{},-1,{}]{}",pcd*0.5*c,pcd*0.5*s,hole,t+2.0,sep);
+    }
+    println!("],\"body\":[{},0,{}],\"collar\":[{},{},3],\"inner\":[{},-1,{}],",bore,h,bore+8.0,h,bush,cap+2.0);
+    println!("\"shaft\":[[0,{}],[{},{}],[{},{}],[{},{}],[{},{}],[0,{}]],",low,r-1.0,low,r,low+1.0,r,top-1.0,r-1.0,top,top);
+    println!("\"cross\":[7,{},{},{}],\"angle_step_deg\":{},", -r-1.0,pin,journal+2.0,step);
+    println!("\"mates\":{{\"axis\":[0,0,1],\"seat_z\":{},\"shaft_z\":{},\"dof\":1,\"min_cheek_mm\":{},\"contact_length_mm\":{}}},",h,offset,pin-3.5-cap,cap);
+    let v=PI*journal*rpm/60000.0;
+    let period=60.0/rpm;
+    let omega=2.0*PI/period;
+    println!("\"motion\":{{\"period_s\":{},\"rad_s\":{},\"surface_m_s\":{},\"samples\":[",period,omega,v);
+    // Track the positive-Y journal datum on the ideal pin axis for one turn.
+    for i in 0..=72 {
+        let phi=i as f64*PI/36.0;
+        let (s,c)=phi.sin_cos();
+        let sep=if i==72 {""} else {","};
+        println!("[{},{},{},{},{}]{}",period*i as f64/72.0,i*5,-r*s,r*c,pin,sep);
+    }
+    println!("]}},");
+    // kg/m^3 -> g/mm^3. Density values are nominal model assumptions.
+    let rho=match a[16] as usize {0=>7850,1=>2700,2=>7930,_=>std::process::exit(2)};
+    let m1=a[17]*(rho as f64)*1e-6;
+    let m2=a[18]*8800.0*1e-6;
+    let m3=a[19]*7850.0*1e-6;
+    println!("\"density\":[{},8800,7850],\"mass_g\":[{},{},{}],\"total_g\":{},",rho,m1,m2,m3,m1+m2+m3);
+    let depth=t/hole;
+    let hole_limit=0.5*(outer-pcd-hole)-rf-a[14]/2.0;
+    let area=PI*(outer*outer-bore*bore-n as f64*hole*hole)/4.0;
+    println!("\"manufacturing\":{{\"drill_ratio\":{},\"deep_hole\":{},\"web_with_position_mm\":{},\"projected_mm2\":{},\"seat_runout_limit_mm\":{},\"worst_shaft_mm\":{}}},",depth,depth>3.0,hole_limit,area,a[15],journal+a[13]);
+    println!("\"features\":[");
+    println!("[\"sketch\",\"circle\",{},0,0],[\"disc\",\"extrude\",\"sketch\",{}],",outer,t);
+    println!("[\"rim\",\"fillet\",\"disc\",{}],[\"hub\",\"extrude\",\"disc\",{},{}],",rf,boss,rise);
+    println!("[\"bore\",\"cut_through\",\"hub\",{}],[\"hole\",\"cut_through\",\"disc\",{},{}],",bore,hole,pcd/2.0);
+    println!("[\"array\",\"polar\",\"hole\",{},{}],[\"sleeve\",\"turn\",\"bore\",{},{},{}],",n,step,bore,bush,h);
+    println!("[\"shaft\",\"revolve\",\"sleeve\",{},360],[\"pin\",\"cross_drill\",\"shaft\",7,{}]]}}",journal,pin);
+}

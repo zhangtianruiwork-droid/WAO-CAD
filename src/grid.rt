@@ -1,0 +1,111 @@
+#![dialect(Rust)]
+// Voxelize a closed oriented surface with deterministic vertical scanlines.
+// Retain all solid intervals; a single top-surface height is insufficient for FEA.
+pub type Point=[f64;3];
+pub struct Grid {
+    pub n:[usize;3],
+    pub origin:Point,
+    pub step:Point,
+    pub cells:Vec<bool>,
+    pub tops:Vec<f64>,
+}
+impl Grid {
+    pub fn scan(xyz:&[f64],bbox:[f64;6],res:usize,cam:bool)->Result<Self,&'static str>{
+        if xyz.len()%9!=0 || xyz.len()<36 || xyz.len()>9_000_000 || xyz.iter().any(|x| !x.is_finite()){return Err("三角面数据无效或过大");}
+        let mut n=[0;3];let mut origin=[0.;3];let mut step=[0.;3];
+        let d=[bbox[3]-bbox[0],bbox[4]-bbox[1],bbox[5]-bbox[2]];
+        let scale=d[0].max(d[1]).max(if cam{0.}else{d[2]})/res as f64;
+        for i in 0..3 {
+            if !d[i].is_finite() || d[i]<1e-5 || d[i]>50000.0 || !(1..=512).contains(&res){return Err("包围盒超出计算范围");}
+            n[i]=if cam && i==2 {1} else {((d[i]/scale).round() as usize).max(3)};
+            // Give high-area interior planar faces a grid boundary where possible.
+            // This is a geometric criterion only: no stress, volume or force targets.
+            if !cam && n[i]<res{
+                let j=(i+1)%3;let k=(i+2)%3;
+                let mut planes=std::collections::BTreeMap::<i64,f64>::new();
+                for t in xyz.chunks_exact(9){
+                    if (t[i]-t[i+3]).abs()>1e-6 || (t[i]-t[i+6]).abs()>1e-6 {continue;}
+                    let fraction=(t[i]-bbox[i])/d[i];
+                    if fraction<1e-5||fraction>1.-1e-5{continue;}
+                    let area=((t[j+3]-t[j])*(t[k+6]-t[k])-(t[k+3]-t[k])*(t[j+6]-t[j])).abs()*0.5;
+                    *planes.entry((fraction*1000000.).round() as i64).or_default()+=area/(d[j]*d[k]);
+                }
+                let choices:Vec<_>=planes.iter().filter(|(_,w)|**w>0.002).collect();
+                if !choices.is_empty(){
+                    let start=n[i];let end=(start*2+2).min(res).min(start+10);
+                    let mut best=f64::INFINITY;
+                    for m in start..=end{
+                        let mut score=0.003*((m-start) as f64/start as f64).powi(2);
+                        for (loc,w) in &choices{
+                            let span=**loc as f64*m as f64/1000000.;
+                            score+=**w*(span-span.round()).powi(2);
+                        }
+                        if score<best{best=score;n[i]=m;}
+                    }
+                }
+            }
+            step[i]=d[i]/(n[i] as f64);
+            origin[i]=bbox[i];
+        }
+        let [nx,ny,nz]=n;
+        let mut hits=vec![Vec::<f64>::new();nx*ny];
+        let mut budget=0usize;
+        for t in xyz.chunks_exact(9){
+            let dx=t[3]-t[0];let dy=t[4]-t[1];let ex=t[6]-t[0];let ey=t[7]-t[1];
+            let den=dx*ey-dy*ex;
+            if den.abs()<1e-14 {continue;}
+            let bounds=|i:usize|{
+                let pixel=|v:f64| (((v-origin[i])/step[i]).floor() as usize).min(n[i]-1);
+                pixel(t[i].min(t[i+3]).min(t[i+6]))..=pixel(t[i].max(t[i+3]).max(t[i+6]))
+            };
+            let rx=bounds(0);let ry=bounds(1);
+            budget+=rx.clone().count()*ry.clone().count();
+            if budget>75_000_000{return Err("几何过于复杂，请减少分辨率");}
+            for y in ry{
+                let yy=origin[1]+(y as f64+0.50000013)*step[1]-t[1];
+                for x in rx.clone(){
+                    let xx=origin[0]+(x as f64+0.50000007)*step[0]-t[0];
+                    let u=(xx*ey-yy*ex)/den;
+                    let v=(yy*dx-xx*dy)/den;
+                    if u>=-1e-10 && v>=-1e-10 && u+v<=1.0000000001{
+                        hits[y*nx+x].push(t[2]+u*(t[5]-t[2])+v*(t[8]-t[2]));
+                    }
+                }
+            }
+        }
+        let mut cells=vec![false;nx*ny*nz];
+        let mut tops=vec![f64::NEG_INFINITY;nx*ny];
+        let mut odd=0;
+        for (i,h) in hits.iter_mut().enumerate(){
+            h.sort_by(f64::total_cmp);
+            h.dedup_by(|a,b|(*a-*b).abs()<1e-7);
+            if let Some(last)=h.last(){tops[i]=*last;}
+            if h.len()%2!=0{odd+=1;continue;}
+            if !cam{
+                for k in 0..nz {
+                    let z=origin[2]+(k as f64+0.5)*step[2];
+                    cells[k*nx*ny+i]=h.chunks_exact(2).any(|p|z>=p[0]&&z<=p[1]);
+                }
+            }
+        }
+        if odd>0{return Err("存在不完整的网格交点，请更换网格密度或简化模型");}
+        if !tops.iter().any(|v|v.is_finite()){return Err("模型尺寸小于当前采样间距，请提高分辨率");}
+        Ok(Self{n,origin,step,cells,tops})
+    }
+    pub fn check_connected(&self)->Result<(),&'static str>{
+        let start=self.cells.iter().position(|&c|c).ok_or("没有网格单元")?;
+        let mut active=self.cells.clone();
+        let mut queue=vec![start];active[start]=false;
+        let [nx,ny,_]=self.n;
+        while let Some(i)=queue.pop(){
+            for (j,stride) in [1,nx,nx*ny].iter().enumerate(){
+                let a=(i/stride)%self.n[j];
+                for k in [if a>0{i-stride}else{i},if a+1<self.n[j]{i+stride}else{i}]{
+                    if active[k]{active[k]=false;queue.push(k);}
+                }
+            }
+        }
+        if active.contains(&true){return Err("离散后的实体不连通，请加密网格，或检查薄壁结构");}
+        Ok(())
+    }
+}

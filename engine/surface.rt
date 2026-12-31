@@ -1,0 +1,330 @@
+#![dialect(Rust)]
+// A non-periodic tensor-product NURBS. Homogeneous differentiation and Boehm
+// insertion share the same row-major control net. OCCT builds the actual BRep.
+use super::{number,ResultOf,SplitWhitespace};
+type Vec3=[f64;3];
+type Pole=[f64;4]; // Euclidean xyz and rational weight
+type Net=Vec<Vec<Pole>>;
+type D=[f64;3]; // value, first and second derivatives
+
+fn dot(a:Vec3,b:Vec3)->f64 { a[0]*b[0]+a[1]*b[1]+a[2]*b[2] }
+fn cross(a:Vec3,b:Vec3)->Vec3 {
+    [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+}
+fn size(t:&mut SplitWhitespace,a:usize,b:usize)->ResultOf<usize>{
+    t.next().and_then(|x| x.parse().ok()).filter(|v| a<=*v && *v<=b).ok_or("控制网或曲面次数超限")
+}
+fn knots(t:&mut SplitWhitespace,n:usize,p:usize)->ResultOf<Vec<f64>>{
+    let k=(0..n+p+1).map(|_|number(t,0.,1.)).collect::<ResultOf<Vec<_>>>()?;
+    if k[p]!=0. || k[n]!=1. || k[p+1]==0. || k[n-1]==1. {
+        return Err("首尾结点必须分别为 0 和 1，并重复次数加一遍")
+    }
+    let mut m=1;
+    for i in 1..k.len(){
+        if k[i]==k[i-1] {
+            m+=1;
+            if i>p && i<n && m>=p{return Err("内部重结点须保留至少 C1 连续")}
+        }else{
+            if k[i]-k[i-1]<0.001-1e-12{return Err("结点须递增，相邻不同结点至少间隔 0.001")}
+            m=1;
+        }
+    }
+    Ok(k)
+}
+fn continuity(k:&[f64],p:usize)->String{
+    let mut m=0;
+    let mut count=0;
+    for i in p+1..k.len()-p-1{
+        count=if k[i]==k[i-1]{count+1}else{1};
+        m=m.max(count);
+    }
+    if m==0{"单跨".into()}else{format!("C{}",p-m)}
+}
+// Cox-de Boor recurrence on second-order jets. Exact internal knots use the
+// right limit. The final parameter uses the left limit.
+fn basis(k:&[f64],p:usize,s:f64)->Vec<D>{
+    let n=k.len()-p-1;
+    let span=(p..n).find(|&i|s<k[i+1]).unwrap_or(n-1);
+    let mut b=vec![[0.;3];k.len()-1];
+    b[span][0]=1.;
+    for j in 1..=p {
+        for i in span-j..=span {
+            let mut d=[0.;3];
+            for (idx,l,r,sign,x) in [(i,i,i+j,1.,s-k[i]),(i+1,i+1,i+j+1,-1.,k[i+j+1]-s)]{
+                let h=k[r]-k[l];
+                if h>0.{
+                    d[0]+=b[idx][0]*x/h;
+                    d[1]+=(b[idx][1]*x+sign*b[idx][0])/h;
+                    d[2]+=(b[idx][2]*x+2.*sign*b[idx][1])/h;
+                }
+            }
+            b[i]=d;
+        }
+    }
+    b.truncate(n);
+    b
+}
+struct Value {x:Vec3,normal:Vec3,k:[f64;2],gaussian:f64,weight:f64, ii:[f64;3]}
+struct Surface {net:Net,k:[Vec<f64>;2],p:[usize;2]}
+impl Surface {
+    fn eval(&self,u:f64,v:f64)->ResultOf<Value>{
+        let bs=basis(&self.k[0],self.p[0],u);
+        let bt=basis(&self.k[1],self.p[1],v);
+        let mut a=[[0.;4];6];
+        for (row,r) in self.net.iter().zip(bs){
+            for (pole,s) in row.iter().zip(&bt){
+                for (j,c) in [r[0]*s[0],r[1]*s[0],r[0]*s[1],r[2]*s[0],r[1]*s[1],r[0]*s[2]].iter().enumerate(){
+                    let w=c*pole[3];
+                    for t in 0..3 {a[j][t]+=pole[t]*w}
+                    a[j][3]+=w;
+                }
+            }
+        }
+        let w=a[0][3];
+        if !(w>1e-8){return Err("齐次权重无效")}
+        let x:Vec3=std::array::from_fn(|j|a[0][j]/w);
+        let d=|h:usize|->Vec3{std::array::from_fn(|j|(a[h][j]-a[h][3]*x[j])/w)};
+        let xu=d(1);let xv=d(2);
+        let second=|h:usize,i:usize,k:usize|->Vec3{
+            let xi=d(i);let xk=d(k);
+            std::array::from_fn(|j|(a[h][j]-a[h][3]*x[j]-a[i][3]*xk[j]-a[k][3]*xi[j])/w)
+        };
+        let c=cross(xu,xv);
+        let det=dot(c,c);
+        if det<1e-16 || c[2].abs()<1e-6*det.sqrt(){return Err("存在退化或垂直切面，无法沿 Z 方向生成实体")}
+        let normal=c.map(|q|q/det.sqrt());
+        let (e,f,g)=(dot(xu,xu),dot(xu,xv),dot(xv,xv));
+        let (l,m,n)=(dot(normal,second(3,1,1)),dot(normal,second(4,1,2)),dot(normal,second(5,2,2)));
+        let mean=(e*n+g*l-2.*f*m)/(2.*det);
+        let gaussian=(l*n-m*m)/det;
+        let delta=(mean*mean-gaussian).max(0.).sqrt();
+        // Components of the second fundamental form in an orthonormal
+        // tangent frame tied to increasing V along a shared patch edge.
+        let ii=[n/g,(m-f*n/g)/det.sqrt(),(g*l-2.*f*m+f*f*n/g)/det];
+        Ok(Value{x,normal,k:[mean-delta,mean+delta],gaussian,weight:w,ii})
+    }
+    fn insert(&mut self,axis:usize,u:f64,splitting:bool)->ResultOf<()>{
+        let p=self.p[axis];
+        let knots=&mut self.k[axis];
+        let n=knots.len()-p-1;
+        if !splitting && n>=12{return Err("该方向已达 12 个控制点")}
+        if u<=0. || u>=1. || knots.iter().any(|&v|v!=u && (v-u).abs()<0.001-1e-12){return Err("请指定内部结点，与其他不同结点至少相隔 0.001")}
+        let s=knots.iter().filter(|&&v|v==u).count();
+        if (!splitting && s+1>=p)||s>=p{return Err("结点重复次数过多，须保留 C1 连续")}
+        let span=knots.partition_point(|&v|v<=u)-1;
+        let mut out=Vec::new();
+        for i in 0..self.net.len()+(axis==0) as usize{
+            let mut row=Vec::new();
+            for j in 0..self.net[0].len()+(axis==1) as usize{
+                let idx=if axis==0 {i}else{j};
+                let get=|a:usize|if axis==0{self.net[a][j]}else{self.net[i][a]};
+                let pole=if idx<=span-p{get(idx)}else if idx>span-s {get(idx-1)}else{
+                    let a=(u-knots[idx])/(knots[idx+p]-knots[idx]);
+                    let (l,r)=(get(idx-1),get(idx));
+                    let (wl,wr)=((1.-a)*l[3],a*r[3]);
+                    let mut q=[0.;4];q[3]=wl+wr;
+                    for t in 0..3{q[t]=((wl*l[t]+wr*r[t])/q[3]).clamp(-5000.,5000.)}
+                    q[3]=q[3].clamp(0.05,20.);
+                    q
+                };
+                row.push(pole);
+            }
+            out.push(row);
+        }
+        knots.insert(span+1,u);
+        self.net=out;
+        Ok(())
+    }
+}
+struct Patch {s:Surface,trim:[f64;4],thickness:f64}
+fn read_patch(t:&mut SplitWhitespace)->ResultOf<Patch>{
+    let nu=size(t,3,12)?;let nv=size(t,3,12)?;
+    let pu=size(t,2,5.min(nu-1))?;let pv=size(t,2,5.min(nv-1))?;
+    let mut surface=Surface{k:[knots(t,nu,pu)?,knots(t,nv,pv)?],p:[pu,pv],net:vec![]};
+    for _ in 0..nu{
+        let mut row=Vec::new();
+        for _ in 0..nv{
+            let mut point=[0.;4];
+            for q in &mut point[..3]{*q=number(t,-5000.,5000.)?}
+            point[3]=number(t,0.05,20.).map_err(|_|"权重须在 0.05–20 之间")?;
+            row.push(point);
+        }
+        surface.net.push(row);
+    }
+    let mut trim=[0.;4];
+    for q in &mut trim{*q=number(t,0.,1.).map_err(|_|"修剪边界须在 0–1 之间")?}
+    let [u0,u1,v0,v1]=trim;
+    if (u1-u0).min(v1-v0)<0.001{return Err("修剪区间过小或顺序有误")}
+    let thickness=number(t,0.01,5000.)?;
+    Ok(Patch{s:surface,trim,thickness})
+}
+fn inspect(p:&Patch,a:f64,b:f64)->ResultOf<String>{
+    let surface=&p.s;
+    let [u0,u1,v0,v1]=p.trim;
+    let point=surface.eval(a,b)?;
+    let mut gmin=f64::INFINITY; let mut gmax=f64::NEG_INFINITY;
+    let mut nz=1.0_f64;
+    // The grid is a preflight, not a proof of global injectivity. Also sample
+    // narrow knot spans which a regular display grid can miss.
+    let values=|lo:f64,hi:f64,k:&[f64]|{
+        let mut grid:Vec<f64>=(0..=16).map(|i|lo+(hi-lo)*(i as f64/16.)).collect();
+        for w in k.windows(2){
+            let x=w[0].max(lo);let y=w[1].min(hi);
+            if x<y{grid.extend_from_slice(&[x,(x+y)*0.5,y])}
+        }
+        grid.sort_by(f64::total_cmp);
+        grid.dedup();
+        grid
+    };
+    let us=values(u0,u1,&surface.k[0]);
+    let vs=values(v0,v1,&surface.k[1]);
+    for &u in &us{
+        for &v in &vs{
+            let q=surface.eval(u,v)?;
+            if q.normal[2]*point.normal[2]<=0.{return Err("投影存在折返，请调整控制网或缩小修剪范围")}
+            gmin=gmin.min(q.gaussian);gmax=gmax.max(q.gaussian);
+            nz=nz.min(q.normal[2].abs());
+        }
+    }
+    let continuity=[continuity(&surface.k[0],surface.p[0]),continuity(&surface.k[1],surface.p[1])];
+    let analysis=format!(r#"{{"probe":[{a},{b}],"point":{:?},"normal":{:?},"principal_per_mm":{:?},"gaussian_per_mm2":{},"rational_weight":{},"sampled_gaussian":[{gmin},{gmax}],"min_abs_normal_z":{nz},"samples":{},"continuity":{continuity:?}}}"#,point.x,point.normal,point.k,point.gaussian,point.weight,us.len()*vs.len());
+    Ok(analysis)
+}
+
+impl Patch {
+    fn json(&self)->String{
+        format!(r#"{{"poles":{:?},"knots":{:?},"degree":{:?},"trim":{:?},"thickness":{}}}"#,self.s.net,self.s.k,self.s.p,self.trim,self.thickness)
+    }
+    fn middle(&self)->(f64,f64){((self.trim[0]+self.trim[1])*0.5,(self.trim[2]+self.trim[3])*0.5)}
+    fn split(&mut self,u:f64)->ResultOf<Patch>{
+        if self.trim[0]!=0. || self.trim[1]!=1. {return Err("拆分前请恢复完整 U 域")}
+        if !(0.001..=0.999).contains(&u){return Err("拆分参数应在 0.001–0.999")}
+        let p=self.s.p[0];
+        let multiplicity=self.s.k[0].iter().filter(|&&v|u==v).count();
+        for _ in multiplicity..p{self.s.insert(0,u,true)?}
+        let seam=self.s.k[0].partition_point(|k|*k<u);
+        if seam<3 || seam>12 || self.s.net.len()+1-seam>12{return Err("拆分后单片控制点数超限")}
+        let mut right=vec![0.;p+1];
+        right.extend(self.s.k[0][seam+p..].iter().map(|v|(v-u)/(1.-u)));
+        self.s.k[0].truncate(seam);
+        for v in &mut self.s.k[0]{*v/=u}
+        self.s.k[0].extend(vec![1.;p+1]);
+        let net=self.s.net[seam-1..].to_vec();self.s.net.truncate(seam);
+        Ok(Patch{s:Surface{net,k:[right,self.s.k[1].clone()],p:self.s.p},trim:self.trim,thickness:self.thickness})
+    }
+}
+// Match homogeneous edge values and first derivatives. This enforces C1
+// parametrically for like V bases even when weights vary down each column.
+fn align(a:&Patch,b:&mut Patch)->ResultOf<()>{
+    if a.s.p[1]!=b.s.p[1]||a.s.k[1]!=b.s.k[1]{return Err("匹配前请统一 V 方向次数与结点向量")}
+    let p=a.s.p[0];let q=b.s.p[0];let n=a.s.net.len();
+    let factor=(p as f64)*b.s.k[0][q+1]/((q as f64)*(1.-a.s.k[0][n-1]));
+    for j in 0..a.s.net[0].len(){
+        let e=a.s.net[n-1][j];let f=a.s.net[n-2][j];
+        let w=e[3]+factor*(e[3]-f[3]);
+        if !(0.05..=20.).contains(&w){return Err("切向匹配会使权重超限，请先调整接缝附近的权重")}
+        b.s.net[0][j]=e;
+        b.s.net[1][j][3]=w;
+        for i in 0..3{
+            let v=(e[i]*e[3]+factor*(e[i]*e[3]-f[i]*f[3]))/w;
+            if v.abs()>5000.{return Err("匹配后控制点坐标超界")}
+            b.s.net[1][j][i]=v;
+        }
+    }
+    Ok(())
+}
+fn seam(a:&Patch,b:&Patch,required:&str)->ResultOf<String>{
+    if a.thickness!=b.thickness||a.trim[1]!=1.||b.trim[0]!=0.||a.trim[2..]!=b.trim[2..]{
+        return Err("相邻片需相同厚度与 V 范围，U 终点 1 对接起点 0")
+    }
+    if a.s.p[1]!=b.s.p[1]||a.s.k[1]!=b.s.k[1]{return Err("请统一相邻曲面 V 向次数与结点")}
+    for (x,y) in a.s.net.last().unwrap().iter().zip(&b.s.net[0]){
+        if x.iter().zip(y).any(|(u,v)|(u-v).abs()>1e-9){return Err("边界控制点或权重不一致，请使用切向匹配或编辑控制网")}
+    }
+    let (v0,v1)=(a.trim[2],a.trim[3]);
+    let mut vs:Vec<_>=(0..=64).map(|i|v0+(v1-v0)*i as f64/64.).collect();
+    for pair in a.s.k[1].windows(2){
+        let l=v0.max(pair[0]);let r=v1.min(pair[1]);
+        if l<r{vs.extend([l,l*0.75+r*0.25,l*0.5+r*0.5,l*0.25+r*0.75,r])}
+    }
+    vs.sort_by(f64::total_cmp);vs.dedup();
+    let(mut gap,mut angle,mut delta)=(0f64,0f64,0f64);
+    for &v in &vs{
+        let x=a.s.eval(1.,v)?;let y=b.s.eval(0.,v)?;
+        let diff:Vec3=std::array::from_fn(|i|x.x[i]-y.x[i]);
+        gap=gap.max(dot(diff,diff).sqrt());
+        if x.normal[2]*y.normal[2]<=0.{return Err("两片投影方向相反，不能沿 Z 拼合")}
+        let c=cross(x.normal,y.normal);
+        angle=angle.max(dot(c,c).sqrt().atan2(dot(x.normal,y.normal)).to_degrees());
+        let d:Vec3=std::array::from_fn(|i|x.ii[i]-y.ii[i]);
+        delta=delta.max((dot(d,d)+d[1]*d[1]).sqrt());
+    }
+    if gap>1e-7{return Err("接缝间隙超限")}
+    let grade=if angle>0.01{"G0"}else if delta>1e-5{"G1"}else{"G2"};
+    if required>grade{return Err("接缝采样未达到指定连续性，请调网格或降低要求查看指标")}
+    Ok(format!(r#"{{"samples":{},"gap_mm":{gap},"normal_deg":{angle},"curvature_jump_per_mm":{delta},"sampled":"{grade}"}}"#,vs.len()))
+}
+fn polygon(t:&mut SplitWhitespace)->ResultOf<String>{
+    let n=size(t,3,64)?;
+    let mut points=vec![];
+    for _ in 0..n{points.push([super::coord(t)?,super::coord(t)?])}
+    super::validate_loop(&points)?;
+    Ok(format!("{points:?}"))
+}
+pub fn compile(t:&mut SplitWhitespace)->ResultOf<String>{
+    let n=size(t,1,6)?;
+    let join=match t.next(){Some(g@("G0"|"G1"|"G2"))=>g,_=>return Err("接缝要求应为 G0 / G1 / G2")};
+    let outline=match t.next(){Some("polygon")=>Some(polygon(t)?),Some("none")=>None,_=>return Err("无法识别边界")};
+    let mut holes=vec![];
+    for _ in 0..size(t,0,12)?{
+        let s=match t.next(){
+            Some("polygon")=>format!(r#"{{"points":{}}}"#,polygon(t)?),
+            Some("circle")=>format!(r#"{{"center":[{},{}],"diameter":{}}}"#,super::coord(t)?,super::coord(t)?,number(t,0.01,5000.)?),
+            _=>return Err("无法识别孔形")
+        };holes.push(s);
+    }
+    let mut patches=(0..n).map(|_|read_patch(t)).collect::<ResultOf<Vec<_>>>()?;
+    let [u0,u1,v0,v1]=patches[0].trim;
+    let mut a=number(t,u0,u1).map_err(|_|"U 不在修剪区间内")?;
+    let mut b=number(t,v0,v1).map_err(|_|"V 不在修剪区间内")?;
+    let before=patches[0].s.eval(a,b)?;
+    match t.next(){
+        Some(mode@("u"|"v"))=>{
+            let u=number(t,0.,1.)?;
+            let axis=(mode=="v") as usize;
+            for p in &mut patches{
+                p.s.insert(axis,u,false)?;
+                if axis==0{break}
+            }
+            let after=patches[0].s.eval(a,b)?;
+            let diff:Vec3=std::array::from_fn(|i|before.x[i]-after.x[i]);
+            if dot(diff,diff).sqrt()>1e-7{return Err("结点插入误差超限")}
+        },
+        Some("split")=>{
+            if n>=6{return Err("最多六片曲面")}
+            let right=patches[0].split(number(t,0.,1.)?)?;
+            patches.insert(1,right);
+            (a,b)=patches[0].middle();
+        },
+        Some("match")=>{
+            if n<2||size(t,1,1)?!=1{return Err("匹配需要至少两片曲面")}
+            for i in 1..n{let(l,r)=patches.split_at_mut(i);align(&l[i-1],&mut r[0])?}
+        },
+        Some("none")=>{},
+        _=>return Err("未知曲面操作")
+    }
+    let mut analysis=inspect(&patches[0],a,b)?;
+    let mut data=patches[0].json();
+    let seams=patches.windows(2).map(|p|seam(&p[0],&p[1],join)).collect::<ResultOf<Vec<_>>>()?;
+    let rest=patches[1..].iter().map(|p|{let(u,v)=p.middle();inspect(p,u,v)}).collect::<ResultOf<Vec<_>>>()?;
+    let more=patches[1..].iter().map(Patch::json).collect::<Vec<_>>();
+    analysis.pop();data.pop();
+    analysis+=&format!(r#","patch_count":{},"patches":[{}],"seams":[{}],"holes":{},"clipped":{}}}"#,patches.len(),rest.join(","),seams.join(","),holes.len(),outline.is_some());
+    if !rest.is_empty(){data+=&format!(r#","join":"{join}","patches":[{}]"#,more.join(","))}
+    if let Some(o)=outline{data+=&format!(r#","outline":{o}"#)}
+    if !holes.is_empty(){data+=&format!(r#","holes":[{}]"#,holes.join(","))}
+    data.push('}');
+    Ok(format!(r#"{{"index":1,"instance":1,"op":"add","shape":"nurbs","surface":{data},"analysis":{analysis}}}"#))
+}
+
+

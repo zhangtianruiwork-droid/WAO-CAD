@@ -1,0 +1,42 @@
+#![dialect(Rust)]
+// One measured hole centre and one full-turn indicator sweep. The caller
+// supplies dx, dy, minimum, maximum, position, runout in one decimal unit,
+// then the number of those units per mm. No native proof is claimed.
+
+fn invalid() -> ! {
+    eprintln!("Invalid metrology readings or tolerances");
+    std::process::exit(2)
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() != 8 { invalid(); }
+    let mut p = [0i64; 7];
+    for i in 0..7 {
+        p[i] = match args[i+1].parse::<i64>() {
+            Ok(n) => n,
+            Err(_) => invalid(),
+        };
+        if p[i] < -1_000_000_000_000_000_000 || p[i] > 1_000_000_000_000_000_000 {
+            invalid();
+        }
+    }
+    if p[3] < p[2] || p[4] < 0 || p[5] < 0 || p[6] <= 0 { invalid(); }
+
+    // Compare the squared diameter of the positional zone in integer units.
+    // 4 * (dx^2 + dy^2) <= 8e36, within i128. Floating point is only used
+    // to express the two measurements in millimetres for the report.
+    let x = p[0] as i128;
+    let y = p[1] as i128;
+    let limit = p[4] as i128;
+    let squared = 4 * (x*x + y*y);
+    let variation = p[3] - p[2];
+    let scale = p[6] as f64;
+    let position_ok = squared <= limit*limit;
+    let runout_ok = variation <= p[5];
+    let actual_position = (squared as f64).sqrt() / scale;
+    let actual_runout = (variation as f64) / scale;
+    print!("{{\"actual_position\":{},\"actual_runout\":{},",actual_position,actual_runout);
+    println!("\"position_ok\":{},\"runout_ok\":{},\"ok\":{}}}",
+             position_ok,runout_ok,position_ok && runout_ok);
+}

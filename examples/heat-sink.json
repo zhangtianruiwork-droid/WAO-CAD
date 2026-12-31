@@ -1,0 +1,13 @@
+{
+  "name": "功率模块散热器 · 双列鳍片",
+  "features": [
+    {"op":"add","shape":"box","name":"散热基板","x":0,"y":0,"z":0,"w":112,"d":72,"h":6},
+    {"op":"fillet","name":"基板转角","edges":"vertical","radius":6},
+    {"op":"cut","shape":"cylinder","name":"前排通孔","x":-48,"y":-28,"z":-1,"diameter":5,"h":8,"pattern":{"type":"linear","count":2,"dx":96,"dy":0}},
+    {"op":"cut","shape":"cylinder","name":"后排通孔","x":-48,"y":28,"z":-1,"diameter":5,"h":8,"pattern":{"type":"linear","count":2,"dx":96,"dy":0}},
+    {"op":"add","shape":"box","name":"前列鳍片","w":3.2,"d":29,"x":-38.5,"y":-18,"z":6,"h":24,"pattern":{"type":"linear","count":12,"dx":7,"dy":0}},
+    {"op":"add","shape":"box","name":"后列鳍片","w":3.2,"d":29,"x":-38.5,"y":18,"z":6,"h":24,"pattern":{"type":"linear","count":12,"dx":7,"dy":0}},
+    {"op":"fillet","name":"鳍片顶部倒圆","edges":"top","radius":1}
+  ]
+}
+

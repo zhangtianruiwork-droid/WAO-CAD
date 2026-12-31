@@ -1,0 +1,89 @@
+#![dialect(Rust)]
+// Shared transport policy. Only commands in this table may cross the AI boundary.
+pub const OPS:&[(&str,&str,&str,&str)]=&[
+ ("asm_linkage","params","params","Solve planar or 3D RSSR/RSSP closed chains with inverse dynamics. Get examples from asm_describe. Returns traces and local part recipes."),
+ ("asm_linkage_preview","params","params","Check sampled collisions with real pinned components."),
+ ("asm_linkage_commit","id base name note params","id params","Save a closed-loop mechanism with pinned parts."),
+ ("studio_surface","surface refine probe","surface","Evaluate or refine a rational spline. Get schema from studio_describe.nurbs."),
+ ("eng_multi","id revision options","id revision","Sequential electrical, thermal and linear elastic fields. See eng_describe."),
+ ("quality_describe","","","Options and symbols for eng_gdt and eng_post."),
+ ("eng_gdt","id revision options","id revision options","Generate tolerance controls and inspection record for an existing drawing."),
+ ("eng_post","id revision options","id revision options","Post-process verified toolpaths to an offline program for expert review. Does not operate machinery."),
+ ("native_build","id part revision","id part revision","Reconstruct a saved WAO part as editable SOLIDWORKS extrusions/cuts. id is a new native identifier, part is source WAO part, revision must be pinned. Requires installed SOLIDWORKS."),
+ ("native_list","","","List locally imported SOLIDWORKS document projects."),
+ ("native_inspect","id revision","id","Read a previously indexed SOLIDWORKS document summary."),
+ ("native_verify","id revision","id","Check all local document and export hashes."),
+ ("native_commit","id base edit","id base edit","Check native_inspect first. For engine rust use edit.type rename (unique editable feature or sheet name and equal-width text), sheets (changes array of {name,value}), sheetScale (name,numerator,denominator), translate (name from translations and value [dx,dy,dz] mm; check translation_groups), restore (revision Nxxxx), dimension only as offered. To switch topology pass optional variant (same-family SLDPRT filename in hashes) or variantRevision (prior Nxxxx, same feature graph) with dimension. Use drawingTolerance {name,lower_mm,upper_mm} from drawing_dimensions. Use drawingRefresh when drawing_refreshable, or send drawingRefresh {model,partEdit:{type:dimension,name:driver_name,value:mm}} for drawing_linked_editable. Review assembly_solver and drawing_links. Use repair for an outdated prismatic part. Dimension commits require verified cached geometry. Inspect cache, diagnostics and equation dependencies. For engine desktop requires SOLIDWORKS. edit.type dimension (name and value in listed units), suppression (component name, value suppress or resolve), property (text name and value), scale (numerator and denominator), activate (sheet or config name). Check native_inspect first."),
+ ("describe","","","Flange assembly dimensions, rules, units and supported ranges."),
+ ("inspect","revision","","Read flange assembly, current revision by default. Verify status and warnings."),
+ ("preview","base changes","changes","Preflight sparse parameter changes without saving. Use the observed base."),
+ ("intent","base text","text","Parse explicit Chinese or English flange assignments locally and preflight."),
+ ("commit","base changes note","base changes","Save reviewed flange changes. Pass the exact current base and explain the change."),
+ ("history","","","Read local assembly revisions newest first."),
+ ("restore","base revision note","base revision","Restore a saved assembly into a new revision, preserving history."),
+ ("verify","revision","","Reload the saved STEP assembly and three parts, compare measurements."),
+ ("measure","revision dx dy reading_min reading_max","revision dx dy reading_min reading_max","Log real inspection readings (mm). Never invent measurements."),
+ ("audit","","","List recent assembly audit events including invalid attempts."),
+ ("exports","revision","","Local paths for STEP, DXF, drawings, BOM, motion and reports."),
+ ("asm_describe","","","Assembly fields, mate semantics, degrees of freedom, patterns and examples."),
+ ("asm_list","","","Saved assemblies and latest revisions."),
+ ("asm_inspect","id revision","id","Retrieve assembly and exact pinned part revisions."),
+ ("asm_solve","instances","instances","Solve assembly reference frames, mates and patterns."),
+ ("asm_preview","instances","instances","Solve and check OCCT collisions without saving."),
+ ("asm_commit","id base name instances note","id instances","Save assembly using explicit part revisions. For updates pass latest A revision."),
+ ("asm_restore","id base revision note","id base revision","Restore prior assembly as a new revision."),
+ ("asm_verify","id revision","id","Read back saved assembly STEP."),
+ ("asm_exports","id revision","id","Local STEP, BOM, motion and report files."),
+ ("fab_describe","","","Get sheet metal, structures, loft and fastener parameter schemas."),
+ ("fab_plan","kind params","kind","Plan an editable manufacturing feature and return associated production information."),
+ ("studio_solve","sketch","sketch","Solve 2D entities and constraints. See studio_describe for sketch schema."),
+ ("eng_describe","","","Supported engineering studies, units, options and limitations."),
+ ("eng_drawing","id revision options","id revision","Create orthographic engineering drawings, dimensions and feature notes for a saved part."),
+ ("eng_process","id revision options","id revision","Derive operations, material estimates and inspection points from part geometry."),
+ ("eng_fea","id revision options","id revision","Linear elastic 3D finite element study. For screening only, review mesh warnings."),
+ ("eng_cam","id revision options","id revision","Compute tool centre paths and simulation, not machine-ready instructions."),
+ ("eng_runs","id revision","id revision","List immutable local studies for a given part revision."),
+ ("eng_inspect","id revision job","id revision job","Study parameters, measured results and output file references."),
+ ("eng_verify","id revision job","id revision job","Check model and study file digests."),
+ ("studio_describe","","","Read the editable feature grammar for custom parts, in mm. Call before generating features."),
+ ("studio_list","","","List local parametric part projects with their latest base revisions."),
+ ("studio_inspect","id revision","id","Read part, full editable feature history and validation. Default latest."),
+ ("studio_recipe","kind w d h t bore module count","kind","Generate an editable part without saving. gear: module, count (18-32), h, bore. tray: w,d,h,t,bore. hub: w,h,t,bore,count. Gear is a polygonal layout model."),
+ ("studio_preview","id base name features","id features","Build and measure a complete feature list without writing a version."),
+ ("studio_commit","id base name features note","id features","Save a complete part. For new IDs omit base. For updates pass latest P revision."),
+ ("studio_restore","id base revision note","id base revision","Restore a saved part as a new revision after checking the current base."),
+ ("studio_verify","id revision","id","Read back STEP and check mass properties against a saved part."),
+ ("studio_exports","id revision","id","Local paths to STEP, STL, JSON and ZIP for the given part.")
+];
+pub fn changes_design(op:&str)->bool {
+    matches!(op,"native_build"|"native_commit"|"eng_gdt"|"eng_post"|"eng_multi"|"asm_linkage_commit"|"eng_fea"|"eng_drawing"|"eng_process"|"eng_cam"|"asm_commit"|"asm_restore"|"commit"|"restore"|"studio_commit"|"studio_restore")
+}
+pub fn valid_id(id:&str)->bool{
+    let bytes=id.as_bytes();
+    !bytes.is_empty() && bytes.len()<=24 && bytes[0].is_ascii_lowercase() &&
+    bytes.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c==b'_' || *c==b'-') &&
+    !matches!(id,"con"|"prn"|"aux"|"nul") &&
+    !(bytes.len()==4 && (id.starts_with("com")||id.starts_with("lpt")) && bytes[3].is_ascii_digit())
+}
+pub fn valid_revision(rev:&str,part:bool)->bool{
+    (5..=12).contains(&rev.len()) && rev.starts_with(if part{'P'}else{'R'}) &&
+    rev.as_bytes()[1..].iter().all(u8::is_ascii_digit)
+}
+pub fn valid_file(name:&str,part:bool)->bool{
+    matches!(name,"mesh.json"|"spec.json"|"plan.json"|"report.json"|"project.zip") ||
+    if part{matches!(name,"part.step"|"source.step"|"part.stl")}
+    else{matches!(name,"record.json"|"drawing.svg"|"flange.dxf"|"assembly.step"|"flange.step"|"sleeve.step"|"shaft.step"|"bom.csv"|"motion.csv")}
+}
+#[cfg(test)]
+mod tests{
+    use super::*;
+    #[test] fn local_paths(){
+        for id in ["..","aux","lpt1","nul","work\\test","c:","COM1","%2e","项目"] {assert!(!valid_id(id));}
+        assert!(valid_id("b-1_2"));
+        assert!(!valid_revision("P0001",false));
+        assert!(!valid_revision("R0001/",false));
+        assert!(valid_revision("R0001",false));
+        assert!(!valid_file("index.sqlite",true));
+        assert!(valid_file("part.step",true));
+    }
+}

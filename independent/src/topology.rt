@@ -1,0 +1,238 @@
+#![dialect(Rust)]
+// Reuse only the solid partition and facet stream of a second state of the
+// same part. The selected model, including all its design streams, remains
+// authoritative. Recompute the target in OCCT before entering this pass.
+use super::{cache::*, *};
+use std::collections::HashMap;
+const SOLID: &str = "Contents/Config-0-Partition";
+const DISPLAY: &str = "Contents/DisplayLists";
+fn canonical(ir: &CadIr, driver: &str) -> R<V> {
+    let design = serde_json::to_value(&ir.design)?;
+    let keys = [
+        "features",
+        "parameters",
+        "sketches",
+        "sketch_entities",
+        "sketch_constraints",
+        "configurations",
+    ];
+    let mut map = HashMap::new();
+    let mut data = json!({});
+    for key in keys {
+        for (i, r) in list(&design[key])?.iter().enumerate() {
+            let name = format!("{key}.{i}");
+            if map.insert(text(r, "id")?, name).is_some() {
+                return Err("设计标识不唯一".into());
+            }
+        }
+        data[key] = design[key].clone();
+    }
+    let mut found = 0;
+    for p in data["parameters"].as_array_mut().unwrap() {
+        let Some(f) = list(&design["features"])?
+            .iter()
+            .find(|v| v["id"] == p["owner"]["value"])
+        else {
+            continue;
+        };
+        if format!("{}@{}", text(p, "name")?, text(f, "name")?) == driver {
+            let scalar = num(&p["value"]["value"])?;
+            let literal = text(&p["definition"]["value"]["value"], "text")?;
+            if literal
+                .strip_suffix("[mm]")
+                .and_then(|s| s.parse::<f64>().ok())
+                != Some(scalar)
+            {
+                return Err("变体驱动项必须为独立长度".into());
+            }
+            p["value"]["value"] = json!(0.);
+            p["definition"]["value"]["value"]["text"] = json!("0[mm]");
+            found += 1;
+        }
+    }
+    if found != 1 {
+        return Err("未能在变体中唯一对应驱动尺寸".into());
+    }
+    fn rewrite(v: &mut V, map: &HashMap<&str, String>) {
+        match v {
+            V::String(s) => {
+                if let Some(id) = map.get(s.as_str()) {
+                    *s = id.clone()
+                }
+            }
+            V::Array(a) => {
+                for x in a {
+                    rewrite(x, map)
+                }
+            }
+            V::Object(o) => {
+                o.remove("native_ref");
+                // In this single-solid case all and a single unresolved body scope
+                // act on the same unique body. Never apply to multi-body documents.
+                if o.get("targets")
+                    .is_some_and(|t| t["kind"] == "selected" && t["picks"]["kind"] == "unread")
+                {
+                    o.insert("targets".into(), json!({"kind":"all"}));
+                }
+                if o.contains_key("inputs")
+                    && o.contains_key("after")
+                    && o.get("resolved")
+                        .is_some_and(|d| !d["start"].is_null() && !d["end"].is_null())
+                {
+                    o.remove("resolved");
+                }
+                // A resolved B-rep index is transient. Preserve the native selection
+                // integers and generating features used to resolve it on rebuild.
+                if o.contains_key("target")
+                    && o.get("native").is_some_and(|v| v["codec"] == "sldprt")
+                {
+                    o.remove("resolved");
+                    o.remove("witness");
+                }
+                for x in o.values_mut() {
+                    rewrite(x, map)
+                }
+            }
+            _ => {}
+        }
+    }
+    rewrite(&mut data, &map);
+    Ok(data)
+}
+fn member_set(raw: &[u8]) -> R<(String, HashMap<String, Vec<u8>>)> {
+    let mut set = HashMap::new();
+    let mut time = None;
+    labels::named(
+        raw,
+        |k, b| {
+            if k == "swXmlContents/Features" {
+                let doc =
+                    roxmltree::Document::parse(std::str::from_utf8(b)?.trim_end_matches('\0'))?;
+                time = doc
+                    .descendants()
+                    .find(|n| n.has_tag_name("swFile") && n.attribute("swDocType") == Some("PART"))
+                    .and_then(|n| n.attribute("swCreationTime"))
+                    .map(str::to_owned);
+            }
+            if (k == SOLID || k == DISPLAY) && set.insert(k.to_string(), b.clone()).is_some() {
+                return Err("重复的原生实体数据".into());
+            }
+            Ok(0)
+        },
+        0,
+    )?;
+    if set.len() != 2 {
+        return Err("变体缺少原生几何或显示流".into());
+    }
+    Ok((
+        time.filter(|s| s.parse::<u64>().is_ok_and(|t| t > 0))
+            .ok_or("缺少同源校验信息")?,
+        set,
+    ))
+}
+pub fn change(dir: &Path, raw: &[u8], ir: &CadIr, req: &V) -> R<(Vec<u8>, V)> {
+    let name = text(req, "variant")?;
+    if name.contains(['/', '\\', ':'])
+        || !name.to_ascii_lowercase().ends_with(".sldprt")
+        || name.eq_ignore_ascii_case(text(req, "file")?)
+        || !list(&req["files"])?.iter().any(|x| *x == name)
+    {
+        return Err("应从同一归档选择另一份同源 SLDPRT".into());
+    }
+    let path = dir.join(name);
+    if !path.is_file() || path.is_symlink() || path.metadata()?.len() > 128 * 1024 * 1024 {
+        return Err("变体文件不可用".into());
+    }
+    let other = fs::read(path)?;
+    let (alternate, _, _) = read(&other)?.into_parts();
+    let model = &req["target"];
+    let driver = text(&req["edit"], "name")?;
+    let old = planes(ir)?;
+    let old_volume = volume(&old);
+    if req["edit"]["type"] != "dimension"
+        || ir.design.configurations.len() != 1
+        || alternate.design.configurations.len() != 1
+        || ir.geometry.faces.len() == alternate.geometry.faces.len()
+        || alternate.geometry.faces.len() as u64 != model["faces"].as_u64().unwrap_or(0)
+        || records::formulas(raw)? != records::formulas(&other)?
+    {
+        return Err("需提供同一零件、单配置、目标拓扑的原生变体".into());
+    }
+    let sig = canonical(ir, driver)?;
+    let alt = canonical(&alternate, driver)?;
+    for (k, v) in sig.as_object().unwrap() {
+        if v != &alt[k] {
+            return Err(format!("变体的设计历史不一致 · {k}").into());
+        }
+    }
+    let (source_time, _) = member_set(raw)?;
+    let (target, mut proof) = partition::sync(&other, &alternate, model)?;
+    let (time, mut members) = member_set(&target)?;
+    if source_time != time {
+        return Err("变体与零件创建标记不匹配".into());
+    }
+    let (basis, _, _) = read(&target)?.into_parts();
+    let top = |h: &[Face]| h.iter().max_by(|a, b| a.z.total_cmp(&b.z)).unwrap().clone();
+    let max = top(&old);
+    let new = top(&planes(&basis)?);
+    let mut mass = 0;
+    let props = partition::mass_pairs(raw, model, old_volume)?;
+    let mut binary = 0;
+    let (out, audit) = labels::named(
+        raw,
+        |k, b| {
+            if let Some(content) = members.remove(k) {
+                *b = content;
+                return Ok(1);
+            }
+            if k == "docProps/ISolidWorksInformation.xml" {
+                mass = partition::properties(b, model, old_volume)?;
+                return Ok(mass);
+            }
+            let mut count = 0;
+            if k == "Contents/CMgr" || k == "Contents/Config-0" {
+                count = partition::physical(b, &props)?;
+                binary += count;
+            }
+            if matches!(
+                k,
+                "Header2"
+                    | "Contents/Config-0-ModelHeader"
+                    | "Contents/Config-0-LWDATA"
+                    | "Contents/Config-0"
+            ) {
+                return Ok(count + partition::bounds(b, &[(max.clone(), new.z)], &max, false));
+            }
+            Ok(count)
+        },
+        3,
+    )?;
+    if !members.is_empty() || mass != 1 || records::formulas(&out)? != records::formulas(raw)? {
+        return Err("几何流未成组替换或方程变化".into());
+    }
+    let (after, _, _) = read(&out)?.into_parts();
+    let h = planes(&after)?;
+    if sig != canonical(&after, driver)?
+        || ir.design.parameters.len() != after.design.parameters.len()
+    {
+        return Err("同源拓扑重开时设计历史变化".into());
+    }
+    if serde_json::to_value(&basis.geometry)? != serde_json::to_value(&after.geometry)? {
+        return Err("同源实体边界不符".into());
+    }
+    if partition::strips(&basis, &[])? != partition::strips(&after, &[])? {
+        return Err("同源网格回读不匹配".into());
+    }
+    if !match_planes(&h, model)?.is_empty() {
+        return Err("同源重开平面不匹配".into());
+    }
+    proof["status"] = json!("refreshed");
+    proof["binary_mass_records"] = json!(binary);
+    if binary != 2 {
+        return Err("未完整更新拓扑变更后的二进制质量缓存".into());
+    }
+    proof["before_mm3"] = json!(old_volume);
+    proof["native_mm3"] = json!(volume(&h));
+    proof["topology"] = json!({"source":name,"from_faces":ir.geometry.faces.len(),"to_faces":after.geometry.faces.len(),"design_checked":true,"mass_records":mass,"archive":audit});
+    Ok((out, proof))
+}

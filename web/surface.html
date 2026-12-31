@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>WAO CAD · 自由曲面</title><link rel="icon" href="favicon.svg">
+ <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="surface.css">
+</head>
+<body>
+<header>
+ <div class="brand"><img src="favicon.svg" alt="">WAO CAD</div><div class="sep"></div>
+ <div class="project"><strong id="title">自由曲面</strong><button id="revision" title="打开已保存曲面">草稿</button></div>
+ <div class="grow"></div><div id="local"><span></span>本机项目</div>
+ <button id="new" title="新建曲面"><i data-i="Plus"></i><span>新建</span></button>
+ <button id="open" title="打开曲面"><i data-i="Database"></i><span>打开</span></button>
+ <button id="json" title="编辑曲面定义"><i data-i="SquareTerminal"></i><span>设计 JSON</span></button>
+ <button id="expert" disabled title="在零件工作台上继续加工"><i data-i="Boxes"></i><span>继续加工</span></button>
+ <button id="save" class="primary"><i data-i="Save"></i>保存版本</button>
+</header>
+<nav>
+ <button data-side="left" title="控制网"><i data-i="PanelLeft"></i></button>
+ <a href="/studio.html">零件工作台</a><a href="/manufacture.html">制造设计</a><a id="engineering" href="/engineering.html">工程分析</a>
+ <div class="sep"></div><strong>自由曲面</strong><div class="sep"></div>
+ <button id="undo" title="撤销曲面编辑"><i data-i="Undo2"></i></button>
+ <button id="redo" title="重做曲面编辑"><i data-i="Redo2"></i></button>
+ <div class="grow"></div><button data-side="right" title="曲率分析"><i data-i="PanelRight"></i></button>
+</nav>
+<main>
+ <aside id="tree">
+  <div class="head">控制网<button id="knots">次数与结点</button></div>
+  <div class="scroll" id="editor">
+   <div id="segments" class="block">
+    <div class="sectionhead">曲面链<span>沿 U 方向</span></div>
+    <div class="two"><label>当前片<select id="which"></select></label>
+    <label>接缝要求<select id="grade"><option value="G0">G0 · 位置</option><option value="G1">G1 · 切向</option><option value="G2">G2 · 曲率</option></select></label></div>
+    <div class="row"><button class="outline" id="split" title="沿当前片 U 向拆分">拆分</button><button class="outline" id="match">切向匹配</button></div>
+    <button class="outline full" id="contour">外边界与孔洞</button>
+   </div>
+   <div class="block"><div class="sectionhead" id="netTitle"></div>
+    <div id="grid"></div><div id="axes"><span>U ↑</span><span>V →</span></div>
+   </div>
+   <div class="block">
+    <div class="sectionhead" id="index">控制点</div>
+    <div id="pointFields" class="two"></div>
+    <p>点选控制点，沿屏幕上的 Z 轴拖动。按住 Shift 拖动可在 XY 平面移动。</p>
+   </div>
+   <div class="block"><div class="sectionhead">参数修剪 <span>0 至 1</span></div>
+     <div id="trimFields" class="two"></div>
+     <div id="thickness"></div>
+     <p>曲面沿 −Z 方向拉伸成实体。该值为垂直高度，法向壁厚随坡度变化。</p>
+   </div>
+   <div class="block"><div class="sectionhead">保形加密</div><div class="refine">
+    <select id="direction" aria-label="插入方向"><option value="u">U 向</option><option value="v">V 向</option></select>
+    <input id="knot" type="number" min="0.001" max="0.999" step="any" value="0.35" aria-label="新结点参数">
+    <button id="refine" class="outline">插入结点</button>
+    </div><p>增加编辑自由度，保留原曲面和修剪区间。</p>
+   </div>
+  </div>
+  <div class="actionbar"><div class="notice bad" id="propsErr" hidden role="alert"></div>
+   <div class="row"><button id="reset" class="outline">重置</button><button id="preview" class="primary"><i data-i="RefreshCw"></i>重建预览</button></div>
+  </div>
+ </aside>
+ <section id="stage">
+  <div id="view"><svg id="triad" width="90" height="92"></svg><svg id="marks"></svg><svg id="net"></svg></div>
+  <div id="hud"><div id="switches" class="pill"><button class="on" id="netToggle">控制网</button><button id="zebra">斑马纹</button>
+  <button class="on" id="normal">法线</button></div><div class="pill" id="state">正在初始化</div></div>
+  <div id="toolbar">
+   <button data-view="iso" title="等轴测"><i data-i="Box"></i></button>
+   <button data-view="top">顶</button><button data-view="front">前</button><button data-view="right">右</button>
+   <div class="sep"></div><button class="on" id="edges" title="实体棱线"><i data-i="Layers"></i></button>
+  </div>
+  <div id="msg" hidden role="status"></div>
+ </section>
+ <aside id="properties">
+  <div class="head">曲率分析<button id="center">参数中点</button></div>
+  <div class="scroll">
+   <div class="block">
+    <div class="sectionhead">基体采样 <span>修剪域内</span></div>
+    <div class="two">
+     <label>U<input type="number" id="u" min="0" max="1" step="any" value="0.5"></label>
+     <label>V<input type="number" id="v" min="0" max="1" step="any" value="0.5"></label>
+    </div>
+    <button id="probe" class="outline full">计算点与法线</button>
+    <div id="sample"></div>
+   </div>
+   <div id="seamReport"></div>
+   <div id="report"></div>
+  </div>
+  <div id="downloads" class="actionbar"></div>
+ </aside>
+</main>
+<footer><span id="health">本机计算</span><div class="grow"></div><span>NURBS</span><div class="sep"></div><span>Open CASCADE</span><span>mm</span></footer>
+<dialog><div class="head"><b id="modalTitle"></b><button id="close" title="关闭"><i data-i="X"></i></button></div><div id="modal" class="content"></div></dialog>
+<div id="busy"><div><img src="favicon.svg" alt=""><span>初始化曲面…</span></div></div>
+<script type="module" src="surface.js"></script>
+</body></html>
+

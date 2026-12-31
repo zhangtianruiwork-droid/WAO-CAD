@@ -1,0 +1,23 @@
+[package]
+name = "wao-io"
+version = "7.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/zhangtianruiwork-droid/WAO-CAD"
+publish = false
+
+[dependencies]
+base64 = "0.23"
+cadmpeg-codec-sldprt = "=0.7.19"
+cadmpeg-parasolid = "=0.7.19"
+cadmpeg-ir = "=0.7.19"
+serde_json = "1"
+roxmltree = "0.21.3"
+memchr = "2"
+flate2 = "1"
+crc32fast = "1"
+[profile.release]
+strip = true
+opt-level = "s"
+[profile.dev]
+debug=0

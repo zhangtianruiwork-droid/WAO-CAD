@@ -1,0 +1,253 @@
+#![dialect(Rust)]
+// Small dense planar constraint system. Dimensions are millimetres and degrees.
+// A damped least-squares step leaves free coordinates close to their initial guess.
+// Rank and redundant equations are evaluated locally at the returned solution.
+use std::io::{self,Read};
+use std::f64::consts::PI;
+use std::str::SplitWhitespace;
+type Vec2=[f64;2];
+type Answer<T>=Result<T,&'static str>;
+type Matrix=Vec<Vec<f64>>;
+
+struct Relation {
+    kind:String,
+    ids:[usize;4],
+    value:[f64;2]
+}
+fn minus(a:Vec2,b:Vec2)->Vec2{[a[0]-b[0],a[1]-b[1]]}
+fn norm(a:Vec2)->f64{a[0].hypot(a[1])}
+fn cross(a:Vec2,b:Vec2)->f64{a[0]*b[1]-a[1]*b[0]}
+fn dot(a:Vec2,b:Vec2)->f64{a[0]*b[0]+a[1]*b[1]}
+fn number(t:&mut SplitWhitespace)->Answer<f64>{
+    let a:f64=t.next().and_then(|s|s.parse().ok()).ok_or("需要数字")?;
+    if a.abs()<=20000.0 {Ok(a)} else {Err("草图数值越界")}
+}
+fn count(t:&mut SplitWhitespace,m:usize)->Answer<usize>{
+    let a:usize=t.next().and_then(|s|s.parse().ok()).ok_or("需要索引")?;
+    if a<=m {Ok(a)} else {Err("索引越界")}
+}
+fn wrap(x:f64)->f64{(x+PI).rem_euclid(2.0*PI)-PI}
+impl Relation {
+    fn parse(t:&mut SplitWhitespace,points:usize)->Answer<Self>{
+        let k=t.next().ok_or("缺少约束类型")?;
+        let (n,v)=match k{
+            "fixed"=>(1,2),
+            "x"|"y"=>(1,1),
+            "coincident"|"horizontal"|"vertical"=>(2,0),
+            "dx"|"dy"|"distance"|"direction"=>(2,1),
+            "midpoint"|"on_line"=>(3,0),
+            "parallel"|"perpendicular"|"equal"|"symmetric"=>(4,0),
+            "angle"=>(4,1),
+            _=>return Err("不支持的约束类型"),
+        };
+        let mut ids=[0;4];
+        let mut value=[0.0;2];
+        for part in &mut ids[..n] {*part=count(t,points-1)?;}
+        for part in &mut value[..v] {*part=number(t)?;}
+        if n>=2 && ids[0]==ids[1] || n==4 && ids[2]==ids[3] {return Err("线段端点必须不同");}
+        if k=="distance" && value[0]<=0.0 {return Err("距离约束必须为正");}
+        Ok(Self{kind:k.to_owned(),ids,value})
+    }
+    // Angular residuals are scaled by 10 mm/radian to balance length constraints.
+    fn evaluate(&self,x:&[f64],out:&mut Vec<f64>){
+        let [a,b,c,d]=self.ids.map(|i|[x[2*i],x[2*i+1]]);
+        let [u,v]=self.value;
+        let p=minus(b,a);
+        let q=minus(d,c);
+        let lp=norm(p).max(1e-12);
+        let lq=norm(q).max(1e-12);
+        let theta=cross(p,q).atan2(dot(p,q));
+        match self.kind.as_str(){
+            "fixed"=>out.extend([a[0]-u,a[1]-v]),
+            "x"=>out.push(a[0]-u),
+            "y"=>out.push(a[1]-u),
+            "coincident"=>out.extend(p),
+            "horizontal"=>out.push(p[1]),
+            "vertical"=>out.push(p[0]),
+            "dx"=>out.push(p[0]-u),
+            "dy"=>out.push(p[1]-u),
+            "distance"=>out.push(norm(p)-u),
+            "direction"=>out.push(10.0*wrap(p[1].atan2(p[0])-u.to_radians())),
+            "midpoint"=>out.extend([(a[0]+b[0])*0.5-c[0],(a[1]+b[1])*0.5-c[1]]),
+            "on_line"=>out.push(cross(p,minus(c,a))/lp),
+            "parallel"=>out.push(10.0*(0.5*wrap(2.0*theta))),
+            "perpendicular"=>out.push(10.0*(0.5*wrap(2.0*theta-PI))),
+            "equal"=>out.push(lp-lq),
+            "angle"=>out.push(10.0*wrap(theta-u.to_radians())),
+            "symmetric"=>{
+                let m=[(a[0]+b[0])*0.5-c[0],(a[1]+b[1])*0.5-c[1]];
+                out.push(cross(q,m)/lq);
+                out.push(dot(p,q)/lq);
+            },
+            _=>unreachable!(),
+        }
+    }
+    fn period(&self)->f64{
+        match self.kind.as_str() {
+            "angle"|"direction"=>20.0*PI,
+            "perpendicular"|"parallel"=>10.0*PI,
+            _=>0.0
+        }
+    }
+}
+fn errors(x:&[f64],relations:&[Relation])->Vec<f64>{
+    let mut out=Vec::with_capacity(relations.len()*2);
+    for rel in relations {rel.evaluate(x,&mut out);}
+    out
+}
+fn jacobian(x:&[f64],relations:&[Relation])->Matrix{
+    let mut j=vec![];
+    let mut y=x.to_vec();
+    for rel in relations{
+        let mut tmp=Vec::with_capacity(2);
+        let mut minus_y=Vec::with_capacity(2);
+        rel.evaluate(x,&mut tmp);
+        let n=tmp.len();
+        let mut rows=vec![vec![0.0;x.len()];n];
+        for (idx,&point) in rel.ids.iter().enumerate(){
+            if rel.ids[..idx].contains(&point) { continue; }
+            for i in (2*point)..=(2*point+1){
+                let h=(1.0+x[i].abs()*0.0005)*1.0e-6;
+                tmp.clear();
+                minus_y.clear();
+                y[i]=x[i]+h;
+                rel.evaluate(&y,&mut tmp);
+                y[i]=x[i]-h;
+                rel.evaluate(&y,&mut minus_y);
+                y[i]=x[i];
+                for r in 0..n{
+                    let mut delta=tmp[r]-minus_y[r];
+                    let period=rel.period();
+                    if period!=0.0 {delta-=period*(delta/period).round();}
+                    rows[r][i]=delta/(2.0*h);
+                }
+            }
+        }
+        j.extend(rows);
+    }
+    j
+}
+fn rank_of(mut j:Matrix,n:usize)->usize{
+    for row in &mut j{
+        let scale=row.iter().fold(0f64,|x,y|x.max(y.abs()));
+        if scale>1e-11 {for a in row {*a/=scale;}}
+    }
+    let mut r=0;
+    for i in 0..n{
+        if r==j.len(){break;}
+        let mut p=r;
+        for k in r+1..j.len(){if j[k][i].abs()>j[p][i].abs() {p=k;}}
+        if j[p][i].abs()<1e-7 {continue;}
+        j.swap(p,r);
+        for k in r+1..j.len(){
+            let scale=j[k][i]/j[r][i];
+            if scale!=0.0 {for m in i..n{j[k][m]-=scale*j[r][m];}}
+        }
+        r+=1;
+    }
+    r
+}
+fn step(j:&Matrix,r:&[f64],n:usize,lambda:f64)->Option<Vec<f64>>{
+    // Lower triangle of J^T J and right hand side. Cholesky after damping.
+    let mut a=vec![vec![0.0;n];n];
+    let mut b=vec![0.0;n];
+    for (row,&residual) in j.iter().zip(r){
+        for i in 0..n {
+            if row[i]==0.0 {continue;}
+            b[i]-=row[i]*residual;
+            for k in 0..=i {a[i][k]+=row[i]*row[k];}
+        }
+    }
+    for i in 0..n {
+        a[i][i]+=lambda;
+        for k in 0..=i{
+            let mut e=a[i][k];
+            for z in 0..k {e-=a[i][z]*a[k][z];}
+            if i==k{
+                if e<=0.0 || !e.is_finite(){return None;}
+                a[i][i]=e.sqrt();
+            }else{a[i][k]=e/a[k][k];}
+        }
+        for k in 0..i {b[i]-=a[i][k]*b[k];}
+        b[i]/=a[i][i];
+    }
+    for i in (0..n).rev(){
+        for k in i+1..n {b[i]-=a[k][i]*b[k];}
+        b[i]/=a[i][i];
+    }
+    Some(b)
+}
+fn cost(e:&[f64])->f64{e.iter().map(|x|x*x).sum()}
+fn max_abs(e:&[f64])->f64{e.iter().fold(0f64,|a,x|a.max(x.abs()))}
+fn solve(mut x:Vec<f64>,relations:&[Relation]){
+    let n=x.len();
+    let mut lambda=0.0001;
+    let mut errors_now=errors(&x,relations);
+    let mut loops=0;
+    for iter in 1..=72 {
+        if max_abs(&errors_now)<1e-9 {break;}
+        loops=iter;
+        let j=jacobian(&x,relations);
+        let mut accepted=false;
+        for _ in 0..9{
+            if let Some(delta)=step(&j,&errors_now,n,lambda){
+                let cand:Vec<f64>=x.iter().zip(&delta).map(|(v,d)|v+d).collect();
+                if cand.iter().all(|v|v.abs()<=5000.000001){
+                    let r=errors(&cand,relations);
+                    if cost(&r)<cost(&errors_now){
+                        x=cand;errors_now=r;
+                        lambda=(lambda*0.2).max(1e-12);
+                        accepted=true;break;
+                    }
+                }
+            }
+            lambda*=8.0;
+        }
+        if !accepted {break;}
+    }
+    let points:Vec<Vec2>=x.chunks(2).map(|p|[p[0],p[1]]).collect();
+    let rank=rank_of(jacobian(&x,relations),n);
+    let total=errors_now.len();
+    let mut bad=vec![];
+    let mut residuals=vec![];
+    for (i,r) in relations.iter().enumerate(){
+        let mut tmp=vec![];
+        r.evaluate(&x,&mut tmp);
+        let a=max_abs(&tmp);
+        let [u,v,w,z]=r.ids.map(|j|points[j]);
+        let degenerate=match r.kind.as_str(){
+            "angle"|"parallel"|"perpendicular"|"symmetric"|"equal" => norm(minus(v,u))<1e-7 || norm(minus(z,w))<1e-7,
+            "direction"|"on_line" => norm(minus(v,u))<1e-7,
+            _=>false
+        };
+        if a>1e-7 || degenerate {bad.push(i);}
+        residuals.push(if r.period()>0.0 {(a*0.1).to_degrees()}else{a});
+    }
+    let ok=bad.is_empty();
+    let status=if !ok {"unsolved"}else if total>rank {"redundant"}else if n>rank {"under"}else{"fully"};
+    println!(r#"{{"ok":{ok},"status":"{status}","dof":{},"rank":{rank},"equations":{total},"redundant":{},"iterations":{loops},"points":{points:?},"residuals":{residuals:?},"bad":{bad:?}}}"#,n-rank,total-rank);
+}
+fn run(text:&str)->Answer<()>{
+    let mut t=text.split_whitespace();
+    let n=count(&mut t,64)?;
+    if n==0{return Err("缺少草图点");}
+    let mut x=Vec::new();
+    for _ in 0..n*2{
+        let v=number(&mut t)?;
+        if v.abs()>5000.0{return Err("草图点超出 ±5000 mm");}
+        x.push(v);
+    }
+    let mut relations=Vec::new();
+    for _ in 0..count(&mut t,160)? {relations.push(Relation::parse(&mut t,n)?);}
+    if t.next().is_some(){return Err("草图多余数据");}
+    solve(x,&relations);
+    Ok(())
+}
+fn main(){
+    let mut source=String::new();
+    io::stdin().read_to_string(&mut source).expect("input");
+    if let Err(msg)=run(&source){
+        eprintln!("{msg}");
+        std::process::exit(1);
+    }
+}

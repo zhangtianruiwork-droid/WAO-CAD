@@ -1,0 +1,33 @@
+[package]
+name = "wao-cad"
+version = "7.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/zhangtianruiwork-droid/WAO-CAD"
+publish = false
+
+[dependencies]
+crc32fast = "1.5"
+wao_desktop = { path = "desktop" }
+serde_json = "1"
+tiny_http = "0.12"
+lzma-rust2 = { version = "0.16", default-features = false, features = ["std"] }
+sha2 = "0.10"
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+url = "2"
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging","Win32_System_Console","Win32_System_Threading","Win32_Foundation"] }
+
+[profile.release]
+strip = true
+opt-level = "s"
+lto = "thin"
+panic = "abort"
+
+
+[features]
+setup = []
+
+[[example]]
+name = "wao-setup"
+path = "tools/setup.rs"
+required-features = ["setup"]

@@ -1,0 +1,112 @@
+#![dialect(Rust)]
+// Parametric templates. XY in mm, right-handed +Z, radians internally.
+// These functions emit only editable design features and never access files.
+use std::f64::consts::PI;
+
+pub enum Feature {
+    Disc(&'static str,bool,f64,f64,f64,f64,f64,usize),
+    Block(&'static str,bool,f64,f64,f64,f64,f64,f64),
+    Profile(&'static str,Vec<[f64;2]>,f64),
+    Round(f64),
+}
+pub struct Design {
+    pub name:&'static str,
+    pub note:&'static str,
+    pub features:Vec<Feature>,
+}
+type Answer=Result<Design,&'static str>;
+
+fn gear(module:f64,n:usize,height:f64,bore:f64)->Answer {
+    if !(18..=32).contains(&n) || !(0.5..=8.0).contains(&module) {
+        return Err("齿数限 18–32，模数限 0.5–8");
+    }
+    let m=module;
+    let pitch=m*n as f64/2.0;
+    let pressure=PI/9.0;
+    let base=pitch*pressure.cos();
+    let tip=pitch+m;
+    let root=pitch-1.25*m;
+    if root-bore/2.0<1.0 {return Err("孔与齿根之间至少保留 1 mm");}
+    let a=2.0*PI/(n as f64);
+    let half=a*0.25+pressure.tan()-pressure;
+    let flank=|t:f64| half-(t-t.atan());
+    let end=((tip/base).powi(2)-1.0).sqrt();
+    let mut pts=Vec::new();
+    for i in 0..n {
+        let centre=i as f64*a;
+        let mut point=|r:f64,rad:f64|{
+            let (s,c)=(centre+rad).sin_cos();
+            pts.push([r*c,r*s]);
+        };
+        point(root,-a*0.5);
+        point(root,-half);
+        for j in 0..=4 {
+            let t=end*(j as f64)/4.0;
+            point(base*(1.0+t*t).sqrt(),-flank(t));
+        }
+        point(tip,0.0);
+        for j in (0..=4).rev() {
+            let t=end*(j as f64)/4.0;
+            point(base*(1.0+t*t).sqrt(),flank(t));
+        }
+        point(root,half);
+    }
+    Ok(Design{name:"直齿轮 · 轮廓样件",note:"20° 渐开线以折线采样，齿根未做刀具过渡或变位。仅供布局和演示，不能直接用作齿轮加工依据。",
+        features:vec![Feature::Profile("渐开线轮廓拉伸",pts,height),
+                      Feature::Disc("轴孔",false,0.0,0.0,0.0,bore,height,1)]})
+}
+
+pub fn generate(kind:&str,w:f64,d:f64,h:f64,t:f64,bore:f64,m:f64,n:usize)->Answer {
+    use Feature::*;
+    if [w,d,h,t,bore,m].iter().any(|v| !v.is_finite() || *v<0.01 || *v>1000.0) {
+        return Err("尺寸必须是 0.01–1000 mm 的有限数值");
+    }
+    match kind {
+        "gear"=>gear(m,n,h,bore),
+        "tray"=>{
+            if t<1.0 || w.min(d)<6.0*t+2.0*bore+2.0 || h<=t+1.0 {return Err("外形过小，请调整壳体长宽、孔径或壁厚");}
+            let (x,y)=(w/2.0-2.0*t-bore/2.0,d/2.0-2.0*t-bore/2.0);
+            let mut features=vec![
+                Block("外壳毛坯",true,0.0,0.0,0.0,w,d,h), Round(1.5*t),
+                Block("内腔",false,0.0,0.0,t,w-2.0*t,d-2.0*t,h)
+            ];
+            for (i,[a,b]) in [[x,y],[-x,y],[-x,-y],[x,-y]].into_iter().enumerate() {
+                features.push(Disc(["右上安装孔","左上安装孔","左下安装孔","右下安装孔"][i],false,a,b,0.0,bore,t,1));
+            }
+            Ok(Design{name:"开口仪表壳",note:"四角等边距安装孔，底厚等于壁厚。",features})
+        }
+        "hub"=>{
+            if !(3..=16).contains(&n) || t>=h || w<2.0*bore+18.0 || bore<3.0 {
+                return Err("轴套外径须大于两倍轴孔径加 18 mm，台阶需低于总高，孔数 3–16");
+            }
+            let shoulder=(w+bore)/2.0;
+            let r=(w+shoulder)*0.25;
+            let bolt=((w-shoulder)*0.26).min(r*(PI/n as f64).sin());
+            Ok(Design{name:"阶梯轮毂",note:"安装孔直径由边缘余量与孔间距共同限定。",features:vec![
+                Disc("轮缘",true,0.0,0.0,0.0,w,t,1),
+                Disc("定位凸台",true,0.0,0.0,t,shoulder,h-t,1),
+                Disc("轴孔",false,0.0,0.0,0.0,bore,h,1),
+                Disc("端面孔阵列",false,r,0.0,0.0,bolt,t,n)
+            ]})
+        }
+        _=>Err("未知模板"),
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn gear_range(){
+        for n in 18..=32 {
+            let result=gear(2.0,n,10.0,10.0).unwrap();
+            if let Feature::Profile(_,p,_) = &result.features[0] {
+                assert_eq!(p.len(),n*14);
+                assert!(p.len()<=512);
+                for (a,b) in p.iter().zip(p.iter().cycle().skip(1)) {
+                    assert!(a[0]*b[1]-a[1]*b[0] > -1e-10);
+                }
+            } else {panic!()}
+        }
+        assert!(gear(0.5,18,8.0,13.0).is_err());
+    }
+}

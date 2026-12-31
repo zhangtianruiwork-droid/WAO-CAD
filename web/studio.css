@@ -1,0 +1,79 @@
+header { gap: 4px }
+.project { gap: 6px; min-width: 0 }
+#title { min-width: 0; padding: 5px; color: var(--txt) }
+#title strong, .node span, #sequence .item span { text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+#title strong { max-width: min(22vw, 300px) }
+nav .back, nav .tab, nav .wide { display: flex; height: 100%; gap: 7px; align-items: center }
+nav .back, nav .tab { padding: 0 12px; position: relative; white-space: nowrap }
+nav .back { color: var(--text2); text-decoration: none }
+nav .back:hover { color: var(--blue); background: var(--soft) }
+nav .tab { color: var(--blue); font-weight: 600 }
+nav .tab:after { position: absolute; left: 6px; right: 6px; bottom: -1px; content: ''; height: 3px; background: currentColor; border-radius: 4px 4px 0 0 }
+nav [data-act=redo] svg { transform: scaleX(-1) }
+#sequence .node, #sequence .item { width: 100%; justify-content: flex-start; text-align: left }
+#sequence .node { min-height: 36px; padding-left: 32px; gap: 8px }
+#sequence .node:before, #sequence .node:after { left: 17px }
+#sequence small { font: 11px Consolas, monospace }
+#sequence .node.active small { color: var(--blue) }
+#sequence .item { padding: 4px 7px; color: var(--txt) }
+#sequence [data-act=add] { width: calc(100% - 12px); margin: 12px 6px; border: 1px dashed #cfd9e6; font-size: 12px; color: var(--blue) }
+#summary { overflow-wrap: anywhere; max-height: 38%; overflow: auto }
+#summary .line { flex-wrap: wrap; gap: 4px }
+#editor .head-tools { display: flex; align-items: center; justify-content: space-between; gap: 2px; margin: -4px -3px 9px 0 }
+.head-tools button { padding: 5px }
+.head-tools button:not(:disabled):hover { background: #eaf1fe; color: var(--blue) }
+.head-tools button[data-act=delete]:not(:disabled):hover { color: var(--bad); background: #fff1ed }
+.head-tools .up svg { transform: rotate(-90deg) }
+.head-tools .down svg { transform: rotate(90deg) }
+.head-tools b { margin-right: auto }
+#editor textarea { margin-top: 5px; resize: vertical; min-height: 94px; font: 12px/1.6 Consolas, monospace }
+#editor .block { padding-top: 12px; padding-bottom: 13px }
+#editor .field { grid-template-columns: 1fr minmax(90px,53%) }
+#editor :invalid { border-color: #ce583f }
+#dirty { overflow-wrap: anywhere }
+#mode { max-width: calc(100% - 110px); overflow-wrap: anywhere; line-height: 19px }
+#toolbar button { min-width: 30px; font-size: 12px }
+#toolbar .sep { flex-shrink: 0 }
+#studioDialog .tile { gap: 10px; justify-content: flex-start; text-align: left; padding: 12px }
+#studioDialog[inert]::after { content: attr(data-wait); display: grid; position: absolute; inset: 0; z-index: 5; place-items: center; background: #ffffffeb; color: var(--blue); font-weight: 600 }
+#studioDialog .tile svg { width: 19px; height: 19px; color: var(--blue) }
+#studioDialog .tile span { display: grid; gap: 3px }
+#studioDialog .tile small, #studioDialog .project-info { font-size: 12px; color: var(--muted); line-height: 1.7 }
+#studioDialog .open-entry { display: flex; width: 100%; align-items: center; text-align: left; justify-content: flex-start; padding: 11px 0; border-bottom: 1px solid var(--line); white-space: normal; gap: 12px; overflow-wrap: anywhere }
+#studioDialog .open-entry svg { margin-left: 5px; color: var(--blue) }
+#studioDialog .open-entry > span { flex: 1 }
+#studioDialog .open-entry small { color: var(--muted) }
+#studioDialog textarea#json { font: 13px/1.55 Consolas, monospace; min-height: min(375px,45vh); margin-top: 10px; resize: vertical }
+#studioDialog .notice { overflow-wrap: anywhere; margin-top: 10px }
+#studioDialog .field { grid-template-columns: 100px 1fr }
+#studioDialog .field input { font: inherit }
+#studioDialog .item-card { overflow-wrap: anywhere }
+#studioDialog .item-card .row { margin: 0; gap: 10px }
+#studioDialog .item-card button { flex: none; padding: 4px 8px; font-size: 12px }
+#studioDialog #stepFile { margin: 10px 0; border: 1px dashed #97b0d4; padding: 14px; background: #f5f8fe; cursor: pointer }
+#stepFile::file-selector-button { font: inherit; background: white; color: var(--blue); border: 1px solid #cbdaf0; border-radius: 5px; padding: 7px 12px; margin-right: 12px; cursor: pointer }
+#editor .source { overflow-wrap: anywhere; color: #465a78; font: 12px/1.65 Consolas, monospace; user-select: all }
+#properties .actionbar .row { display: grid; grid-template-columns: minmax(78px, 2fr) minmax(110px, 3fr); gap: 8px }
+@media(max-width:865px) { nav .wide [data-act=step] { display: none } }
+@media(max-width:1040px) {
+ header .project { gap: 2px }
+ header button span { display: none }
+ header > .sep { margin: 0 4px }
+ #summary { padding: 10px 12px }
+ #sequence .node { gap: 5px }
+}
+@media(max-width:740px) {
+ nav .wide { display: none }
+ #revision { display: none }
+ header button { padding: 6px }
+ nav .back, nav .tab { gap: 4px; padding: 0 4px }
+ header .project, header > .sep { display: none }
+ #triad { left: 4px; bottom: 55px }
+ #toolbar button { min-width: 28px }
+}
+@media(max-width:420px) {
+ nav .back .ico, nav .tab .ico { display: none }
+ header .primary { padding: 6px }
+ header .primary svg { display: none }
+ header { gap: 1px }
+}

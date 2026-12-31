@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAO CAD · 三轴程序复核</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="machine.css">
+</head>
+<body>
+<header>
+ <div class="brand"><img alt="" src="favicon.svg">WAO CAD</div><span class="sep"></span><strong>机床仿真与程序核验</strong>
+ <div class="grow"></div><span id="local"><span></span>仅离线回放</span>
+ <a id="back" class="btn" href="quality.html?mode=post">返回后处理</a><a class="btn primary" id="export" hidden>下载轨迹 CSV</a>
+</header>
+<div class="status" id="status" role="status">正在核验源零件、CAM 和程序归档…</div>
+<main hidden>
+ <section id="scene">
+   <div id="viewport"></div>
+   <div id="buttons"><button class="outline" id="iso">等轴测</button><button class="outline" id="top">俯视</button>
+    <label><input type="checkbox" id="lines">轨迹</label><label><input type="checkbox" id="travel">全行程</label>
+    <label><input type="checkbox" id="target">目标轮廓</label>
+   </div>
+   <div id="readout"><span id="phase"></span><b id="feed"></b></div>
+   <div class="timeline">
+    <div class="row"><span id="stamp"></span><input type="range" min="0" max="100000" value="0" aria-label="仿真进度" id="cursor"><span id="total"></span></div>
+    <div class="row">
+     <button class="outline" id="prev">上一段</button>
+     <button class="primary" id="play">播放</button>
+     <button class="outline" id="next">下一段</button>
+     <select id="speed" aria-label="回放倍速"><option value="1">1 ×</option><option value="10">10 ×</option><option selected value="100">100 ×</option><option value="500">500 ×</option></select>
+     <div class="grow"></div><span id="removed"></span>
+    </div>
+   </div>
+ </section>
+ <aside>
+   <h3 id="name"></h3>
+   <div class="mono" id="code"></div>
+   <table><thead><tr><th>轴</th><th>工件 G54</th><th>机床刀尖</th></tr></thead><tbody id="coords"></tbody></table>
+   <h3>运动核算</h3><div id="stats"></div>
+   <h3>刀具与装夹</h3><div id="tool"></div>
+   <h3>计算边界</h3><p>复读本模板的线性指令。各段按从静止到静止的三角形或梯形速度曲线估算，含主轴等待 3 秒，未计人工暂停。Grbl 的实际前瞻和路径圆滑会改变结果。</p>
+   <p>材料去除量按高度网格估算。未对工件侧壁、倒扣、切削力、装夹变形或机器结构做完整校验。需匹配控制器的独立验证与现场审核。</p>
+ </aside>
+</main>
+<div id="probe" hidden></div>
+<script type="module" src="machine.js"></script>
+</body></html>

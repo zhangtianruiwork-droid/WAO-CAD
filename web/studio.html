@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>WAO CAD · 零件工作台</title>
+ <link rel="icon" href="favicon.svg">
+ <link rel="stylesheet" href="style.css">
+ <link rel="stylesheet" href="studio.css">
+ <link rel="stylesheet" href="sketch.css">
+</head>
+<body>
+<header>
+ <div class="brand"><img src="favicon.svg" alt="">WAO CAD</div><span class="sep"></span>
+ <div class="project">
+  <button id="title" data-act="meta" title="零件名称与项目编号"><strong>零件工作台</strong><i data-icon="ChevronDown"></i></button>
+  <button data-act="history" id="revision" title="查看版本历史">草稿</button>
+ </div>
+ <div class="grow"></div><div id="local"><span></span>本机项目</div>
+ <a href="/native.html" id="native-entry" class="btn" title="原生文档与驱动尺寸">SOLIDWORKS</a>
+ <button data-act="new" title="新建零件"><i data-icon="Plus"></i><span>新建</span></button>
+ <button data-act="open" title="打开本机项目"><i data-icon="Database"></i><span>打开</span></button>
+ <button data-act="history" title="版本历史"><i data-icon="History"></i><span>历史</span></button>
+ <button data-act="json" title="查看和编辑 AI 设计数据"><i data-icon="SquareTerminal"></i><span>设计 JSON</span></button>
+ <button data-act="export" class="primary" title="导出已保存版本"><i data-icon="Download"></i>导出</button>
+</header>
+<nav>
+ <button data-act="left" title="特征树"><i data-icon="PanelLeft"></i></button><span class="sep"></span>
+ <button id="workspace" data-act="workspace"><i data-icon="LayoutGrid"></i>工作台 · 7.0<i data-icon="ChevronDown"></i></button>
+ <span class="tab"><i data-icon="Box"></i>零件建模</span>
+ <div id="workspace-links">
+  <a class="back" href="/native.html">原生文件 · 本机读写</a>
+  <a class="back" href="/surface.html">自由曲面</a>
+  <a class="back" href="/linkage.html">平面机构</a>
+  <a class="back" href="/spatial.html">空间闭环机构</a>
+  <a class="back" href="/machine.html">机床轨迹复核</a>
+  <a class="back" href="/quality.html">公差与后处理</a>
+  <a class="back" href="/assembly.html">通用装配</a>
+  <a class="back" href="/manufacture.html">制造设计</a>
+  <a class="back" data-engineering href="/engineering.html">工程图与分析</a>
+  <a class="back" href="/">法兰示例</a>
+ </div>
+ <a class="back quick-engineering" data-engineering href="/engineering.html" title="查看已保存零件的工程图、分析与加工"><i data-icon="FilePenLine"></i>工程</a>
+ <span class="sep"></span>
+ <button data-act="sketch" class="sketch-start" title="创建约束草图、拉伸或旋转"><i data-icon="PencilRuler"></i>草图</button>
+ <button data-act="undo" title="撤销（Ctrl + Z）"><i data-icon="Undo2"></i></button>
+ <button data-act="redo" title="重做（Ctrl + Y）"><i data-icon="Undo2"></i></button>
+ <div class="wide">
+  <span class="sep"></span>
+  <button data-act="step" title="从本机 STEP 文件创建新零件"><i data-icon="Upload"></i>导入 STEP</button>
+  <button data-act="add" title="新增拉伸或旋转特征"><i data-icon="Plus"></i>添加特征</button>
+  <button data-act="verify" title="重新读取已保存的 STEP 文件"><i data-icon="RefreshCw"></i>复核 STEP</button>
+ </div>
+ <div class="grow"></div>
+ <button data-act="right" title="特征尺寸"><i data-icon="PanelRight"></i></button>
+</nav>
+<main>
+ <aside id="tree">
+  <div class="head">特征树<button data-act="add" title="添加特征"><i data-icon="Plus"></i></button></div>
+  <div class="scroll treebody" id="sequence"></div>
+  <div class="summary" id="summary"></div>
+ </aside>
+ <section id="stage">
+  <div id="view"><svg id="triad" width="90" height="92"></svg><svg id="marks"></svg></div>
+  <div id="hud"><div class="pill" id="mode"></div><button class="pill ai" id="studio-ai"><i data-icon="Bot"></i>AI 设计</button></div>
+  <div id="toolbar">
+   <button data-snap="iso" title="等轴测"><i data-icon="Box"></i></button>
+   <button data-snap="top" title="俯视图">顶</button>
+   <button data-snap="front" title="前视图">前</button>
+   <button data-snap="right" title="右视图">右</button>
+   <span class="sep"></span>
+   <button data-act="fit" title="居中适配"><i data-icon="Maximize"></i></button>
+   <button data-act="edges" title="显示或隐藏边线" class="on"><i data-icon="Layers"></i></button>
+   <button data-act="measure" title="拾取两点测量近似距离"><i data-icon="Ruler"></i></button>
+  </div>
+  <div id="msg" hidden role="status"></div>
+ </section>
+ <aside id="properties">
+  <div class="head">特征参数<button data-act="right" title="隐藏特征参数"><i data-icon="PanelRight"></i></button></div>
+  <div id="editor" class="scroll"></div>
+  <div class="actionbar">
+   <div class="notice bad" id="propsErr" role="alert" hidden></div>
+   <div id="dirty"></div>
+   <div class="row">
+    <button data-act="preview" class="outline" title="重建预览（Ctrl + Enter）"><i data-icon="RefreshCw"></i>预览</button>
+    <button data-act="save" class="primary" title="保存新版本（Ctrl + S）"><i data-icon="Save"></i>保存版本</button>
+   </div>
+  </div>
+ </aside>
+</main>
+<footer><span id="health">正在读取本机项目</span><div class="grow"></div><span id="kernel">Open CASCADE</span><span class="sep"></span><span>mm</span></footer>
+<dialog id="studioDialog" aria-labelledby="modalTitle"><div id="modal"></div></dialog>
+<div id="busy"><div><img src="favicon.svg" alt=""><span>打开零件工作台…</span></div></div>
+<script type="module" src="studio.js"></script>
+</body>
+</html>

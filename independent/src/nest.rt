@@ -1,0 +1,439 @@
+#![dialect(Rust)]
+// v7 assembly instance walker. Follow swModelRef, never the occurrence
+// display name or an absolute path embedded in an untrusted document.
+use super::*;
+use roxmltree::{Document, Node};
+use std::{fs, ops::Range, path::Path};
+type Matrix = [[f64; 4]; 3];
+const ID: Matrix = [[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., 0.]];
+fn compose(a: Matrix, b: Matrix) -> Matrix {
+    std::array::from_fn(|i| {
+        std::array::from_fn(|j| {
+            let t = if j == 3 { a[i][3] } else { 0. };
+            t + (0..3).map(|k| a[i][k] * b[k][j]).sum::<f64>()
+        })
+    })
+}
+fn numbers<const N: usize>(s: &str) -> R<[f64; N]> {
+    let v = s
+        .split_ascii_whitespace()
+        .take(N + 1)
+        .map(str::parse::<f64>)
+        .collect::<Result<Vec<_>, _>>()?;
+    if v.iter().any(|x| !x.is_finite() || x.abs() > 100000.) {
+        return Err("装配坐标越界".into());
+    }
+    Ok(v.try_into().map_err(|_| "组件参数数量不符")?)
+}
+fn transform(s: &str) -> R<Matrix> {
+    let v = numbers::<16>(s)?;
+    if v[15] != 1. || v[3] != 0. || v[7] != 0. || v[11] != 0. {
+        return Err("不支持透视变换".into());
+    }
+    Ok(std::array::from_fn(|i| {
+        [v[i], v[4 + i], v[8 + i], v[12 + i] * 1000.]
+    }))
+}
+fn pos(m: Matrix) -> [f64; 3] {
+    m.map(|r| r[3] / 1000.)
+}
+fn identity(m: Matrix) -> bool {
+    (0..3).all(|i| m[i][..3] == ID[i][..3])
+}
+fn need<'a>(n: Node<'a, '_>, key: &str) -> R<&'a str> {
+    Ok(n.attribute(key)
+        .ok_or_else(|| format!("缺少装配字段 {key}"))?)
+}
+fn attr(n: Node, key: &str) -> R<Range<usize>> {
+    Ok(n.attribute_node(key).ok_or("缺少可写属性")?.range_value())
+}
+fn flag(n: Node, key: &str) -> bool {
+    n.attribute(key) == Some("YES")
+}
+#[derive(Debug)]
+pub(super) struct Item {
+    pub(super) name: String,
+    pub(super) path: String,
+    pub(super) top: String,
+    pub(super) key: String,
+    pub(super) display: String,
+    pub(super) file: String,
+    pub(super) sub: bool,
+    pub(super) depth: usize,
+    pub(super) id: u32,
+    pub(super) stamp: u32,
+    pub(super) local: Matrix,
+    pub(super) world: Matrix,
+    at: Range<usize>,
+    config: String,
+    hidden: bool,
+    suppressed: bool,
+    flexible: bool,
+}
+impl Item {
+    pub(super) fn metres(&self) -> [f64; 3] {
+        pos(self.world)
+    }
+}
+pub(super) struct Tree {
+    pub(super) items: Vec<Item>,
+    pub(super) bbox: Option<[f64; 6]>,
+    pub(super) writable: bool,
+    at: Option<Range<usize>>,
+}
+impl Tree {
+    pub(super) fn roots(&self) -> impl Iterator<Item = &Item> {
+        self.items.iter().filter(|t| t.depth == 1)
+    }
+    pub(super) fn write(
+        &self,
+        b: &mut Vec<u8>,
+        moves: &Moves,
+        poses: &BTreeMap<&str, &Pose>,
+        bounds: &V,
+    ) -> R<()> {
+        let vals: [f64; 6] = serde_json::from_value(bounds.clone())?;
+        let bb = vals.map(|x| (x / 1000.).to_string()).join(" ");
+        let mut replacements = vec![(self.at.clone().ok_or("缺少装配树外框")?, bb)];
+        for t in self.roots().filter(|t| moves.contains_key(&t.name)) {
+            let shift = moves[&t.name];
+            let p = &poses[t.name.as_str()];
+            // Keep unchanged XML axes at their original precision. Binary
+            // poses can differ by a single ULP at the same location.
+            let origin = numbers::<16>(std::str::from_utf8(&b[t.at.clone()])?)?;
+            let [x, y, z]: [f64; 3] = std::array::from_fn(|i| {
+                if shift[i] == 0. {
+                    origin[12 + i]
+                } else {
+                    p.metres[i] + shift[i]
+                }
+            });
+            if [x, y, z].iter().any(|x| !x.is_finite() || x.abs() > 100.) {
+                return Err("新坐标超限".into());
+            }
+            replacements.push((
+                t.at.clone(),
+                format!("1 0 0 0 0 1 0 0 0 0 1 0 {x} {y} {z} 1"),
+            ));
+        }
+        replacements.sort_by_key(|r| std::cmp::Reverse(r.0.start));
+        for (r, x) in replacements {
+            b.splice(r, x.bytes());
+        }
+        Ok(())
+    }
+}
+pub(super) fn parse(bytes: &[u8]) -> R<Tree> {
+    if bytes.len() > 2 * 1024 * 1024 {
+        return Err("装配树超过 2 MiB".into());
+    }
+    let s = std::str::from_utf8(bytes)?;
+    let doc = Document::parse(s)?;
+    let mut files = BTreeMap::new();
+    let mut models = BTreeMap::new();
+    let mut configs = vec![];
+    for n in doc.descendants().filter(|t| t.is_element()) {
+        match n.tag_name().name() {
+            "swFile" => {
+                if files.insert(need(n, "id")?, n).is_some() {
+                    return Err("文档标识冲突".into());
+                }
+            }
+            "swModel" => {
+                if models.insert(need(n, "id")?, n).is_some() {
+                    return Err("模型标识冲突".into());
+                }
+            }
+            "swConfiguration" => configs.push(n),
+            _ => {}
+        }
+    }
+    let config = configs
+        .iter()
+        .find(|n| flag(**n, "swMostRecentConfiguration"))
+        .or(configs.first())
+        .ok_or("缺少装配配置")?;
+    let root = need(*config, "swModelRef")?;
+    let model = *models.get(root).ok_or("主配置编号错误")?;
+    let mut tree = Tree {
+        items: vec![],
+        bbox: model
+            .attribute("swBoundingBox")
+            .and_then(|v| numbers::<6>(v).ok()),
+        at: attr(model, "swBoundingBox").ok(),
+        writable: configs.len() == 1
+            && doc.root_element().attribute("swVersion") == Some("19000")
+            && config.attribute("swConfigurationNeedsUpdate") == Some("NO")
+            && !s.contains("<!")
+            && config.attribute("swDefeatureConfiguration") != Some("YES")
+            && tree_extensions_ok(&doc),
+    };
+    let root_name = config.attribute("swReference").unwrap_or("");
+    let mut queue = vec![(root, None::<usize>, vec![root])];
+    let mut names = BTreeSet::new();
+    while let Some((id, parent, route)) = queue.pop() {
+        let owner = *models.get(id).ok_or("未找到子模型")?;
+        let o = owner
+            .attribute("swAssemblyFeatureEffectedComponents")
+            .unwrap_or("");
+        tree.writable &= o.is_empty();
+        for n in owner
+            .children()
+            .filter(|t| t.tag_name().name() == "swReference")
+        {
+            if tree.items.len() >= 4096 || route.len() > 32 {
+                return Err("装配展开超过 4096 个实例或 32 层".into());
+            }
+            let child = need(n, "swModelRef")?;
+            let m = *models.get(child).ok_or("装配树引用缺失")?;
+            let file = *files.get(need(m, "swFileRef")?).ok_or("缺失文档")?;
+            let sub = need(file, "swDocType")? == "ASSEMBLY";
+            let filename = need(file, "swPath")?
+                .rsplit(['\\', '/'])
+                .next()
+                .unwrap_or("");
+            let name = format!("{}-{}", need(n, "swName")?, need(n, "swReferenceNumber")?);
+            if name.contains(['\\', '/', '@']) || name.len() > 256 || filename.is_empty() {
+                return Err("组件路径不唯一".into());
+            }
+            let p = parent.map(|j| &tree.items[j]);
+            let path = p.map_or_else(|| name.clone(), |p| format!("{}/{}", p.path, name));
+            let top = p.map_or_else(|| name.clone(), |p| p.top.clone());
+            if !names.insert(path.to_lowercase()) {
+                return Err("组件路径重复".into());
+            }
+            let display = p.map_or_else(
+                || format!("{name}@{root_name}"),
+                |p| {
+                    format!(
+                        "{}/{}@{}",
+                        p.display,
+                        name,
+                        p.file.rsplit_once('.').map_or("", |v| v.0)
+                    )
+                },
+            );
+            let local = transform(need(n, "swTransform")?)?;
+            let world = compose(p.map_or(ID, |p| p.world), local);
+            let hidden = flag(n, "swHidden") || p.is_some_and(|p| p.hidden);
+            let suppressed = flag(n, "swSuppressed") || p.is_some_and(|p| p.suppressed);
+            let flexible = flag(n, "swFlexible") || p.is_some_and(|p| p.flexible);
+            tree.writable &= identity(local)
+                && [
+                    "swSuppressed",
+                    "swHidden",
+                    "swFlexible",
+                    "swIsVirtualComponent",
+                ]
+                .into_iter()
+                .all(|k| n.attribute(k) == Some("NO"))
+                && n.attribute("swConfigurationId") == Some("0")
+                && name.encode_utf16().count() <= 120
+                && name
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || " -_.".contains(c))
+                && filename
+                    .to_ascii_lowercase()
+                    .ends_with(if sub { ".sldasm" } else { ".sldprt" });
+            if sub {
+                if route.contains(&child) {
+                    return Err("循环装配引用".into());
+                }
+                let mut r = route.clone();
+                r.push(child);
+                queue.push((child, Some(tree.items.len()), r));
+            }
+            tree.items.push(Item {
+                name,
+                path,
+                top,
+                key: format!("sldprt:assembly:occurrence#{}", need(n, "id")?),
+                display,
+                file: filename.to_owned(),
+                sub,
+                depth: route.len(),
+                id: need(n, "swID")?.parse()?,
+                stamp: n.attribute("swTransformStamp").unwrap_or("0").parse()?,
+                local,
+                world,
+                at: attr(n, "swTransform")?,
+                config: n.attribute("swConfigurationName").unwrap_or("").to_string(),
+                hidden,
+                suppressed,
+                flexible,
+            });
+        }
+    }
+    if tree.items.is_empty() {
+        return Err("装配树为空".into());
+    }
+    Ok(tree)
+}
+fn tree_extensions_ok(doc: &Document) -> bool {
+    !doc.descendants().any(|n| {
+        n.tag_name().name() == "swExtFeatureList" && n.attribute("swObjCount") != Some("0")
+    })
+}
+fn decode(raw: &[u8]) -> R<Tree> {
+    let mut root = None;
+    labels::named(
+        raw,
+        |k, b| {
+            if k == "swXmlContents/COMPINSTANCETREE" {
+                if root.is_some() {
+                    return Err("装配树重复".into());
+                }
+                root = Some(parse(b)?);
+            }
+            Ok(0)
+        },
+        0,
+    )?;
+    root.ok_or("无装配树".into())
+}
+fn matches_subassembly(all: &Tree, item: &Item, child: &Tree) -> bool {
+    let prefix = format!("{}/", item.path);
+    let mut paths = all
+        .items
+        .iter()
+        .filter_map(|t| Some((t.path.strip_prefix(&prefix)?, t)))
+        .collect::<BTreeMap<_, _>>();
+    for t in &child.items {
+        let Some(stored) = paths.remove(t.path.as_str()) else {
+            return false;
+        };
+        if !stored.file.eq_ignore_ascii_case(&t.file)
+            || stored.config != t.config
+            || stored.id != t.id
+            || stored.stamp != t.stamp
+            || stored
+                .local
+                .iter()
+                .flatten()
+                .zip(t.local.iter().flatten())
+                .any(|(a, b)| (a - b).abs() > 1e-8)
+        {
+            return false;
+        }
+    }
+    paths.is_empty()
+}
+pub(crate) fn summarize(
+    raw: &[u8],
+    dir: &Path,
+    req: &V,
+    v: &mut V,
+    mesh: &mut Vec<Vec<f64>>,
+    triangles: fn(&CadIr, Option<&V>, &mut Vec<Vec<f64>>) -> R<()>,
+) -> R<Option<bool>> {
+    let tree = match decode(raw) {
+        Ok(t) => t,
+        Err(e) => {
+            if req["edit"]["type"] == "translate" {
+                return Err(e);
+            }
+            v["assembly_warning"] = json!(e.to_string());
+            return Ok(None);
+        }
+    };
+    let mut refs = BTreeSet::new();
+    let mut roots = vec![];
+    let mut rows = vec![];
+    let mut errors = vec![];
+    let mut cache = BTreeMap::new();
+    let mut children = BTreeMap::new();
+    let mut child_solvers = BTreeMap::new();
+    let mut used = 0;
+    for t in &tree.items {
+        let mut files = array(&req["files"])
+            .iter()
+            .filter_map(V::as_str)
+            .filter(|s| {
+                s.eq_ignore_ascii_case(&t.file)
+                    && !s.contains(['\\', '/', ':'])
+                    && !s.ends_with(['.', ' '])
+            });
+        let local = files.next().filter(|n| {
+            files.next().is_none()
+                && n.to_ascii_lowercase()
+                    .ends_with(if t.sub { ".sldasm" } else { ".sldprt" })
+        });
+        refs.insert(t.file.clone());
+        let parent = t.path.rsplit_once('/').map_or("", |x| x.0);
+        if t.depth == 1 {
+            roots.push(json!({"name":t.name,"part":t.file,"transform":t.local,"local":local.is_some(),"suppressed":t.suppressed,"visible":!t.hidden}));
+        }
+        rows.push(json!({"path":t.path,"name":t.name,"parent":parent,"file":t.file,"depth":t.depth,"kind":if t.sub{"assembly"}else{"part"},
+           "local":t.local,"world":t.world,"resolved":local.is_some(),"configuration":t.config,"flexible":t.flexible,"suppressed":t.suppressed,"visible":!t.hidden}));
+        if t.hidden || t.suppressed {
+            continue;
+        }
+        let Some(file) = local else {
+            errors.push(format!("缺少引用 {}", t.file));
+            continue;
+        };
+        if !cache.contains_key(file) && !children.contains_key(file) {
+            let path = dir.join(file);
+            let Ok(meta) = fs::symlink_metadata(&path) else {
+                errors.push(format!("引用不可用 {file}"));
+                continue;
+            };
+            used += meta.len();
+            if !meta.is_file()
+                || meta.len() > 64 << 20
+                || used > 256 << 20
+                || cache.len() + children.len() >= 128
+            {
+                return Err("装配引用超过限制或非本地文档".into());
+            }
+            let payload = fs::read(path)?;
+            let Ok(dec) = read(&payload) else {
+                errors.push(format!("无法解析 {file}"));
+                continue;
+            };
+            let ir = dec.into_parts().0;
+            if t.sub {
+                let Ok(child) = decode(&payload) else {
+                    errors.push(format!("无法展开 {file}"));
+                    continue;
+                };
+                let mut info = json!({});
+                if let Err(e) = validate(&payload, &ir, &mut info, None) {
+                    info["status"] = json!(e.to_string())
+                }
+                child_solvers.insert(file,json!({"file":file,"solver":info["assembly_solver"],"mates":info["mates"],"status":info["status"]}));
+                children.insert(file, child);
+            } else {
+                cache.insert(file, ir);
+            }
+        }
+        if t.sub {
+            if !children
+                .get(file)
+                .is_some_and(|c| matches_subassembly(&tree, t, c))
+            {
+                errors.push(format!("子装配配置与缓存不符 {}", t.path))
+            }
+        } else {
+            let start = mesh.len();
+            if triangles(&cache[file], Some(&json!(t.world)), mesh).is_err() || mesh.len() == start
+            {
+                errors.push(format!("缺少三角网格 {file}"))
+            }
+        }
+    }
+    let bad = !errors.is_empty();
+    if bad && tree.items.iter().any(|t| t.sub) && req["edit"]["type"] == "translate" {
+        return Err("嵌套装配引用不完整或缓存已失配，拒绝平移".into());
+    }
+    errors.sort();
+    errors.dedup();
+    v["components"] = json!(roots);
+    v["references"] = json!(refs);
+    v["assembly_tree"] = json!(rows);
+    v["assembly_depth"] = json!(tree.items.iter().map(|t| t.depth).max());
+    v["leaf_instances"] = json!(tree.items.iter().filter(|t| !t.sub).count());
+    v["assembly_errors"] = json!(errors);
+    v["subassembly_solvers"] = json!(child_solvers);
+    Ok(Some(bad))
+}

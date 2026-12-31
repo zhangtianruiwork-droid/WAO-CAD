@@ -1,0 +1,551 @@
+#![dialect(Rust)]
+// Change the sheet names in the same transaction as the sheet tables, view
+// references and preview index. Only known members may be rewritten.
+use super::*;
+
+const MEMBERS: [&str; 6] = [
+    "Contents/Definition",
+    "Contents/DisplayLists",
+    "Header2",
+    "SheetPreviews/SheetNames",
+    "docProps/ISolidWorksInformation.xml",
+    "swXmlContents/KeyWords",
+];
+
+fn valid(name: &str) -> bool {
+    (3..=64).contains(&name.chars().count())
+        && name
+            .chars()
+            .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+}
+
+fn replace_member(name: &str, b: &mut Vec<u8>, old: &str, new: &str) -> R<usize> {
+    let wide = |s: &str| {
+        s.encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<u8>>()
+    };
+    let is_xml = name == MEMBERS[4] || name == MEMBERS[5];
+    let needle = if is_xml {
+        old.as_bytes().to_vec()
+    } else {
+        wide(old)
+    };
+    let mut offsets = Vec::new();
+    for (at, chunk) in b.windows(needle.len()).enumerate() {
+        if chunk != needle {
+            continue;
+        }
+        let end = at + needle.len();
+        let permitted = if name == MEMBERS[4] {
+            matches!(b[..at].last(), Some(b'>' | b'@')) && matches!(b.get(end), Some(b'@' | b'<'))
+        } else if name == MEMBERS[5] {
+            b[..at].ends_with(b" Name=\"") && b[end..].starts_with(b"\" Type=\"Sheet\"")
+        } else {
+            MEMBERS[..4].contains(&name)
+                && b[..at].ends_with(&[255, 254, 255, (needle.len() / 2) as u8])
+        };
+        if !permitted || offsets.len() >= 4096 {
+            return Err(format!("{} 中有歧义的图页引用，取消改名", name).into());
+        }
+        offsets.push(at);
+    }
+    if offsets.is_empty() {
+        return Ok(0);
+    }
+    if (name == MEMBERS[3] || name == MEMBERS[5]) && offsets.len() != 1 {
+        return Err("图页索引不唯一".into());
+    }
+    let value = if is_xml {
+        new.as_bytes().to_vec()
+    } else {
+        wide(new)
+    };
+    for &at in offsets.iter().rev() {
+        if !is_xml {
+            b[at - 1] = (value.len() / 2) as u8;
+        }
+        b.splice(at..at + needle.len(), value.iter().copied());
+    }
+    Ok(offsets.len())
+}
+
+pub(super) fn apply(raw: &[u8], edit: &V) -> R<(Vec<u8>, V)> {
+    if edit["type"] == "sheetScale" {
+        return scale(raw, edit);
+    }
+    let list = if edit["type"] == "rename" {
+        std::slice::from_ref(edit)
+    } else {
+        edit["changes"]
+            .as_array()
+            .filter(|v| (1..=32).contains(&v.len()))
+            .ok_or("每次可修改 1 至 32 张图页")?
+            .as_slice()
+    };
+    if raw.len() > 64 * 1024 * 1024 {
+        return Err("图纸超过 64 MiB".into());
+    }
+    let (ir, _, _) = read(raw)?.into_parts();
+    let mut drawings = index(raw)?;
+    let mut prior = serde_json::to_value(&ir.model.drawings)?;
+    let mut changes = vec![];
+    let mut total = 0;
+    let mut members = std::collections::BTreeSet::<String>::new();
+    let mut out = raw.to_owned();
+    let mut updated = std::collections::BTreeSet::new();
+    for op in list {
+        let old = super::super::text(op, "name")?;
+        let new = super::super::text(op, "value")?;
+        if !valid(old)
+            || !valid(new)
+            || !updated.insert(old.to_lowercase())
+            || !updated.insert(new.to_lowercase())
+        {
+            return Err(
+                "图页名称应为 3 至 64 个字母、数字、中文、短横线或下划线，且不能重名或相互覆盖"
+                    .into(),
+            );
+        }
+        super::super::records::validate_label(&ir, "file.SLDDRW", old, new)?;
+        let mut seen = std::collections::BTreeSet::<String>::new();
+        let (next, meta) = labels::named(
+            &out,
+            |name, b| {
+                let n = replace_member(name, b, old, new)?;
+                if n > 0 && !seen.insert(name.to_string()) {
+                    return Err("重复的图页数据块".into());
+                }
+                Ok(n)
+            },
+            4,
+        )?;
+        if ![MEMBERS[0], MEMBERS[2], MEMBERS[3], MEMBERS[4]]
+            .iter()
+            .all(|n| seen.contains(*n))
+        {
+            return Err("图页、标题、预览和视图引用无法完整匹配".into());
+        }
+        members.extend(seen);
+        total += meta["changes"].as_u64().unwrap_or(0);
+        let drawing = prior
+            .as_array_mut()
+            .ok_or("缺少图纸")?
+            .iter_mut()
+            .find(|d| d["definition"]["kind"] == "sheet" && d["name"] == old)
+            .ok_or("缺少图页")?;
+        drawing["name"] = json!(new);
+        for key in ["drawing_views", "sheet_formats"] {
+            for entry in drawings[key].as_array_mut().ok_or("缺少视图索引")? {
+                if entry["sheet"] == old {
+                    entry["sheet"] = json!(new);
+                }
+            }
+        }
+        changes.push(json!({"name":old,"value":new,"references":meta["changes"]}));
+        out = next;
+    }
+    let (after, _, _) = read(&out)?.into_parts();
+    if index(&out)? != drawings
+        || prior != serde_json::to_value(&after.model.drawings)?
+        || serde_json::to_value(&ir.model.product_definitions)?
+            != serde_json::to_value(&after.model.product_definitions)?
+        || serde_json::to_value(&ir.design)? != serde_json::to_value(&after.design)?
+    {
+        return Err("图页回读不一致或引用、设计记录发生非预期变化".into());
+    }
+    Ok((
+        out,
+        json!({"path":"WAO SLDDRW / sheet transactions","changes":total,"members":members.len(),"streams":members,"sheets":changes,"reference_check":true}),
+    ))
+}
+
+fn property<'a>(s: &'a str, key: &str) -> R<&'a str> {
+    let marker = format!("<property name=\"{key}\" ");
+    let (_, tail) = s.split_once(&marker).ok_or("缺少图纸属性")?;
+    if tail.contains(&marker) {
+        return Err("图纸属性重复".into());
+    }
+    let (tag, _) = tail.split_once("</property>").ok_or("图纸属性不完整")?;
+    let (_, text) = tag.split_once("<vt:lpstr>").ok_or("图纸属性格式不支持")?;
+    Ok(text
+        .strip_suffix("</vt:lpstr>")
+        .ok_or("图纸属性类型不支持")?)
+}
+fn xml_text(s: &str) -> String {
+    s.replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
+}
+
+fn metadata(b: &[u8]) -> R<V> {
+    let s = std::str::from_utf8(b)?;
+    let mut formats = vec![];
+    let names = property(s, "SW-All Sheet Names")?
+        .split_terminator('@')
+        .map(xml_text)
+        .collect::<Vec<_>>();
+    if names.is_empty()
+        || names.len() > 4096
+        || names.iter().collect::<BTreeSet<_>>().len() != names.len()
+    {
+        return Err("图纸页面索引有歧义".into());
+    }
+    for row in property(s, "SW-All Sheet Format Data")?.split_terminator("@@") {
+        let parts = row.split('@').collect::<Vec<_>>();
+        let sheet = xml_text(parts[0]);
+        if parts.len() < 7 || names.get(formats.len()) != Some(&sheet) {
+            return Err("图页格式与图纸索引不一致".into());
+        }
+        let number = |i: usize| -> R<f64> {
+            let n = parts[i].parse::<f64>()?;
+            if !n.is_finite() || n <= 0. || n > 1e6 {
+                return Err("图纸幅面或比例无法确认".into());
+            }
+            Ok(n)
+        };
+        formats.push(json!({"sheet":sheet,"width_mm":1000.*number(2)?,"height_mm":1000.*number(3)?,"scale":[number(4)?,number(5)?]}));
+    }
+    if formats.len() != names.len() {
+        return Err("图纸幅面表不完整".into());
+    }
+    let mut views = vec![];
+    let (count, rows) = property(s, "SW-Config-Model-View-Sheet-List")?
+        .split_once(':')
+        .ok_or("缺少视图索引")?;
+    if !rows.is_empty() {
+        for row in rows
+            .strip_prefix("@@")
+            .ok_or("视图列表形式不支持")?
+            .split("@@")
+        {
+            // 19000: each sheet block starts with @@. Consecutive views
+            // within the same sheet are separated by a single @.
+            let fields = row.split('@').collect::<Vec<_>>();
+            if fields.len() % 5 != 0 || views.len() + fields.len() / 5 > 8192 {
+                return Err("视图引用有歧义".into());
+            }
+            for p in fields.chunks_exact(5) {
+                let sheet = xml_text(p[4]);
+                if p[3].is_empty() || p[4] != fields[4] || !names.contains(&sheet) {
+                    return Err("视图引用的图页不存在".into());
+                }
+                let path = xml_text(p[2]);
+                let model = path.rsplit(['\\', '/']).next().unwrap_or_default();
+                views.push(json!({"sheet":sheet,"view":xml_text(p[3]),"configuration":xml_text(p[0]),"model":model}));
+            }
+        }
+    }
+    if views.len() != count.parse::<usize>()? {
+        return Err("视图计数不一致".into());
+    }
+    Ok(json!({"drawing_views":views,"sheet_formats":formats}))
+}
+
+pub(super) fn index(raw: &[u8]) -> R<V> {
+    let mut index = None;
+    labels::named(
+        raw,
+        |name, b| {
+            if name == MEMBERS[4] {
+                if b.len() > 8 * 1024 * 1024 || index.is_some() {
+                    return Err("图纸属性过大或重复".into());
+                }
+                index = Some(metadata(b)?);
+            }
+            Ok(0)
+        },
+        0,
+    )?;
+    Ok(index.ok_or("没有可辨认的图纸视图索引")?)
+}
+
+// A narrowly profiled 19000 drawing with a single independent, sheet-scaled
+// view on each edited sheet. Every dimensional field is matched before use.
+fn num(b: &[u8], i: usize) -> Option<f64> {
+    Some(f64::from_le_bytes(b.get(i..i + 8)?.try_into().ok()?))
+}
+fn same_num(b: &[u8], i: usize, n: f64) -> bool {
+    num(b, i).is_some_and(|x| (x - n).abs() < 1e-10)
+}
+fn put(b: &mut [u8], i: usize, n: f64) {
+    b[i..i + 8].copy_from_slice(&n.to_le_bytes())
+}
+fn set_scale(data: &mut BTreeMap<String, Vec<u8>>, index: &V, name: &str, new: [f64; 2]) -> R<V> {
+    let formats = array(&index["sheet_formats"]);
+    let views = array(&index["drawing_views"]);
+    if views.len() != formats.len()
+        || formats.len() > 32
+        || views
+            .iter()
+            .zip(formats)
+            .any(|(v, s)| v["sheet"] != s["sheet"] || v["model"] == "")
+    {
+        return Err("只支持每页一个引用模型视图且顺序一致的图纸".into());
+    }
+    let idx = formats
+        .iter()
+        .position(|s| s["sheet"] == name)
+        .ok_or("图页不存在")?;
+    let f = &formats[idx];
+    let [n, d]: [f64; 2] = serde_json::from_value(f["scale"].clone())?;
+    let ratio = n / d;
+    let scale = new[0] / new[1];
+    let k = scale / ratio;
+    let width = f["width_mm"].as_f64().ok_or("幅面缺失")? / 1000.;
+    let height = f["height_mm"].as_f64().ok_or("幅面缺失")? / 1000.;
+    let mut def = data.remove(MEMBERS[0]).ok_or("缺少图纸定义")?;
+    let display = data.get_mut(MEMBERS[1]).ok_or("缺少视图显示列表")?;
+    let mut matches = vec![];
+    for (i, b) in def.windows(34).enumerate() {
+        if i < 5705
+            || !same_num(b, 0, n)
+            || !same_num(b, 8, d)
+            || b[16] != 12
+            || !same_num(b, 18, height)
+            || !same_num(b, 26, width)
+        {
+            continue;
+        }
+        if same_num(&def, i - 1021, ratio)
+            && same_num(&def, i - 712, n)
+            && same_num(&def, i - 704, d)
+        {
+            matches.push(i);
+        }
+    }
+    let identical: Vec<_> = formats
+        .iter()
+        .enumerate()
+        .filter_map(|(i, x)| {
+            (x["width_mm"] == f["width_mm"]
+                && x["height_mm"] == f["height_mm"]
+                && x["scale"] == f["scale"])
+                .then_some(i)
+        })
+        .collect();
+    if matches.len() != identical.len() {
+        return Err("图页比例与视图比例未能唯一匹配".into());
+    }
+    let c = matches[identical
+        .iter()
+        .position(|&x| x == idx)
+        .ok_or("图页索引错误")?];
+    let xy = [num(&def, c - 736).unwrap(), num(&def, c - 728).unwrap(), 0.];
+    let origin = [
+        num(&def, c - 1045).unwrap(),
+        num(&def, c - 1037).unwrap(),
+        num(&def, c - 1029).unwrap(),
+    ];
+    let next: [f64; 3] = std::array::from_fn(|j| xy[j] + (origin[j] - xy[j]) * k);
+    if xy
+        .iter()
+        .chain(origin.iter())
+        .any(|v| !v.is_finite() || v.abs() > 10.)
+        || !same_num(&def, c - 720, 0.)
+    {
+        return Err("模型视图位置无效".into());
+    }
+    let mut hits = vec![];
+    for (start, a) in display.windows(72).enumerate() {
+        if a != &def[c - 1117..c - 1045] {
+            continue;
+        }
+        let p = start + 96;
+        if p + 425 > display.len()
+            || !same_num(display, p, ratio)
+            || !same_num(display, p + 418, ratio)
+        {
+            continue;
+        }
+        if !(0..3).all(|j| {
+            same_num(display, p - 24 + j * 8, origin[j] - xy[j])
+                && same_num(display, p + 10 + j * 8, xy[j])
+                && same_num(display, p + 394 + j * 8, xy[j])
+        }) {
+            continue;
+        }
+        if !(0..8).all(|j| same_num(display, p + 47 + j * 8, num(&def, c - 800 + j * 8).unwrap())) {
+            continue;
+        }
+        hits.push(p);
+    }
+    if hits.is_empty() || hits.len() > identical.len() {
+        return Err("显示列表比例与图纸不一致".into());
+    }
+    let p = if hits.len() == 1 {
+        hits[0]
+    } else if hits.len() == identical.len() {
+        hits[identical
+            .iter()
+            .position(|&x| x == idx)
+            .ok_or("图页识别失败")?]
+    } else {
+        return Err("多个显示视图无法区分".into());
+    };
+    let mut bound = [0.; 8];
+    for j in 0..4 {
+        let inner = num(&def, c - 768 + j * 8).unwrap();
+        let outer = num(&def, c - 800 + j * 8).unwrap();
+        if !same_num(&def, c - 246 + j * 8, inner)
+            || !outer.is_finite()
+            || !inner.is_finite()
+            || (outer - inner).abs() > 1.
+        {
+            return Err("视图轮廓不匹配".into());
+        }
+        let a = xy[j % 2];
+        bound[j + 4] = a + (inner - a) * k;
+        bound[j] = bound[j + 4] + (outer - inner);
+        put(&mut def, c - 246 + j * 8, bound[j + 4]);
+    }
+    for (j, x) in bound.iter().enumerate() {
+        put(&mut def, c - 800 + j * 8, *x);
+        put(display, p + 47 + j * 8, *x);
+    }
+    for i in [c, c - 712] {
+        put(&mut def, i, new[0]);
+        put(&mut def, i + 8, new[1]);
+    }
+    for offset in [3283, 2553, 5705, 5009] {
+        let at = c - offset;
+        if idx == 0 && offset >= 5009 && !same_num(&def, at + 24, 1. / ratio) {
+            continue;
+        }
+        if !same_num(&def, at + 24, 1. / ratio) {
+            return Err("缺少比例逆变换".into());
+        }
+        for j in 0..3 {
+            let a = if offset >= 5009 { 0. } else { -xy[j] };
+            if !same_num(&def, at + 8 * j, a / ratio) {
+                return Err("图纸逆变换不匹配".into());
+            }
+            put(&mut def, at + 8 * j, a / scale);
+        }
+        put(&mut def, at + 24, 1. / scale);
+    }
+    for j in 0..3 {
+        put(&mut def, c - 1045 + j * 8, next[j]);
+        put(display, p - 24 + j * 8, next[j] - xy[j]);
+    }
+    put(&mut def, c - 1021, scale);
+    put(display, p, scale);
+    put(display, p + 418, scale);
+    // The auxiliary display glyph is anchored to the view origin.
+    let mut glyph = p + 536;
+    for _ in 0..2 {
+        if display.get(glyph - 9..glyph) != Some(&[0, 80, 0, 0, 0, 4, 0, 0, 0]) {
+            break;
+        }
+        if !(0..3).all(|j| same_num(display, glyph + j * 8, origin[j])) {
+            return Err("视图显示原点不一致".into());
+        }
+        for (off, count) in [(0, 2), (57, 2), (122, 3), (210, 3), (374, 1)] {
+            for row in 0..count {
+                for j in 0..3 {
+                    let at = glyph + off + row * 24 + j * 8;
+                    let x = num(display, at).ok_or("显示记录缺失")?;
+                    if (x - origin[j]).abs() > 0.1 || !x.is_finite() {
+                        return Err("辅助显示记录不受支持".into());
+                    }
+                    put(display, at, x + (next[j] - origin[j]));
+                }
+            }
+        }
+        if glyph + 456 > display.len()
+            || !(0..3).all(|j| same_num(display, glyph + 456 + j * 8, origin[j]))
+        {
+            break;
+        }
+        glyph += 456;
+    }
+    data.insert(MEMBERS[0].to_owned(), def);
+    Ok(
+        json!({"sheet":name,"view":views[idx]["view"],"from_scale":[n,d],"to_scale":new,"position_mm":[xy[0]*1000.,xy[1]*1000.]}),
+    )
+}
+
+fn layers(raw: &[u8]) -> R<BTreeMap<String, Vec<u8>>> {
+    let mut data = BTreeMap::new();
+    labels::named(
+        raw,
+        |name, b| {
+            if MEMBERS[..2].contains(&name)
+                && (b.len() > 16 * 1024 * 1024
+                    || data.insert(name.to_owned(), std::mem::take(b)).is_some())
+            {
+                return Err("图纸记录过大或重复".into());
+            }
+            Ok(0)
+        },
+        0,
+    )?;
+    Ok(data)
+}
+fn scale(raw: &[u8], edit: &V) -> R<(Vec<u8>, V)> {
+    let name = super::super::text(edit, "name")?;
+    let num = |k: &str| -> R<f64> {
+        Ok(edit[k]
+            .as_f64()
+            .filter(|x| x.fract() == 0. && *x >= 1. && *x <= 100.)
+            .ok_or("比例分子和分母必须为 1 至 100 的整数")?)
+    };
+    let new = [num("numerator")?, num("denominator")?];
+    let mut index0 = index(raw)?;
+    let mut data = layers(raw)?;
+    let report = set_scale(&mut data, &index0, name, new)?;
+    let [n, d]: [f64; 2] = serde_json::from_value(report["from_scale"].clone())?;
+    if (n / d - new[0] / new[1]).abs() < 1e-10 {
+        return Err("图纸比例未改变".into());
+    }
+    let entry = index0["sheet_formats"]
+        .as_array_mut()
+        .ok_or("图纸索引缺失")?
+        .iter_mut()
+        .find(|x| x["sheet"] == name)
+        .ok_or("缺少目标图页")?;
+    entry["scale"] = json!(new);
+    let (out, mut meta) = labels::named(
+        raw,
+        |key, b| {
+            if let Some(record) = data.remove(key) {
+                *b = record;
+                return Ok(1);
+            }
+            if key != MEMBERS[4] {
+                return Ok(0);
+            }
+            let s = std::str::from_utf8(b)?;
+            let prop = property(s, "SW-All Sheet Format Data")?;
+            let row = prop
+                .split_terminator("@@")
+                .find(|r| r.split('@').next() == Some(name))
+                .ok_or("无法识别图页属性")?;
+            let mut fields: Vec<_> = row.split('@').map(str::to_owned).collect();
+            fields[4] = format!("{:.6}", new[0]);
+            fields[5] = format!("{:.6}", new[1]);
+            let text = s.replacen(prop, &prop.replacen(row, &fields.join("@"), 1), 1);
+            *b = text.into_bytes();
+            Ok(1)
+        },
+        3,
+    )?;
+    let fresh = index(&out)?;
+    if fresh != index0 {
+        return Err("回读图页比例不符".into());
+    }
+    set_scale(&mut layers(&out)?, &fresh, name, new)?;
+    let before = read(raw)?.into_parts().0;
+    let after = read(&out)?.into_parts().0;
+    if serde_json::to_value(&before.model.drawings)? != serde_json::to_value(&after.model.drawings)?
+        || serde_json::to_value(&before.design)? != serde_json::to_value(&after.design)?
+    {
+        return Err("图纸设计记录发生额外变化".into());
+    }
+    meta["path"] = json!("WAO SLDDRW / view and sheet scale");
+    meta["view"] = report;
+    meta["thumbnail_unchanged"] = json!(true);
+    Ok((out, meta))
+}

@@ -1,0 +1,64 @@
+#![dialect(Rust)]
+use serde_json::Value as V;
+pub fn valid_rev(s:&str)->bool{
+ s.len()==5 && s.starts_with('N') && s[1..].bytes().all(|x|x.is_ascii_digit())&&s!="N0000"
+}
+pub fn filename(s:&str)->bool {
+ let Some((name,ext))=s.rsplit_once('.') else{return false};
+ let base=name.split('.').next().unwrap().trim().to_ascii_lowercase();
+ s.encode_utf16().count()<=100 && !base.is_empty() && !s.starts_with(['.','~',' ']) &&
+ !s.chars().any(|c|c.is_control()||"\\/:<>|?*\"".contains(c)) &&
+ !matches!(base.as_str(),"nul"|"con"|"prn"|"aux"|"clock$") &&
+ !(base.chars().count()==4 && (base.starts_with("lpt")||base.starts_with("com")))&&
+ matches!(ext.to_ascii_lowercase().as_str(),"sldprt"|"sldasm"|"slddrw")
+}
+pub fn validate(v:&V,r:&V)->Result<(),&'static str>{
+ let text=|k:&str|v[k].as_str().filter(|q|!q.trim().is_empty()&&q.len()<512&&!q.chars().any(char::is_control));
+ let name=text("name").unwrap_or_default();
+ let n=|k:&str|v[k].as_f64().filter(|x|x.is_finite()&& *x>0.&& *x<=100000.);
+ match v["type"].as_str(){
+  Some("dimension")=>{
+   let d=r["dimensions"].as_array().and_then(|a|a.iter().find(|x|x["name"]==name&&x["editable"]==true)).ok_or("未找到可驱动的尺寸")?;
+   let a=n("value").ok_or("尺寸应在 0 至 100000 之间")?;
+   match d["unit"].as_str(){Some("deg")if a<=360.=>(),Some("mm")=>(),Some("count")if a.fract()==0.&&a<=1000.=>(),_=>return Err("单位或尺寸超出编辑范围")}
+  },
+  Some("suppression") if matches!(text("value"),Some("suppress"|"resolve"))&&r["components"].as_array().is_some_and(|a|a.iter().any(|x|x["name"]==name&&x["local"]==true))=>(),
+  Some("scale") if r["sheets"].is_array() && n("numerator").is_some()&&n("denominator").is_some()=>(),
+  Some("activate") if ["configurations","sheets"].iter().any(|k|r[*k].as_array().is_some_and(|a|a.iter().any(|q|q==name)))=>(),
+  Some("property") if !name.is_empty()&&name.chars().all(|c|c.is_alphanumeric()||" -_".contains(c))&&text("value").is_some_and(|q|!q.contains(['$','@','"','=']))=>(),
+  _=>return Err("不支持的原生编辑类型、名称或数值")
+ }
+ Ok(())
+}
+#[cfg(test)]mod tests{
+ use super::*;
+ #[test]fn names(){assert!(filename("底板 01.SLDPRT")); for s in ["../a.sldprt","CON.sldasm","x.step","C:xx.SLDDRW","a/b.SLDASM","~$a.SLDPRT"]{assert!(!filename(s))}}
+}
+
+// Convert a resolved WAO plan into editable XY sketch feature commands.
+// The comparison pass uses original STEP and the regenerated native part's STEP.
+pub fn reconstruct(plan:&V)->crate::Result<V>{
+ use serde_json::json;
+ let ops=plan["operations"].as_array().filter(|a|!a.is_empty()&&a.len()<=64).ok_or("特征计划为空或过长")?;
+ let mut out:Vec<V>=vec![];
+ let mut total=0;
+ for (i,op) in ops.iter().enumerate(){
+  if i==1 && op["op"]=="fillet" && op["edges"]=="vertical" && out[0]["shape"]=="polygon" {
+   let pts=out[0]["points"].as_array().filter(|p|p.len()==4).ok_or("当前仅支持矩形基体的竖边圆角")?;
+   let mut x=vec![];let mut y=vec![];
+   for p in pts {x.push(p[0].as_f64().ok_or("横坐标错误")?);y.push(p[1].as_f64().ok_or("纵坐标错误")?);}
+   x.sort_by(f64::total_cmp);y.sort_by(f64::total_cmp);x.dedup();y.dedup();
+   if x.len()!=2||y.len()!=2{return Err("圆角基体必须为轴对齐矩形".into())}
+   out[0]=json!({"op":"add","shape":"rounded","left":x[0],"right":x[1],"bottom":y[0],"top":y[1],"radius":op["radius"],"z":out[0]["z"],"h":out[0]["h"]});continue
+  }
+  if op.get("frame").is_some()||!matches!(op["op"].as_str(),Some("add"|"cut"))||!matches!(op["shape"].as_str(),Some("polygon"|"cylinder")){
+    return Err(format!("第 {} 项超出原生重建范围。当前支持平行 XY 的多边形或圆形拉伸、切除、展开后的阵列和矩形基体竖边圆角。其他形状请用 STEP 交换。",i+1).into())
+  }
+  if op["shape"]=="polygon"{
+   total+=op["points"].as_array().filter(|a|a.len()>=3).ok_or("缺少轮廓")?.len();
+   if total>512{return Err("轮廓累计超过 512 个顶点".into())}
+  }
+  out.push(op.clone())
+ }
+ Ok(json!(out))
+}

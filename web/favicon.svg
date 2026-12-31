@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" role="img" aria-label="WAO CAD">
+  <rect width="96" height="96" rx="19" fill="#0C1928"/>
+  <path fill="#FF6227" d="M8 23H24L32 48L40 23H56L64 48L72 23H88L72 73H56L48 48L40 73H24Z"/>
+  <path fill="#FF9146" d="M24 73L40 23H56L40 73ZM56 73L72 23H88L72 73Z"/>
+</svg>

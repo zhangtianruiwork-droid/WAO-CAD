@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    name: Workbench UI contracts
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --version
+      - name: Native document controls
+        run: node tools/test_native_ui.mjs
+      - name: Inspection and quality controls
+        run: node tools/test_quality_ui.mjs
+
+  rust:
+    name: Rust · ${{ matrix.component }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - component: application
+            manifest: Cargo.toml
+          - component: native document engine
+            manifest: independent/Cargo.toml
+          - component: desktop host
+            manifest: desktop/Cargo.toml
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustc --version --verbose
+      - name: Test with the checked-in dependency graph
+        run: cargo test --locked --release --manifest-path ${{ matrix.manifest }}

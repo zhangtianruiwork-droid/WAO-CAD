@@ -1,0 +1,213 @@
+#![dialect(Rust)]
+// Independent reader for WAO linear three-axis programs, offline only.
+// Uses rounded NC coordinates, never the CAM floats, for axis checks and cutting.
+use crate::{Result,studies};
+use serde_json::{json,Value as V};
+use std::{path::Path,fs,fmt::Write as _};
+
+type P=[f64;3];
+type Box3=[f64;6];
+#[derive(Debug)]
+struct Block { line:usize,xyz:P,feed:f64 }
+fn decimal(word:&str,prefix:char,digits:usize)->Result<f64>{
+    let text=word.strip_prefix(prefix).ok_or("缺少刀位或进给字段")?;
+    let (a,b)=text.strip_prefix('-').unwrap_or(text).split_once('.').ok_or("坐标精度错误")?;
+    if a.is_empty()||a.len()>6||b.len()!=digits||!a.bytes().chain(b.bytes()).all(|c|c.is_ascii_digit()){
+        return Err("不支持的 NC 数字".into());
+    }
+    Ok(text.parse()?)
+}
+fn parse(text:&str,controller:&str,rpm:u32)->Result<Vec<Block>>{
+    let mut setup=vec!["M5","M9","G17 G21 G40 G49 G54 G80 G90 G94"];
+    let spin=format!("S{rpm} M3");
+    if controller=="linuxcnc"{setup.push("G61.1");}
+    else if controller!="grbl"{return Err("未知控制器".into());}
+    setup.extend(["M0",&spin,"G4 P3"]);
+    let mut lines=text.lines().enumerate();
+    for _ in 0..4{
+        let line=lines.next().ok_or("缺少程序头")?.1;
+        let label=line.strip_prefix('(').and_then(|s|s.strip_suffix(')')).ok_or("程序注释错误")?;
+        if !label.is_ascii()||label.contains(['(',')']){return Err("未闭合程序注释".into());}
+    }
+    for cmd in setup{if lines.next().map(|x|x.1)!=Some(cmd){return Err("控制器模式、转速、等待或 G54 未通过复读".into());}}
+    let mut blocks=Vec::new();
+    loop{
+        let (i,s)=lines.next().ok_or("NC 缺少停止指令")?;
+        if s=="M5"{break;}
+        let words:Vec<_>=s.split_ascii_whitespace().collect();
+        if words.len()!=5||words[0]!="G1"{return Err(format!("NC 第 {} 行含非线性或未知指令",i+1).into());}
+        let xyz=[decimal(words[1],'X',4)?,decimal(words[2],'Y',4)?,decimal(words[3],'Z',4)?];
+        let feed=decimal(words[4],'F',3)?;
+        if feed<=0.{return Err("非正进给".into());}
+        if controller=="grbl" && (xyz.iter().any(|v|v.abs()>=10000.)||feed>=100000.){
+            return Err("Grbl 1.1 仅保留 8 位有效数字，请缩小坐标或进给范围".into());
+        }
+        blocks.push(Block{line:i+1,xyz,feed});
+    }
+    if blocks.len()<4||!lines.map(|s|s.1).eq(["M9","M2"]){return Err("未通过程序尾校验".into());}
+    Ok(blocks)
+}
+// Exact minimum squared XY distance between a 2D segment and an axis-aligned
+// rectangle. Split at the four slab crossings; each interval is quadratic.
+fn d2(a:P,b:P,fi:Box3,lo:f64,hi:f64)->f64{
+    let mut ticks=[lo,hi,hi,hi,hi,hi];
+    let mut n=2;
+    for j in 0..2{
+        let d=b[j]-a[j];if d.abs()<1e-15{continue;}
+        for bound in [fi[j],fi[j+3]]{
+            let t=(bound-a[j])/d;if t>lo&&t<hi{ticks[n]=t;n+=1;}
+        }
+    }
+    ticks[..n].sort_by(f64::total_cmp);
+    let mut best=f64::INFINITY;
+    for pair in ticks[..n].windows(2){
+        let mid=0.5*(pair[0]+pair[1]);let mut den=0.;let mut num=0.;
+        for j in 0..2{
+            let v=b[j]-a[j];let x=a[j]+v*mid;
+            if x<fi[j]||x>fi[j+3]{den+=v*v;num+=v*(x.clamp(fi[j],fi[j+3])-a[j]);}
+        }
+        let t=if den>0.{(num/den).clamp(pair[0],pair[1])}else{mid};
+        let dist=(0..2).map(|j|{let x=a[j]+(b[j]-a[j])*t;(x-x.clamp(fi[j],fi[j+3])).powi(2)}).sum::<f64>();
+        best=best.min(dist);
+    }
+    best
+}
+fn collision(a:P,b:P,fi:Box3,r:f64,z0:f64,z1:f64,gap:f64)->bool{
+    let min=fi[2]-z1-gap;let max=fi[5]-z0+gap;
+    let dz=b[2]-a[2];
+    let(lo,hi)=if dz.abs()<1e-15{
+        if a[2]<min||a[2]>max{return false;}
+        (0.,1.)
+    }else{
+        let x=(min-a[2])/dz;let y=(max-a[2])/dz;
+        (x.min(y).max(0.),x.max(y).min(1.))
+    };
+    lo<=hi&&d2(a,b,fi,lo,hi)<=(r+gap).powi(2)
+}
+fn triple(v:&V)->Result<P>{Ok(serde_json::from_value(v.clone())?)}
+fn limits(v:&V)->Result<Box3>{Ok(serde_json::from_value(v.clone())?)}
+fn kin(a:P,b:P,feed:f64,speed:P,acc:P)->Result<[f64;5]>{
+    let d=[0,1,2].map(|j|(b[j]-a[j]).abs());let l=d[0].hypot(d[1]).hypot(d[2]);
+    if l==0.{return Ok([0.;5]);}
+    let mut accel=f64::INFINITY;
+    for j in 0..3{
+        if d[j]>0.{
+            if feed*d[j]/l>speed[j]+1e-8{return Err(format!("超出 {} 轴最大进给速度",["X","Y","Z"][j]).into());}
+            accel=accel.min(acc[j]*l/d[j]);
+        }
+    }
+    // Rest-to-rest trapezoidal/triangular velocity profile.
+    let peak=(feed/60.).min((l*accel).sqrt());
+    let ta=peak/accel;
+    Ok([l,l/peak+ta,peak,accel,ta])
+}
+pub fn verify(tmp:&Path,part:&Path,o:&V,text:&str,moves:&[(u8,P)],stock:Box3)->Result<V>{
+    let controller=o["controller"].as_str().ok_or("缺少控制器")?;
+    let blocks=parse(text,controller,o["rpm"].as_f64().ok_or("缺少转速")? as u32)?;
+    if blocks.len()!=moves.len(){return Err("NC 程序与 CAM 点数不一致".into());}
+    let mx=studies::number(o,"maxfeed",0.,1.,200000.)?;
+    let tool=&o["tool"];
+    let diameter=studies::number(tool,"diameter",0.,0.1,500.)?;
+    let stick=studies::number(tool,"stickout",0.,0.1,2000.)?;
+    let holder=studies::number(tool,"holder",0.,diameter,1000.)?;
+    let (speeds,accels,flute,shank)=if let Some(m)=o.get("machine"){
+        if !m.as_object().is_some_and(|s|s.len()==4 && s.contains_key("flute") && s.contains_key("shank")){
+            return Err("machine 需指定 speed, acceleration, flute, shank".into());
+        }
+        (triple(&m["speed"])?,triple(&m["acceleration"])?,
+         studies::number(m,"flute",stick,0.1,stick)?,studies::number(m,"shank",diameter,diameter,holder)?)
+    }else{([mx;3],[300.,300.,120.],stick,diameter)};
+    if speeds.iter().any(|v|!(1.0..=200000.).contains(v))||accels.iter().any(|v|!(0.01..=100000.).contains(v)){
+        return Err("三轴速度或加速度超出范围".into());
+    }
+    let off=triple(&o["offset"])?;let lim=limits(&o["limits"])?;
+    let fixtures:Vec<Box3>=serde_json::from_value(o["boxes"].clone())?;
+    let gap=o["clamp"].as_f64().ok_or("缺少净距")?+0.0002;
+    let grid=[128,127,123].into_iter().find_map(|n|studies::scan(part,stock,n,true).ok()).ok_or("毛坯复核网格生成失败")?;
+    let [nx,ny,_]=grid.n;let [dx,dy,_]=grid.step;
+    let mut heights=vec![stock[5];nx*ny];let radius=diameter/2.;
+    let mut elapsed=3.;let mut length=0.;let mut budget=0usize;
+    let mut prev=blocks[0].xyz;
+    let mut trace=Vec::with_capacity(blocks.len());
+    let mut csv=String::from("line,kind,x_mm,y_mm,z_mm,mx_mm,my_mm,mz_mm,feed_mm_min,length_mm,duration_s,elapsed_s,v_peak_mm_s,a_path_mm_s2,t_acc_s\n");
+    let mut margin=[f64::INFINITY;3];let mut peak_axis=[0f64;3];
+    for (block,&(kind,p)) in blocks.iter().zip(moves){
+        let row=block.line;
+        let b=block.xyz;let a=prev;prev=b;
+        let raw=[0,1,2].map(|j|b[j]+off[j]);
+        for j in 0..3{
+            if (b[j]-p[j]).abs()>0.0000501{return Err(format!("第 {row} 行坐标与原始刀路不符").into());}
+            margin[j]=margin[j].min(raw[j]-lim[j]).min(lim[j+3]-raw[j]);
+            if margin[j]<0.{return Err(format!("第 {row} 行 G54 偏置超出行程").into());}
+        }
+        if block.feed>mx{return Err("NC 进给超限".into());}
+        let [l,dt,v,acc,ta]=kin(a,b,block.feed,speeds,accels).map_err(|e|format!("第 {row} 行{e}"))?;
+        if l>0.{for j in 0..3{peak_axis[j]=peak_axis[j].max((a[j]-b[j]).abs()*v/l);}}
+        for (ix,&fi) in fixtures.iter().enumerate(){
+            if collision(a,b,fi,radius,0.,flute,gap)||collision(a,b,fi,shank/2.,flute,stick,gap)||collision(a,b,fi,holder/2.,stick,f64::INFINITY,gap){
+                return Err(format!("复读程序第 {row} 行刀具组件碰夹具 {}",ix+1).into());
+            }
+        }
+        if collision(a,b,stock,shank/2.,flute,stick,gap)||collision(a,b,stock,holder/2.,stick,f64::INFINITY,gap){
+            return Err(format!("第 {row} 行刀杆或刀柄扫过未加工毛坯，检查刃长及伸出量").into());
+        }
+        if kind==1||kind==2{
+            let range=|j:usize,h:f64,n:usize|{
+                let idx=|v:f64|(((v-stock[j])/h).floor() as usize).min(n-1);
+                idx(a[j].min(b[j])-radius)..=idx(a[j].max(b[j])+radius)
+            };
+            let xx=range(0,dx,nx);let yy=range(1,dy,ny);
+            budget+=xx.clone().count()*yy.clone().count();
+            if budget>100000000{return Err("材料去除复核规模过大，请简化刀路".into());}
+            for iy in yy{
+                let dy2=(stock[1]+(iy as f64+0.5)*dy-b[1]).powi(2);
+                for ix in xx.clone(){
+                    let x=stock[0]+(ix as f64+0.5)*dx;
+                    if dy2+(x-x.clamp(a[0].min(b[0]),a[0].max(b[0]))).powi(2)<=radius*radius{
+                        let i=ix+iy*nx;
+                        heights[i]=heights[i].min(b[2]);
+                        if heights[i]<grid.tops[i]-0.0001{return Err(format!("复读程序第 {row} 行在采样点检测到目标实体过切").into());}
+                    }
+                }
+            }
+        }
+        elapsed+=dt;length+=l;
+        writeln!(csv,"{row},{kind},{},{},{},{},{},{},{},{l},{dt},{elapsed},{v},{acc},{ta}",b[0],b[1],b[2],raw[0],raw[1],raw[2],block.feed)?;
+        trace.push([row as f64,kind as f64,b[0],b[1],b[2],raw[0],raw[1],raw[2],block.feed,l,dt,elapsed,v,acc,ta]);
+    }
+    let removed=heights.iter().map(|&z|stock[5]-z).sum::<f64>()*dx*dy;
+    let machine=json!({"speed":speeds,"acceleration":accels,"flute":flute,"shank":shank});
+    let summary=json!({"interpreter":"WAO linear NC subset","controller":controller,
+        "machine":machine,"default_machine":o.get("machine").is_none(),"blocks":blocks.len(),"seconds":elapsed,
+        "peak_axis_mm_s":peak_axis,"min_travel_margin_mm":margin,"length_mm":length,"grid":[nx,ny],
+        "sample_mm":[dx,dy],"estimated_removed_mm3":removed,"sampled_gouges":0,"fixture_count":fixtures.len()});
+    let replay=json!({"summary":summary,"tool":tool,"stock":stock,"offset":off,"limits":lim,"clamp":o["clamp"],
+        "boxes":fixtures,"trace":trace,"final_heights":heights,"target_heights":grid.tops});
+    fs::write(tmp.join("trajectory.csv"),csv)?;
+    fs::write(tmp.join("replay.json"),serde_json::to_vec(&replay)?)?;
+    Ok(summary)
+}
+#[cfg(test)]mod tests{
+    use super::*;
+    #[test]fn axis_speed(){
+        let [l,t,v,a,ta]=kin([0.;3],[30.,40.,0.],600.,[600.;3],[60.,80.,100.]).unwrap();
+        assert_eq!(l,50.);assert!((t-5.1).abs()<1e-10);assert_eq!(v,10.);assert_eq!(a,100.);assert_eq!(ta,0.1);
+        assert!(kin([0.;3],[0.,0.,1.],600.,[600.,600.,500.],[100.;3]).is_err());
+    }
+    #[test]fn round_shank(){
+        let f=[0.,0.,2.,2.,2.,5.];
+        assert!(collision([-3.,-1.,0.],[3.,-1.,0.],f,1.,1.,5.,0.));
+        assert!(!collision([-3.,-1.,0.],[-1.,-1.,0.],f,1.,1.,5.,0.));
+        assert!(collision([-3.,-1.,0.],[-1.,-1.,0.],f,1.,1.,5.,0.42));
+        assert!(!collision([0.,0.,0.],[0.,0.,10.],f,1.,6.,9.,0.));
+    }
+    #[test]fn strict_parser(){
+        let nc="(a)\n(b)\n(c)\n(d)\nM5\nM9\nG17 G21 G40 G49 G54 G80 G90 G94\nM0\nS500 M3\nG4 P3\n".to_owned()
+            +&"G1 X1.0000 Y1.0000 Z1.0000 F60.000\n".repeat(4)+"M5\nM9\nM2\n";
+        assert!(parse(&nc,"grbl",500).is_ok());
+        assert!(parse(&nc.replace("G90","G91"),"grbl",500).is_err());
+        assert!(parse(&nc.replace("M3","M4"),"grbl",500).is_err());
+        assert!(parse(&nc,"linuxcnc",500).is_err());
+        assert!(parse(&nc.replace("G1 X","G0 X"),"grbl",500).is_err());
+    }
+}

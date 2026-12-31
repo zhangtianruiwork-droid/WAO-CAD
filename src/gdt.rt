@@ -1,0 +1,563 @@
+#![dialect(Rust)]
+// GD&T planning and measurement screening. All lengths in mm. No source
+// geometry is treated as a measurement. The operator supplies the datum frame.
+use crate::Result;
+use serde_json::{json,Value as V};
+use std::{collections::HashSet,fmt::Write as _,fs,path::Path};
+
+const KINDS:[(&str,&str,&str);14]=[
+ ("straightness","直线度","M-3 0H3"),
+ ("flatness","平面度","M-3 1.65L-1.4 -1.65H3L1.4 1.65Z"),
+ ("circularity","圆度","M-2.4 0a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0"),
+ ("cylindricity","圆柱度","M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M-3 2.3l1.7 -4.6M1.3 2.3l1.7 -4.6"),
+ ("line_profile","线轮廓度","M-2.7 1.3a2.7 2.7 0 0 1 5.4 0"),
+ ("surface_profile","面轮廓度","M-2.7 1.3a2.7 2.7 0 0 1 5.4 0Z"),
+ ("angularity","倾斜度","M2.5 2H-2.5L0 -2"),
+ ("perpendicularity","垂直度","M-2.5 2H2.5M0 2V-2.5"),
+ ("parallelism","平行度","M-2.5 2.5L0 -2.5M0 2.5L2.5 -2.5"),
+ ("position","位置度","M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M-3 0H3M0 -3V3"),
+ ("concentricity","同轴度","M-2.6 0a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M-1.3 0a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0"),
+ ("symmetry","对称度","M-3 0H3M-2 -1.5H2M-2 1.5H2"),
+ ("circular_runout","圆跳动","M-2 2.5L2 -2.5L.15 -1.4M2 -2.5L1.45 -.5"),
+ ("total_runout","全跳动","M-3 2.5L.8 -2.5L-.95 -1.4M.8 -2.5L.3 -.5M-.8 2.5L3 -2.5L1.25 -1.4M3 -2.5L2.5 -.5M-3 2.5H-.8")
+];
+pub fn info()->V{
+ let mut names=json!({});
+ for (k,name,_) in KINDS{names[k]=json!(name)}
+ json!({"ok":true,"kinds":names,"standards":["ISO","ASME"],
+ "example":{"standard":"ISO","datums":[{"id":"A","feature":"底面"},{"id":"B","feature":"侧面"}],"frames":[{"feature":"底面","kind":"flatness","tol":0.04},{"feature":"孔轴","kind":"position","tol":0.1,"refs":["A","B"],"modifier":"MMC","size":{"type":"hole","min":10,"max":10.2},"basic":[40,20]}]},
+ "help":"示例为待审标注，不含实测值。feature 为对象名称，tol 为公差带宽度，refs 按顺序引用基准，basic 是理论尺寸数组。可输入 measured 实测误差，或使用已对齐的 points 三维坐标。size.type 为 hole 或 shaft，min / max 为尺寸上下限，actual 为实测尺寸。禁止以设计值代替读数。",
+ "rules":{"datum":"A..Z except I O Q. Optional size {type,min,max,actual?,uncertainty?}. For setup 321, give each referenced datum targets:[[x,y,z],...] in order 3,2,1.",
+ "setup":"Optional setup:'321' on a frame with points and three ordered refs. Points are in measured XYZ. basic, nominals and normal stay in datum coordinates. Primary target order defines +Z and secondary target order defines +X.",
+ "uncertainty":"Expanded geometric uncertainty in mm, not a standard deviation. Enter size.uncertainty separately. Intervals crossing limits yield REVIEW.",
+ "pattern":"position accepts nominals:[[x,y],...] alongside equally many measured XYZ points, 1..32. Set shift:true to share a single bounded XY datum translation over the whole pattern. Use refs:[A,B:M] with measured effective size in B.size.actual.",
+ "composite":"Position lower.translate:true reuses upper points/nominals and minimizes the worst radial residual with a common XY translation bounded by (upper tol - lower tol)/2. Axes remain parallel. No rotation. Cannot combine with datum shift.",
+ "modifier":"RFS default or MMC/LMC on supported sized features. Actual measurements must be in the declared aligned frame.",
+ "position":"points are measured centres [x,y,z] with nominal XY in basic. Result is 2 * max XY distance.",
+ "other":"straightness XY; flatness XYZ; orientation uses explicit normal [x,y,z]; runout, circularity and cylindricity radial about basic XY datum axis Z. For symmetry use measured. Profiles accept offsets:[signed normal distances].",
+ "lower":"Optional {tol,refs?,measured?} for position or profiles. Review independently measured segments. Refs must be a prefix.",
+ "anchor":"Optional [x,y] in 420 by 297 drawing mm, origin at top left. Applies to datums and frames."}})
+}
+
+fn require(ok:bool,msg:&str)->Result<()>{if ok{Ok(())}else{Err(msg.to_string().into())}}
+fn keys(v:&V,allowed:&str)->Result<()>{
+ for k in v.as_object().ok_or("公差条目须为对象")?.keys(){
+  if !allowed.split_whitespace().any(|a|a==k){return Err(format!("公差不支持字段 {k}").into())}
+ }
+ Ok(())
+}
+fn number(v:&V,lo:f64,hi:f64)->Result<f64>{
+ v.as_f64().filter(|x|x.is_finite()&&*x>=lo&&*x<=hi).ok_or_else(||format!("数值应在 {lo} 至 {hi} 之间").into())
+}
+fn label(v:&V)->Result<&str>{
+ let t=v.as_str().ok_or("缺少受控对象或基准要素名称")?.trim();
+ require(!t.is_empty()&&t.chars().count()<=24&&!t.chars().any(char::is_control),"对象名称限 1 至 24 个字符")?;
+ Ok(t)
+}
+fn items<'a>(v:&'a V,max:usize)->Result<&'a [V]>{
+ if v.is_null(){return Ok(&[])}
+ Ok(v.as_array().filter(|a|a.len()<=max).ok_or("公差数组格式或数量超限")?.as_slice())
+}
+fn reference(s:&str)->Result<(&str,&str)>{
+ let (a,b)=s.split_once(':').unwrap_or((s,""));
+ require(a.len()==1&&a.as_bytes()[0].is_ascii_uppercase()&&!"IOQ".contains(a)&&matches!(b,""|"M"|"L")&&!s.ends_with(':'),"基准名使用大写字母，跳过 I、O、Q。修饰符采用 A:M 或 A:L")?;
+ Ok((a,b))
+}
+#[derive(Clone,Copy)]
+struct Size {hole:bool,lo:f64,hi:f64,actual:Option<f64>,u:f64}
+impl Size{
+ fn read(s:&V)->Result<Option<Self>>{
+  if s.is_null(){return Ok(None)}
+  keys(s,"type min max actual uncertainty")?;
+  let hole=match s["type"].as_str(){Some("hole")=>true,Some("shaft")=>false,_=>return Err("size.type 仅支持 hole 或 shaft".into())};
+  let lo=number(&s["min"],1e-6,10000.)?;
+  let hi=number(&s["max"],lo,10000.)?;
+  let actual=s["actual"].as_f64();
+  if !s["actual"].is_null(){number(&s["actual"],0.,10000.)?;}
+  let u=uncertainty(s)?;
+  Ok(Some(Self{hole,lo,hi,actual,u}))
+ }
+ fn boundary(&self,max_material:bool)->f64{if self.hole==max_material {self.lo}else{self.hi}}
+ fn accepts(&self)->Option<bool>{self.actual.map(|x|x>=self.lo-1e-10&&x<=self.hi+1e-10)}
+}
+
+type Pt=[f64;3];
+fn vec3(v:&V)->Result<Pt>{
+ let a=items(v,3)?;
+ require(a.len()==3,"测点或法向量须为 [x,y,z]")?;
+ Ok([number(&a[0],-1e5,1e5)?,number(&a[1],-1e5,1e5)?,number(&a[2],-1e5,1e5)?])
+}
+fn dot(a:Pt,b:Pt)->f64{a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+fn sub(a:Pt,b:Pt)->Pt{std::array::from_fn(|i|a[i]-b[i])}
+fn cross(a:Pt,b:Pt)->Pt{[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+fn range(it:impl Iterator<Item=f64>)->f64{
+ let (lo,hi)=it.fold((f64::INFINITY,f64::NEG_INFINITY),|(a,b),v|(a.min(v),b.max(v)));
+ hi-lo
+}
+fn projection(points:&[Pt],d:Pt)->Option<f64>{
+ let l=dot(d,d).sqrt();
+ if l<1e-10{return None}
+ Some(range(points.iter().map(|&p|dot(sub(p,points[0]),d)))/l)
+}
+fn strip_width(pts:&[Pt],flat:bool)->Result<f64>{
+ // In 2D the minimum strip touches an edge. In 3D opposing support
+ // planes touch a face/point or two nonparallel edges of the convex hull.
+ let mut edges=Vec::new();
+ for (i,&p) in pts.iter().enumerate(){
+  for &q in &pts[..i]{edges.push(sub(p,q));}
+ }
+ let mut min=f64::INFINITY;
+ for (i,&a) in edges.iter().enumerate(){
+  if flat{
+   for &b in &edges[..i]{if let Some(d)=projection(pts,cross(a,b)){min=min.min(d)}}
+  }else if let Some(d)=projection(pts,[-a[1],a[0],0.]){min=min.min(d)}
+ }
+ require(min.is_finite(),"测点重合或不足以确定基准方向")?;
+ Ok(min)
+}
+fn measured(f:&V,k:&str,basic:&[f64])->Result<(Option<f64>,&'static str,bool)>{
+ let src=["measured","points","offsets"];
+ require(src.iter().filter(|&&s|!f[s].is_null()).count()<=1,"每个框格仅填一种实测数据")?;
+ require(f["normal"].is_null()||(!f["points"].is_null()&&matches!(k,"parallelism"|"perpendicularity"|"angularity")),"normal 只用于方向公差点集")?;
+ if !f["measured"].is_null(){return Ok((Some(number(&f["measured"],0.,1e6)?),"输入几何偏差",false))}
+ if !f["offsets"].is_null(){
+  require(matches!(k,"line_profile"|"surface_profile"),"offsets 仅用于对称分布轮廓公差带")?;
+  let list=items(&f["offsets"],10000)?;
+  require(!list.is_empty(),"轮廓偏差不能为空")?;
+  let mut peak=0f64;
+  for item in list{peak=peak.max(number(item,-1e5,1e5)?.abs())}
+  return Ok((Some(2.*peak),"等距双向轮廓带",false))
+ }
+ if f["points"].is_null(){return Ok((None,"待实测",false))}
+ let max=match k{"flatness"=>24,"straightness"=>128,_=>10000};
+ let pts=items(&f["points"],max)?.iter().map(vec3).collect::<Result<Vec<Pt>>>()?;
+ let n=pts.len();require(n>0,"测点集为空")?;
+ let (value,method,review)=match k {
+  "flatness"=>{require(n>=4,"平面度需 4 至 24 点")?;(strip_width(&pts,true)?,"点集最小区域平面度",false)},
+  "straightness"=>{require(n>=3,"直线度需 3 至 128 点")?;(strip_width(&pts,false)?,"XY 截面最小带宽",false)},
+  "parallelism"|"perpendicularity"|"angularity"=>{
+   require(n>=3,"方向公差至少需要三个测点")?;
+   let normal=vec3(&f["normal"])?;
+   (projection(&pts,normal).ok_or("理论法向量不能为零")?,"沿理论法向投影极差",false)
+  },
+  "position"|"concentricity"|"circular_runout"|"total_runout"|"circularity"|"cylindricity"=>{
+   require(basic.len()>=2,"坐标判定需要 basic 中的理论 X、Y 值")?;
+   let radii=pts.iter().map(|p|(p[0]-basic[0]).hypot(p[1]-basic[1]));
+   if matches!(k,"position"|"concentricity"){
+    (2.*radii.fold(0.,f64::max),"中心点最大径偏的两倍",k=="concentricity")
+   }else{
+    require(n>=3,"径向测量至少需 3 点")?;
+    let dz=range(pts.iter().map(|p|p[2]));
+    if matches!(k,"circular_runout"|"circularity"){require(dz<1e-5,"圆跳动或圆度需同一 Z 截面")?;}
+    else{require(dz>1e-5,"全跳动或圆柱度需多个 Z 截面")?;}
+    (range(radii),"指定 Z 轴径向极差",matches!(k,"circularity"|"cylindricity"))
+   }
+  },
+  _=>return Err("该项请填写仪器实测偏差或轮廓 offsets".into())
+ };
+ Ok((Some(value),method,review))
+}
+
+fn refs(v:&V,datums:&[V])->Result<(Vec<String>,Vec<V>)>{
+ let mut used=HashSet::new();let mut names=vec![];let mut bounds=vec![];
+ for val in items(v,3)?{
+  let s=val.as_str().ok_or("基准引用需为字符串")?;
+  let (id,modif)=reference(s)?;
+  require(used.insert(id),"同一框格不能重复引用基准")?;
+  let d=datums.iter().find(|d|d["id"]==id).ok_or("公差引用未定义的基准")?;
+  names.push(s.to_string());
+  if !modif.is_empty(){
+   let size=Size::read(&d["size"])?.ok_or("带材料修饰的基准必须有尺寸上下限")?;
+   bounds.push(json!({"id":id,"modifier":modif,"size_boundary_mm":size.boundary(modif=="M")}));
+  }
+ }
+ Ok((names,bounds))
+}
+fn uncertainty(v:&V)->Result<f64>{
+ if v.get("uncertainty").is_none(){return Ok(0.)}
+ number(&v["uncertainty"],0.,10000.)
+}
+fn flag(v:&V,k:&str)->Result<bool>{
+ if v.get(k).is_none(){return Ok(false)}
+ Ok(v[k].as_bool().ok_or("选项须为 true 或 false")?)
+}
+fn unit(p:Pt)->Result<Pt>{
+ let len=dot(p,p).sqrt();
+ require(len>1e-8,"基准目标重合、共线或方向退化")?;
+ Ok(p.map(|v|v/len))
+}
+struct Triad{origin:Pt,x:Pt,y:Pt,z:Pt}
+impl Triad{
+ fn local(&self,p:Pt)->Pt{
+  let d=sub(p,self.origin);
+  [dot(d,self.x),dot(d,self.y),dot(d,self.z)]
+ }
+ fn report(&self)->V{
+  json!({"method":"321","origin":self.origin,"x":self.x,"y":self.y,"z":self.z})
+ }
+ fn new(names:&[String],datums:&[V])->Result<Self>{
+  require(names.len()==3,"3-2-1 找正要求三个有序基准")?;
+  let targets=|n:usize|->Result<Vec<Pt>>{
+   let (id,m)=reference(&names[n])?;
+   require(m.is_empty(),"3-2-1 仅接受无修饰符的基准目标")?;
+   let d=datums.iter().find(|d|d["id"]==id).ok_or("缺少基准目标")?;
+   let list=items(&d["targets"],3)?;
+   require(list.len()==3-n,"请按基准顺序提供 3、2、1 个实测目标点")?;
+   list.iter().map(vec3).collect()
+  };
+  let a=targets(0)?;let b=targets(1)?;let c=targets(2)?;
+  let z=unit(cross(sub(a[1],a[0]),sub(a[2],a[0])))?;
+  let y=unit(cross(z,sub(b[1],b[0])))?;
+  let x=unit(cross(y,z))?;
+  let origin=std::array::from_fn(|i|x[i]*dot(x,c[0])+y[i]*dot(y,b[0])+z[i]*dot(z,a[0]));
+  Ok(Self{origin,x,y,z})
+ }
+}
+type XY=[f64;2];
+fn norm(v:XY)->f64{v[0].hypot(v[1])}
+fn minus(a:XY,b:XY)->XY{[a[0]-b[0],a[1]-b[1]]}
+fn squared(v:XY)->f64{v[0]*v[0]+v[1]*v[1]}
+// Minimize max_i |error_i - shift| inside a disk. Interior optima are
+// supported by one, two or three sites. On the boundary they are radial
+// projections of a single site or intersections with a pair bisector.
+fn minimax(points:&[XY],radius:f64)->(XY,f64){
+ let mut best=([0.;2],f64::INFINITY);
+ let mut consider=|p:XY|{
+  if !p[0].is_finite()||!p[1].is_finite()||norm(p)>radius+1e-10{return}
+  let width=points.iter().map(|&q|squared(minus(q,p))).fold(0f64,f64::max);
+  if width<best.1{best=(p,width)}
+ };
+ consider([0.,0.]);
+ for (i,&a) in points.iter().enumerate(){
+  let length=norm(a);
+  if length>0.{consider(a.map(|v|v*(radius/length).min(1.)))}
+  for (j,&b) in points[..i].iter().enumerate(){
+   let ab=minus(b,a);let len=norm(ab);
+   if len<1e-14{continue}
+   consider([(a[0]+b[0])*0.5,(a[1]+b[1])*0.5]);
+   let e=ab.map(|v|v/len);
+   let h=0.5*((a[0]+b[0])*e[0]+(a[1]+b[1])*e[1]);
+   if h.abs()<=radius{
+    let d=((radius-h)*(radius+h)).max(0.).sqrt();
+    for v in [-d,d]{consider([h*e[0]-v*e[1],h*e[1]+v*e[0]])}
+   }
+   for &c in &points[..j]{
+    let ac=minus(c,a);
+    let det=2.*(ab[0]*ac[1]-ac[0]*ab[1]);
+    if det.abs()<1e-18{continue}
+    consider([a[0]+(squared(ab)*ac[1]-squared(ac)*ab[1])/det,
+              a[1]+(squared(ac)*ab[0]-squared(ab)*ac[0])/det]);
+   }
+  }
+ }
+ (best.0,2.*best.1.sqrt())
+}
+fn position_errors(f:&V,basic:&[f64])->Result<Vec<XY>>{
+ let p=items(&f["points"],32)?;let q=items(&f["nominals"],32)?;
+ require(!p.is_empty()&&(if q.is_empty(){basic.len()>=2}else{p.len()==q.len()}),"点组需要 1 至 32 个测点，理论 XY 坐标与实测点应逐一对应")?;
+ let mut result=Vec::new();
+ for (i,t) in p.iter().enumerate(){
+  let b=if q.is_empty(){[basic[0],basic[1]]}else{
+   let a=items(&q[i],2)?;require(a.len()==2,"nominals 应为理论 XY 坐标数组")?;
+   [number(&a[0],-1e5,1e5)?,number(&a[1],-1e5,1e5)?]
+  };
+  let x=vec3(t)?;
+  result.push(minus([x[0],x[1]],b));
+ }
+ Ok(result)
+}
+fn shift_allowance(names:&[String],datums:&[V])->Result<f64>{
+ require(names.len()==2&&reference(&names[0])?.1.is_empty(),"基准漂移限主平面与一个带材料边界的次基准圆柱")?;
+ let (id,m)=reference(&names[1])?;
+ require(!m.is_empty(),"基准漂移需 :M 或 :L 材料边界")?;
+ let datum=datums.iter().find(|d|d["id"]==id).ok_or("缺少材料基准")?;
+ let d=Size::read(&datum["size"])?.ok_or("缺少基准尺寸界限")?;
+ let x=d.actual.ok_or("请提供用于找正的有效配合尺寸")?;
+ require(x-d.u>=d.lo-1e-10&&x+d.u<=d.hi+1e-10,"基准配合尺寸及其不确定区间须在界限内")?;
+ Ok(((x-d.boundary(m=="M")).abs()-d.u).max(0.)*0.5)
+}
+fn evaluate(f:&V,index:usize,standard:&str,datums:&[V])->Result<Vec<V>>{
+ keys(f,"feature kind tol refs basic modifier size measured lower points normal offsets anchor uncertainty setup nominals shift")?;
+ let feature=label(&f["feature"])?;
+ let (k,name,_)=*KINDS.iter().find(|(id,_,_)|f["kind"]==*id).ok_or("不支持的公差特征")?;
+ require(standard!="ASME"||!matches!(k,"concentricity"|"symmetry"),"ASME 模式不提供同轴度或对称度，请核实图样规范")?;
+ let tol=number(&f["tol"],0.,1e4)?;
+ let (r,bounds)=refs(&f["refs"],datums)?;
+ if matches!(k,"straightness"|"flatness"|"circularity"|"cylindricity"){require(r.is_empty(),"形状公差不能引用基准")?;}
+ else if !matches!(k,"line_profile"|"surface_profile"){require(!r.is_empty(),"该项目需要基准引用")?;}
+ let modifier=if f.get("modifier").is_none(){"RFS"}else{f["modifier"].as_str().ok_or("材料条件格式无效")?};
+ require(matches!(modifier,"RFS"|"MMC"|"LMC"),"材料条件应为 RFS、MMC 或 LMC")?;
+ let size=Size::read(&f["size"])?;
+ let diametric=matches!(k,"position"|"concentricity")||(size.is_some()&&matches!(k,"straightness"|"parallelism"|"perpendicularity"|"angularity"));
+ require(modifier=="RFS"||(diametric&&k!="concentricity"&&size.is_some()),"MMC 或 LMC 要求适用的尺寸要素及尺寸界限")?;
+ require(tol>0.||modifier=="MMC","除最大实体零公差外，必须指定正公差")?;
+ require(!diametric||!matches!(k,"straightness"|"parallelism"|"perpendicularity"|"angularity")||f["points"].is_null(),"轴线公差请使用实测直径偏差")?;
+ let basic=items(&f["basic"],3)?.iter().map(|v|number(v,-1e5,1e5)).collect::<Result<Vec<_>>>()?;
+ let triad=match f.get("setup"){
+  None=>None,
+  Some(q) if q=="321"=>{
+   require(!f["points"].is_null(),"3-2-1 找正需要 XYZ 点集")?;
+   Some(Triad::new(&r,datums)?)
+  },
+  _=>return Err("setup 仅支持字符串 321".into())
+ };
+ let shift=flag(f,"shift")?;
+ let pattern=!f["nominals"].is_null();
+ if pattern||shift{
+  require(k=="position"&&!f["points"].is_null()&&f["measured"].is_null()&&f["offsets"].is_null()&&f["normal"].is_null(),"位置度点组与漂移需要独立的 XYZ 坐标测量")?;
+  require(!pattern||(!items(&f["nominals"],32)?.is_empty()&&basic.is_empty()),"nominals 应为非空理论点组，不能同时填 basic")?;
+  require(!pattern||modifier=="RFS","异位孔组仅支持 RFS，请勿将单孔尺寸补偿用于整个孔组")?;
+ }
+ let translate=if f["lower"].is_null(){false}else{flag(&f["lower"],"translate")?};
+ if translate{
+  require(!shift&&bounds.is_empty()&&k=="position"&&modifier=="RFS"&&pattern,"复合平移需 RFS 位置度理论点组且不可同时使用材料基准")?;
+  require(items(&f["nominals"],32)?.len()>=2,"复合平移至少需要两个理论位置")?;
+  require(["points","measured","offsets"].iter().all(|&k|f["lower"][k].is_null()),"复合平移复用上段点集，不能另填下段读数")?;
+ }
+ let mut rows=Vec::new();
+ let mut segments=vec![f];
+ if !f["lower"].is_null(){
+  require(matches!(k,"position"|"line_profile"|"surface_profile"),"下段框格限位置度或轮廓度")?;
+  keys(&f["lower"],"tol refs measured points offsets uncertainty translate")?;
+  segments.push(&f["lower"]);
+ }
+ for (idx,m) in segments.iter().enumerate(){
+  let (names,mat)=if idx==0{(r.clone(),bounds.clone())}else{refs(&m["refs"],datums)?};
+  require(r.starts_with(&names),"复合下段基准顺序应与上段前缀一致")?;
+  let limit=number(&m["tol"],0.,tol)?;
+  require(idx==0||limit>0.&&limit<tol,"下段公差须为正并小于上段")?;
+  let use_parent=idx>0&&translate;
+  let use_shift=idx==0&&shift;
+  let source=if use_parent{f}else{*m};
+  let mut aligned=source.clone();
+  if let Some(t)=&triad{
+   if !source["points"].is_null(){
+    let points=items(&source["points"],10000)?.iter().map(|p|vec3(p).map(|x|t.local(x))).collect::<Result<Vec<_>>>()?;
+    aligned["points"]=json!(points);
+   }
+  }
+  let mut translation=V::Null;
+  let (reading,method,approx)=if use_shift||use_parent||pattern&&idx==0{
+   if use_parent{require(names.len()<=1,"复合平移的下段只接受主平面或不引用基准")?;}
+   let radius=if use_shift{shift_allowance(&r,datums)?}else if use_parent{(tol-limit)*0.5}else{0.};
+   let errors=position_errors(&aligned,&basic)?;
+   let (offset,width)=minimax(&errors,radius);
+   let raw=2.*errors.iter().copied().map(norm).fold(0f64,f64::max);
+   translation=json!({"xy":offset,"max_mm":radius,"length_mm":norm(offset),"before_mm":raw,"sites":errors.len()});
+   (Some(width),if use_shift{"基准圆柱限幅平移"}else if use_parent{"嵌套公差带限幅平移"}else{"点组最大直径误差"},false)
+  }else{measured(&aligned,k,&basic)?};
+  let actual=size.and_then(|s|s.actual);
+  let inside=size.and_then(|s|s.accepts());
+  let boundary=size.filter(|_|modifier!="RFS").map(|s|s.boundary(modifier=="MMC"));
+  let virtual_boundary=boundary.zip(size).map(|(b,s)|if s.hole==(modifier=="MMC"){b-limit}else{b+limit});
+  require(virtual_boundary.map(|x|x>=0.).unwrap_or(true),"材料边界不能为负")?;
+  let bonus=if let Some(target)=boundary{
+    actual.filter(|_|inside==Some(true)).map(|x|(x-target).abs())
+  }else{Some(0.)};
+  let allowed=bonus.map(|b|limit+b);
+  let u=if use_parent&&m.get("uncertainty").is_none(){uncertainty(f)?}else{uncertainty(m)?};
+  let us=size.map(|z|z.u).unwrap_or(0.);
+  let margin=if boundary.is_some(){us}else{0.};
+  let (size_fail,size_review)=match (size,actual){
+    (Some(z),Some(x))=>(x+us<z.lo-1e-10||x-us>z.hi+1e-10,x-us<z.lo-1e-10||x+us>z.hi+1e-10),
+    _=>(false,false)
+  };
+  let status=if size_fail{"FAIL"}
+   else if reading.is_none()||(size.is_some()&&actual.is_none()){"PENDING"}
+   else if size_review||approx||!mat.is_empty()&&!use_shift||idx>0&&!use_parent{"REVIEW"}
+   else if let (Some(value),Some(maximum))=(reading,allowed){
+    if value+u<=maximum-margin+1e-10{"PASS"}
+    else if value-u>maximum+margin+1e-10{"FAIL"}else{"REVIEW"}
+   }else{"REVIEW"};
+  rows.push(json!({"index":index,"segment":idx+1,"feature":feature,"kind":k,"label":name,
+    "tol":limit,"modifier":modifier,"refs":names,"ref_boundaries":mat,"size":f["size"],"size_ok":inside,
+    "basic":basic,"diametric":diametric,"boundary":boundary,"virtual_boundary":virtual_boundary,"bonus":bonus,"allowed":allowed,"measured":reading,
+    "method":method,"status":status,"uncertainty":u,"reading_interval":reading.map(|v|[(v-u).max(0.),v+u]),
+    "allowed_interval":allowed.map(|v|[(v-margin).max(limit),v+margin]),"translation":translation,"alignment":triad.as_ref().map(Triad::report)}));
+ }
+ Ok(rows)
+}
+
+fn escape(t:&str)->String{
+ t.replace('&',"&amp;").replace('<',"&lt;").replace('>',"&gt;").replace('"',"&quot;")
+}
+fn val(v:&V)->&str{v.as_str().unwrap_or("")}
+fn fmt(n:f64)->String{
+ if n!=0.&&n.abs()<1e-6{return format!("{n:.3e}")}
+ let s=format!("{n:.6}");s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+fn display(v:&V)->String{
+ v.as_f64().map(fmt).unwrap_or_else(||"—".into())
+}
+fn joined(v:&V)->String{
+ v.as_array().map(|a|a.iter().map(|i|i.as_str().map(String::from).unwrap_or_else(||display(i))).collect::<Vec<_>>().join(" / ")).unwrap_or_default()
+}
+fn text(s:&mut String,x:f64,y:f64,h:f64,a:&str,v:&str){
+ let _=write!(s,r#"<text x="{x}" y="{y}" font-size="{h}" text-anchor="{a}">{}</text>"#,escape(v));
+}
+fn rect(s:&mut String,x:f64,y:f64,w:f64,h:f64){
+ let _=write!(s,r#"<rect class="box" x="{x}" y="{y}" width="{w}" height="{h}"/>"#);
+}
+fn circle(s:&mut String,x:f64,y:f64,m:&str){
+ let _=write!(s,r#"<circle class="box" cx="{x}" cy="{y}" r="2.4"/>"#);
+ text(s,x,y+1.,3.,"middle",m)
+}
+fn b64(raw:&[u8])->String{
+ const ABC:&[u8]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+ let mut out=String::new();
+ for c in raw.chunks(3){
+  let bits=(c[0] as usize)<<16|(c.get(1).copied().unwrap_or(0) as usize)<<8|c.get(2).copied().unwrap_or(0) as usize;
+  for i in 0..4{out.push(if i<=c.len(){ABC[(bits>>(18-6*i))&63] as char}else{'='})}
+ }
+ out
+}
+fn annotate(s:&mut String,a:&V,name:&str,datum:bool)->Result<()>{
+ if a.is_null(){return Ok(())}
+ let p=items(a,2)?;require(p.len()==2,"标注锚点须为 [x,y]")?;
+ let x=number(&p[0],0.,420.)?;let y=number(&p[1],0.,297.)?;
+ let dx=if x<399.{14.}else{-14.};let dy=if y<22.{13.}else{-13.};
+ let _=write!(s,r#"<path class="box" d="M{x} {y}l{dx} {dy}"/>"#);
+ let _=write!(s,r##"<circle cx="{x}" cy="{y}" r="1.05" fill="#116da1"/>"##);
+ if datum{
+  let _=write!(s,r##"<rect x="{}" y="{}" width="8" height="8" fill="white" stroke="#116da1" stroke-width=".45"/>"##,x+dx-4.,y+dy-4.);
+ }else{
+  let _=write!(s,r##"<circle cx="{}" cy="{}" r="5" fill="white" stroke="#116da1" stroke-width=".45"/>"##,x+dx,y+dy);
+ }
+ text(s,x+dx,y+dy+1.3,3.8,"middle",name);
+ Ok(())
+}
+fn fcf(s:&mut String,row:&V,y:f64,n:usize)->Result<()>{
+ let kind=val(&row["kind"]);
+ let x=114.;
+ let yc=y+5.;
+ if row["segment"]==1{
+  rect(s,x,y,11.,10.*n as f64);
+  let path=KINDS.iter().find(|(k,_,_)|kind==*k).unwrap().2;
+  write!(s,r#"<path d="{path}" class="box" transform="translate({} {})"/>"#,x+5.5,y+5.*n as f64)?;
+ }
+ rect(s,x+11.,y,37.,10.);
+ if row["diametric"]==true{
+  write!(s,r#"<g transform="translate({} {yc})"><circle class="box" cx="0" cy="0" r="1.75"/><path class="box" d="M-1.8 2.2L1.8 -2.2"/></g>"#,x+15.)?;
+ }
+ text(s,x+29.,yc+1.35,3.6,"middle",&display(&row["tol"]));
+ match val(&row["modifier"]){"MMC"=>circle(s,x+44.,yc,"M"),"LMC"=>circle(s,x+44.,yc,"L"),_=>()}
+ for (i,r) in items(&row["refs"],3)?.iter().enumerate(){
+  let (d,m)=reference(val(r))?;let xr=x+48.+14.*i as f64;
+  rect(s,xr,y,14.,10.);text(s,xr+if m.is_empty(){7.}else{4.},yc+1.4,4.,"middle",d);
+  if !m.is_empty(){circle(s,xr+10.,yc,m)}
+ }
+ Ok(())
+}
+fn schedule(svg:&[u8],o:&V,rows:&[V])->Result<String>{
+ let datums=items(&o["datums"],6)?;let frames=items(&o["frames"],24)?;
+ let pages=1+frames.len().div_ceil(8);
+ let height=297*pages;
+ let mut s=format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="{height}mm" viewBox="0 0 420 {height}"><style>text{{font-family:'Microsoft YaHei UI',Arial,sans-serif;fill:#163049}}.box{{fill:none;stroke:#153654;stroke-width:.38;stroke-linejoin:round;stroke-linecap:round}}</style><rect width="420" height="{height}" fill="white"/><image width="420" height="297" href="data:image/svg+xml;base64,{}"/>"##,b64(svg));
+ for d in datums{annotate(&mut s,&d["anchor"],val(&d["id"]),true)?}
+ for (i,f) in frames.iter().enumerate(){annotate(&mut s,&f["anchor"],&format!("F{}",i+1),false)?}
+ for (page,group) in frames.chunks(8).enumerate(){
+  write!(s,r#"<g transform="translate(0 {})">"#,(page+1)*297)?;
+  rect(&mut s,10.,8.,400.,280.);
+  text(&mut s,15.,20.,5.6,"start","WAO    形位公差与检验记录   /   审阅稿");
+  text(&mut s,404.,20.,3.7,"end",&format!("{}   ·   {}   ·   mm   ·   {} / {}",val(&o["standard"]),val(&o["drawing"]),page+2,pages));
+  for (i,d) in datums.iter().enumerate(){
+   let x=15.+132.*(i%3) as f64;let y=25.+(i/3) as f64*9.;
+   rect(&mut s,x,y,7.,7.);text(&mut s,x+3.5,y+4.9,3.8,"middle",val(&d["id"]));
+   text(&mut s,x+10.,y+4.7,3.3,"start",val(&d["feature"]));
+  }
+  write!(s,r##"<rect x="10.3" y="44" width="399.4" height="10" fill="#e0edf6"/>"##)?;
+  for (x,t) in [(15.,"编号 / 受控要素"),(114.,"几何公差框格"),(211.,"理论尺寸 / 极限尺寸"),(285.,"实测"),(319.,"允许"),(354.,"状态")]{text(&mut s,x,50.6,3.5,"start",t)}
+  for (i,frame) in group.iter().enumerate(){
+   let no=page*8+i+1;let y=55.+26.*i as f64;
+   let control:Vec<_>=rows.iter().filter(|r|r["index"]==no).collect();let f=control[0];
+   write!(s,r##"<path stroke="#93aabd" stroke-width=".22" d="M10 {}H410"/>"##,y+26.)?;
+   text(&mut s,15.,y+9.5,3.15,"start",&format!("F{no}   {}",val(&frame["feature"])));
+   text(&mut s,15.,y+18.8,3.1,"start",val(&f["label"]));
+   if !items(&f["basic"],3)?.is_empty(){
+    let values=joined(&f["basic"]);
+    rect(&mut s,211.,y+3.,68.,9.);
+    text(&mut s,245.,y+8.8,if values.len()>34{2.3}else{3.2},"middle",&values);
+   }
+   let sz=&f["size"];
+   if !sz.is_null(){
+    text(&mut s,211.,y+19.,3.15,"start",&format!("{}  {} – {}",if sz["type"]=="hole"{"孔"}else{"轴"},display(&sz["min"]),display(&sz["max"])));
+   }
+   for (j,r) in control.iter().enumerate(){
+    let yt=y+13.-5.*control.len() as f64+10.*j as f64;
+    fcf(&mut s,r,yt,control.len())?;
+    text(&mut s,285.,yt+6.5,3.35,"start",&display(&r["measured"]));
+    text(&mut s,319.,yt+6.5,3.35,"start",&display(&r["allowed"]));
+    text(&mut s,354.,yt+6.5,3.35,"start",match val(&r["status"]){"PASS"=>"通过 / PASS","FAIL"=>"超差 / FAIL","REVIEW"=>"复核 / REVIEW",_=>"待检 / PENDING"});
+   }
+  }
+  text(&mut s,15.,273.,3.2,"start","几何框格与首张图纸关联。F 编号为要素索引。测量基准、材料边界及完整尺寸链须人工复核。");
+  text(&mut s,15.,282.,3.2,"start","仅按输入数据筛查。不确定度未填视为 0。测点找正、误差区间与公差带平移量详见 controls.json。");
+  s.push_str("</g>");
+ }
+ s.push_str("</svg>");Ok(s)
+}
+fn cell(s:&str)->String{
+ let quote=if s.trim_start().starts_with(['=','+','-','@']){"'"}else{""};
+ format!("\"{quote}{}\"",s.replace('"',"\"\""))
+}
+fn csv(rows:&[V])->String{
+ let mut out=String::from("\u{feff}编号,段,受控要素,公差类型,理论尺寸,基准顺序,材料条件,尺寸下限_mm,尺寸上限_mm,实测尺寸_mm,基本公差_mm,补偿_mm,允许_mm,实测误差_mm,判定方式,状态\n");
+ for r in rows{
+  let sz=&r["size"];
+  let fields=[r["index"].to_string(),r["segment"].to_string(),cell(val(&r["feature"])),cell(val(&r["label"])),cell(&joined(&r["basic"])),cell(&joined(&r["refs"])),cell(val(&r["modifier"])),display(&sz["min"]),display(&sz["max"]),display(&sz["actual"]),display(&r["tol"]),display(&r["bonus"]),display(&r["allowed"]),display(&r["measured"]),cell(val(&r["method"])),cell(val(&r["status"]))];
+  out.push_str(&fields.join(","));out.push('\n');
+ }
+ out
+}
+pub fn run(tmp:&Path,drawing:&Path,o:&V)->Result<V>{
+ let standard=o["standard"].as_str().ok_or("请选择 ISO 或 ASME 模式")?;
+ require(matches!(standard,"ISO"|"ASME"),"仅支持 ISO 或 ASME 模式")?;
+ let datums=items(&o["datums"],6)?;
+ let mut seen=HashSet::new();
+ for d in datums{
+  keys(d,"id feature size anchor targets")?;
+  for v in items(&d["targets"],3)?{vec3(v)?;}
+  let (id,m)=reference(val(&d["id"]))?;
+  require(m.is_empty()&&seen.insert(id),"基准重名或定义含修饰符")?;
+  label(&d["feature"])?;Size::read(&d["size"])?;
+ }
+ let frames=items(&o["frames"],24)?;
+ require(!frames.is_empty(),"请设置 1 至 24 个公差框格")?;
+ let mut rows=vec![];
+ for (i,f) in frames.iter().enumerate(){rows.extend(evaluate(f,i+1,standard,datums).map_err(|e|format!("框格 F{} · {e}",i+1))?)}
+ let svg=fs::read(drawing.join("drawing.svg"))?;
+ let schedule=schedule(&svg,o,&rows)?;
+ let table=csv(&rows);
+ let count=|status:&str|rows.iter().filter(|r|r["status"]==status).count();
+ let summary=json!({"standard":standard,"drawing":o["drawing"],"count":rows.len(),"pass":count("PASS"),"fail":count("FAIL"),"pending":count("PENDING"),"review":count("REVIEW"),"rows":rows,
+ "warnings":["公差标注与实测筛查，未实现标准的全部规则。尺寸与基准选择须由工程人员核实。","默认测点已对齐，3-2-1 找正、单圆柱基准漂移和复合位置度平移需显式启用。不计算旋转自由度。不确定度未填按 0。REVIEW 与 PENDING 均不可放行。"]});
+ fs::write(tmp.join("tolerance.svg"),schedule)?;
+ fs::write(tmp.join("inspection.csv"),table)?;
+ fs::write(tmp.join("controls.json"),serde_json::to_vec_pretty(&json!({"definition":o,"result":summary}))?)?;
+ Ok(summary)
+}
+
+#[cfg(test)]
+mod tests{
+ use super::*;
+ #[test]
+ fn datum_and_material(){
+  let d=json!([{"id":"A","feature":"底面"}]);
+  let f=json!({"kind":"position","refs":["A"],"feature":"孔","modifier":"MMC","tol":0.05,"basic":[20,30],
+   "size":{"type":"hole","min":8,"max":8.2,"actual":8.05},"points":[[20.03,30.04,0]]});
+  let rows=evaluate(&f,1,"ISO",d.as_array().unwrap()).unwrap();
+  assert_eq!(rows[0]["status"],"PASS");
+  assert!((rows[0]["measured"].as_f64().unwrap()-0.1).abs()<1e-10);
+  assert!((rows[0]["virtual_boundary"].as_f64().unwrap()-7.95).abs()<1e-10);
+  assert!(evaluate(&f,1,"ISO",&[]).is_err());
+ }
+ #[test]
+ fn tilted_plane_width(){
+  let p=[[0.,0.,0.],[1.,0.,1.],[1.,1.,1.],[0.,1.,0.],[0.5,0.5,0.51]];
+  assert!((strip_width(&p,true).unwrap()-0.01/2f64.sqrt()).abs()<1e-10);
+  assert!((strip_width(&[[0.,0.,0.],[5.,0.02,0.],[10.,0.,0.]],false).unwrap()-0.02).abs()<1e-10);
+  assert!(strip_width(&[[1.,2.,3.];4],true).is_err());
+ }
+}
+
+

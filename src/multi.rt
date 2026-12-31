@@ -1,0 +1,360 @@
+#![dialect(Rust)]
+// Nonlinear electrical <-> thermal -> structural coupling on one conforming Hex8 grid.
+// Coordinates mm, energy J, time s. W/(m K), S/m and kg/m³ converted explicitly.
+use crate::{grid::{Grid,Point},elastic::{self,Mesh}};
+type Fallible<T>=Result<T,&'static str>;
+type Matrix=Vec<Vec<(usize,f64)>>;
+#[derive(Clone)]
+pub struct Case {
+    pub rho_tc:f64,pub k_tc:f64,pub young_tc:f64,pub emissivity:f64,pub volts:Option<f64>,pub restrained:bool,pub thermoelastic:bool,
+    pub e:f64,pub nu:f64,pub alpha:f64,pub k:f64,pub density:f64,pub cp:f64,
+    pub sigma:f64,pub amps:f64,pub watts:f64,pub h:f64,
+    pub ambient:f64,pub root:f64,pub tip:Option<f64>,pub reference:f64,
+    pub axis:usize,pub reverse:bool,pub total:Point,pub duration:f64,pub steps:usize
+}
+pub struct Field {
+    pub amps:f64,pub iterations:usize,pub frames:Vec<(f64,Vec<f32>)>,
+    pub mechanics:elastic::Solution, pub voltage:Vec<f64>,pub temperature:Vec<f64>,
+    pub heatflux:Vec<Point>,pub current:Vec<Point>,pub source:Vec<f64>, pub history:Vec<State>,
+    pub ohm:Option<f64>,pub joule:f64,pub amp_error:f64, pub electric_iterations:usize,
+    pub electric_residual:f64,pub thermal_residual:f64, pub thermal_iterations:usize,
+    pub max_imbalance:f64, pub applied:f64
+}
+pub struct State {
+    pub thermo:f64,pub radiant:f64,pub sweep:usize,pub change:f64,pub applied:f64,pub joule:f64,pub amps:f64,
+    pub time:f64,pub min:f64,pub max:f64,pub mean:f64,pub root_out:f64,pub tip_out:f64,
+    pub convection:f64,pub storage:f64,pub balance:f64
+}
+pub fn gauss(step:Point)->impl Iterator<Item=([Point;8],[f64;8])>{
+    (0..8).map(move |q:usize|{
+        let sign=|a:usize,i:usize| if a>>i&1==0{-1.}else{1.};
+        let p=std::array::from_fn(|i|sign(q,i)/3f64.sqrt());
+        let shape=std::array::from_fn(|a|(0..3).map(|i|(1.+sign(a,i)*p[i])*0.5).product());
+        (elastic::grad(step,p),shape)
+    })
+}
+fn dot(a:&[f64],b:&[f64])->f64{a.iter().zip(b).map(|(x,y)|x*y).sum()}
+fn gradient(el:&[usize;8],x:&[f64],g:&[Point;8])->Point{
+    std::array::from_fn(|j|(0..8).map(|a|g[a][j]*(x[el[a]]-x[el[0]])).sum())
+}
+fn conduction(g:&Grid,m:&Mesh,scale:Option<&[f64]>)->Matrix{
+    let vol=g.step.iter().product::<f64>();
+    let mut kel=[[0.;8];8];
+    for (grad,_) in gauss(g.step){
+        for a in 0..8{for b in 0..8{kel[a][b]+=vol*dot(&grad[a],&grad[b])/8.;}}
+    }
+    let mut a:Matrix=(0..m.coords.len()).map(|_|Vec::with_capacity(27)).collect();
+    for (ci,c) in m.nodes.iter().enumerate(){let f=scale.map_or(1.,|s|s[ci]);for (i,&row) in c.iter().enumerate(){for (j,&col) in c.iter().enumerate(){
+        if let Some(v)=a[row].iter_mut().find(|p|p.0==col){v.1+=f*kel[i][j]}else{a[row].push((col,f*kel[i][j]));}
+    }}}
+    a
+}
+// Matrix has zero row sums. Differences prevent cancellation around the ambient temperature.
+fn apply(a:&Matrix,co:f64,d:&[f64],x:&[f64],y:&mut[f64]){
+    for (i,row) in a.iter().enumerate(){
+        y[i]=co*row.iter().map(|&(j,v)|v*(x[j]-x[i])).sum::<f64>()+d[i]*x[i];
+    }
+}
+fn solve_scalar(a:&Matrix,co:f64,d:&[f64],locked:&[bool],x:&mut[f64],b:&[f64])->Fallible<(usize,f64)>{
+    let n=x.len();
+    let mut r=vec![0.;n];
+    apply(a,co,d,x,&mut r);
+    let mut inv=vec![0.;n];
+    for i in 0..n{
+        if locked[i]{r[i]=0.;continue;}
+        r[i]=b[i]-r[i];
+        inv[i]=1./(co*a[i].iter().find(|(j,_)|*j==i).ok_or("标量矩阵主元缺失")?.1+d[i]);
+    }
+    let initial=dot(&r,&r);
+    if initial<=1e-40{return Ok((0,0.))}
+    let mut prev=1.;
+    let mut p=vec![0.;n];let mut ap=p.clone();
+    for k in 1..=1400{
+        let rho=(0..n).map(|i|r[i]*r[i]*inv[i]).sum::<f64>();
+        for i in 0..n{p[i]=r[i]*inv[i]+p[i]*(rho/prev);}
+        apply(a,co,d,&p,&mut ap);
+        let pap=dot(&p,&ap);
+        if !(pap>0. && pap.is_finite()){return Err("标量矩阵不定，检查网格、热边界与电极");}
+        let alpha=rho/pap;
+        for i in 0..n{if !locked[i]{x[i]+=alpha*p[i];r[i]-=alpha*ap[i];}}
+        prev=rho;
+        let rr=(dot(&r,&r)/initial).sqrt();
+        if rr<1e-10{return Ok((k,rr))}
+    }
+    Err("电热迭代未收敛，请检查网格和材料")
+}
+// Assign 1/4 of each exposed facet to each corner for lumped Robin exchange.
+// Fixed-temperature faces exchange with a thermostat; convection is on remaining faces.
+fn exposure(g:&Grid,m:&Mesh,c:&Case)->Vec<f64>{
+    let mut out=vec![0.;m.coords.len()];
+    let stride=[1,g.n[0],g.n[0]*g.n[1]];let mut k=0;
+    for (index,&present) in g.cells.iter().enumerate(){
+        if !present{continue;}
+        for j in 0..3{
+            let i=index/stride[j]%g.n[j];
+            for side in 0..2{
+                let outside=if side==0{i==0}else{i+1==g.n[j]};
+                if outside{
+                    if j==c.axis && ((side==1)==c.reverse || c.tip.is_some()){continue;}
+                }else if g.cells[if side==0{index-stride[j]}else{index+stride[j]}]{continue;}
+                let weight=g.step[(j+1)%3]*g.step[(j+2)%3]*1e-6/4.;
+                for v in 0..8{if (v>>j)&1==side{out[m.nodes[k][v]]+=weight;}}
+            }
+        }
+        k+=1;
+    }
+    out
+}
+fn factors(m:&Mesh,t:&[f64],c:&Case,co:f64,invert:bool)->Fallible<Vec<f64>>{
+    m.nodes.iter().map(|el|{
+        let mean=el.iter().map(|&i|t[i]).sum::<f64>()/8.;
+        let factor=1.+co*(mean-c.reference);
+        if !(0.02..=50.).contains(&factor){return Err("温变物性越过有效范围，请降低激励或核对温度系数");}
+        Ok(if invert{1./factor}else{factor})
+    }).collect()
+}
+struct Electric{
+    volts:Vec<f64>,heat:Vec<f64>,source:Vec<f64>,ohm:Option<f64>,amps:f64,joule:f64,
+    err:f64,iter:usize,res:f64,current:Vec<Point>
+}
+fn electric(g:&Grid,m:&Mesh,c:&Case,base:&Matrix,t:&[f64])->Fallible<Electric>{
+    let n=m.coords.len();let ne=m.nodes.len();
+    let mut field=Electric{volts:vec![0.;n],heat:vec![0.;n],source:vec![0.;ne],ohm:None,amps:0.,joule:0.,
+        err:0.,iter:0,res:0.,current:vec![[0.;3];ne]};
+    if c.amps==0. && c.volts.unwrap_or(0.)==0.{return Ok(field);}
+    if c.sigma<=0.{return Err("施加电流或电压时电导率必须大于零");}
+    let scale=factors(m,t,c,c.rho_tc,true)?;
+    let adjusted;
+    let a=if c.rho_tc==0.{base}else{adjusted=conduction(g,m,Some(&scale));&adjusted};
+    let mut lock=vec![false;n];
+    for &i in &m.fixed{lock[i]=true;}
+    for &i in &m.loaded{lock[i]=true;field.volts[i]=1.;}
+    let sigma=c.sigma*1e-3;
+    let zeros=vec![0.;n];
+    (field.iter,field.res)=solve_scalar(a,sigma,&zeros,&lock,&mut field.volts,&zeros)?;
+    let mut charge=zeros.clone();
+    apply(a,sigma,&zeros,&field.volts,&mut charge);
+    let cond=m.loaded.iter().map(|&i|charge[i]).sum::<f64>();
+    if !(cond.is_finite()&&cond>0.){return Err("电极间没有有效导电路径");}
+    field.ohm=Some(1./cond);
+    let v=c.volts.unwrap_or(c.amps/cond);
+    field.amps=v*cond;
+    field.err=(v*m.fixed.iter().map(|&i|charge[i]).sum::<f64>()+field.amps).abs();
+    for q in &mut field.volts{*q*=v;}
+    let vol=g.step.iter().product::<f64>();
+    for (grad,shape) in gauss(g.step){
+        for (i,el) in m.nodes.iter().enumerate(){
+            let e=gradient(el,&field.volts,&grad);
+            let p=sigma*scale[i]*dot(&e,&e)/8.;
+            field.source[i]+=p;
+            for j in 0..8{field.heat[el[j]]+=p*vol*shape[j];}
+        }
+    }
+    let grad=elastic::grad(g.step,[0.;3]);
+    for (i,el) in m.nodes.iter().enumerate(){field.current[i]=gradient(el,&field.volts,&grad).map(|d|-sigma*scale[i]*d);}
+    field.joule=field.heat.iter().sum::<f64>();
+    if (field.joule-v*field.amps).abs()>1e-6*field.joule.max(1e-9)||field.err>1e-6*field.amps.abs(){
+        return Err("电功率或电流不守恒，检查电极与网格");
+    }
+    Ok(field)
+}
+fn structure(g:&Grid,mut m:Mesh,t:&[f64],c:&Case)->Fallible<elastic::Solution>{
+    let strain:Vec<_>=t.iter().map(|v|c.alpha*1e-6*(v-c.reference)).collect();
+    let factor=factors(&m,t,c,c.young_tc,false)?;
+    if c.restrained{
+        if c.total!=[0.;3]{return Err("双端固定时请将附加力设为零");}
+        m.fixed.extend_from_slice(&m.loaded);
+    }
+    elastic::solve_graded(g,m,c.e,c.nu,c.total,Some(&strain),Some(&factor))
+}
+// Reversible, linearized thermoelastic work. Entropy term T_ref * beta * div(u_dot)
+// is moved to the right-hand side. beta = E * alpha / (1 - 2 nu) in MPa/K.
+// MPa * mm³ = 1e-3 J. The previous converged displacement is held during iteration.
+fn reversible(g:&Grid,m:&Mesh,c:&Case,t:&[f64],last:&[Point],dt:f64,rhs:&mut [f64])->Fallible<(Vec<Point>,f64)>{
+    let state=structure(g,Mesh{coords:m.coords.clone(),nodes:m.nodes.clone(),fixed:m.fixed.clone(),loaded:m.loaded.clone(),faces:m.faces.clone()},t,c)?;
+    let u=state.displacement;
+    let scale=factors(m,t,c,c.young_tc,false)?;
+    let beta=c.e*c.alpha*1e-6/(1.-2.*c.nu);
+    let coef=-(c.reference+273.15)*beta*1e-3*g.step.iter().product::<f64>()/(8.*dt);
+    let mut sum=0.;
+    for (grad,shape) in gauss(g.step){
+        for (e,el) in m.nodes.iter().enumerate(){
+            let mut d=0.;
+            for a in 0..8{for j in 0..3{d+=grad[a][j]*(u[el[a]][j]-last[el[a]][j]);}}
+            let q=coef*scale[e]*d;
+            for a in 0..8{rhs[el[a]]+=q*shape[a];}
+            sum+=q;
+        }
+    }
+    Ok((u,sum))
+}
+pub fn solve(g:&Grid,c:&Case)->Fallible<Field>{
+    let m=elastic::topology(g,c.axis,c.reverse)?;
+    if c.thermoelastic && (c.duration<=0.||c.steps>30||m.nodes.len()>5000){
+        return Err("热弹性反馈需瞬态分析，每轮最多 30 步、5000 单元，时间对照时初始最多 15 步");
+    }
+    let n=m.coords.len();
+    let vol=g.step.iter().product::<f64>();
+    let base=conduction(g,&m,None);
+    let mut lock=vec![false;n];
+    for &i in &m.fixed{lock[i]=true;}
+    let area=exposure(g,&m,c);
+    let mut volume=vec![0.;n];
+    for el in &m.nodes{for &i in el{volume[i]+=vol/8.;}}
+    let dt=c.duration/c.steps as f64;
+    let mass=if dt>0.{c.density*c.cp*1e-9/dt}else{0.};
+    let mut t=vec![c.reference;n];
+    let mut history=Vec::new();
+    let mut thermal_residual=0f64;let mut thermal_iterations=0;let mut max_imbalance=0f64;
+    let mut el_res=0f64;let mut el_iter=0;
+    let mut power=None;
+    let driven=c.amps!=0.||c.volts.unwrap_or(0.)!=0.;
+    let feedback=c.rho_tc!=0. && driven;
+    let mut last_u=vec![[0.;3];n];
+    let nonlinear=c.thermoelastic || feedback || c.k_tc!=0. || c.emissivity>0.;
+    let mut iterations=0usize;
+    let mut frames=Vec::new();
+    // Every Picard sweep keeps the previous *physical* time level unchanged.
+    for k in 1..=c.steps{
+        let old=t.clone();
+        for &i in &m.fixed{t[i]=c.root;}
+        if let Some(tip)=c.tip{for &i in &m.loaded{lock[i]=true;t[i]=tip;}}
+        let mut last=f64::INFINITY;let mut relax=1f64;
+        for sweep in 1..=60{
+            iterations+=1;
+            if iterations*m.nodes.len()>(if c.thermoelastic{260000}else{4200000}){return Err("非线性迭代预算用尽，请降低网格或时间步数");}
+            let guess=t.clone();
+            if feedback || power.is_none(){
+                let e=electric(g,&m,c,&base,&guess)?;
+                el_iter+=e.iter;el_res=el_res.max(e.res);power=Some(e);
+            }
+            let e=power.as_ref().ok_or("电热求解失败")?;
+            let mut rhs=e.heat.clone();
+            let (u,thermo)=if c.thermoelastic{reversible(g,&m,c,&guess,&last_u,dt,&mut rhs)?}else{(Vec::new(),0.)};
+            let applied=e.joule+c.watts+thermo;
+            for &i in &m.faces{rhs[i]+=c.watts/m.faces.len() as f64;}
+            let mut diag=vec![0.;n];let ambient=c.ambient+273.15;
+            let radiation=|x:f64|{
+                let u=x+273.15;
+                c.emissivity*5.670374419e-8*(u+ambient)*(u*u+ambient*ambient)
+            };
+            for i in 0..n{
+                let exchange=area[i]*(c.h+radiation(guess[i]));
+                diag[i]=exchange+mass*volume[i];rhs[i]+=exchange*c.ambient+mass*volume[i]*old[i];
+            }
+            let adjusted;
+            let a=if c.k_tc==0.{&base}else{
+                let scale=factors(&m,&guess,c,c.k_tc,false)?;
+                adjusted=conduction(g,&m,Some(&scale));&adjusted
+            };
+            let (steps,res)=solve_scalar(a,c.k*1e-3,&diag,&lock,&mut t,&rhs)?;
+            thermal_residual=thermal_residual.max(res);thermal_iterations+=steps;
+            if t.iter().any(|v|!v.is_finite()||!(-273.15..=3500.).contains(v)){return Err("预测温度超出求解范围，请复核电流、功率、材料与散热");}
+            let change=if nonlinear{(0..n).map(|i|(t[i]-guess[i]).abs()).fold(0.,f64::max)}else{0.};
+            if change>1e-7{
+                if sweep==60{return Err("电热反馈未收敛，请检查热失控、材料系数或时间步长");}
+                if change>0.95*last{relax=(relax*0.6).max(0.25);}
+                else if change<0.4*last{relax=(relax*1.2).min(1.);}
+                for j in 0..n{t[j]=guess[j]+relax*(t[j]-guess[j]);}
+                last=change;continue;
+            }
+            let mut residual=vec![0.;n];
+            apply(a,c.k*1e-3,&diag,&t,&mut residual);
+            let out=|idx:&[usize]|idx.iter().map(|&i|rhs[i]-residual[i]).sum::<f64>();
+            let root_out=out(&m.fixed); let tip_out=if c.tip.is_some(){out(&m.loaded)}else{0.};
+            let convection=(0..n).map(|i|area[i]*c.h*(t[i]-c.ambient)).sum::<f64>();
+            let radiant=(0..n).map(|i|area[i]*radiation(t[i])*(t[i]-c.ambient)).sum::<f64>();
+            let storage=(0..n).map(|i|volume[i]*mass*(t[i]-old[i])).sum::<f64>();
+            let balance=applied-storage-convection-radiant-root_out-tip_out;
+            max_imbalance=max_imbalance.max(balance.abs());
+            let mean=dot(&volume,&t)/(vol*m.nodes.len() as f64);
+            let min=t.iter().copied().fold(f64::INFINITY,f64::min);
+            let max=t.iter().copied().fold(f64::NEG_INFINITY,f64::max);
+            let scale=applied.abs()+convection.abs()+radiant.abs()+storage.abs()+root_out.abs()+tip_out.abs();
+            if balance.abs()>1e-6*scale.max(0.1){return Err("热功率平衡误差过大，请复核边界、时间步长与网格");}
+            if c.thermoelastic{last_u=u;}
+            history.push(State{thermo,time:k as f64*dt,min,max,mean,root_out,tip_out,convection,storage,balance,
+                radiant,sweep,change,applied,joule:e.joule,amps:e.amps});
+            if c.duration>0. && (k==1||k==c.steps||k%((c.steps+11)/12)==0){
+                frames.push((k as f64*dt,t.iter().map(|x|*x as f32).collect()));
+            }
+            break;
+        }
+    }
+    let scale=factors(&m,&t,c,c.k_tc,false)?;
+    let grad=elastic::grad(g.step,[0.;3]);
+    let heatflux=m.nodes.iter().enumerate().map(|(i,el)|gradient(el,&t,&grad).map(|d|-c.k*scale[i]*1e-3*d)).collect();
+    let mechanics=structure(g,m,&t,c)?;
+    let applied=history.last().ok_or("缺少热分析结果")?.applied;
+    let e=power.ok_or("缺少最终电场")?;
+    Ok(Field{mechanics,voltage:e.volts,temperature:t,heatflux,current:e.current,source:e.source,
+        history,ohm:e.ohm,joule:e.joule,amp_error:e.err,amps:e.amps,iterations,frames,
+        electric_iterations:el_iter,electric_residual:el_res,thermal_residual,thermal_iterations,max_imbalance,applied})
+}
+#[cfg(test)]
+mod tests{
+    use super::*;
+    fn block()->Grid{
+        Grid{origin:[0.;3],n:[16,4,4],step:[2.5;3],cells:vec![true;256],tops:vec![10.;64]}
+    }
+    fn sample()->Case{
+        Case{thermoelastic:false,rho_tc:0.,k_tc:0.,young_tc:0.,emissivity:0.,volts:None,restrained:false,e:200000.,nu:0.,alpha:12.,k:50.,density:7800.,cp:500.,sigma:1e7,amps:0.,watts:1.25,
+            h:0.,ambient:20.,root:20.,tip:None,reference:20.,axis:0,reverse:false,total:[0.;3],duration:0.,steps:1}
+    }
+    #[test]fn rod_linear(){
+        let r=solve(&block(),&sample()).unwrap();
+        let s=&r.mechanics;
+        for (x,t) in s.coords.iter().zip(r.temperature){assert!((t-20.-x[0]/4.).abs()<1e-8);}
+        assert!((r.history[0].root_out-1.25).abs()<1e-7);
+        assert!((s.mean_tip[0]-0.0024).abs()<1e-9);
+        assert!(s.reaction.iter().all(|f|f.abs()<1e-5));
+    }
+    #[test]fn rod_dc(){
+        let r=solve(&block(),&Case{amps:1000.,watts:0.,tip:Some(20.),..sample()}).unwrap();
+        assert!((r.ohm.unwrap()-4e-5).abs()<1e-10 && (r.joule-40.).abs()<1e-8);
+        for (x,t) in r.mechanics.coords.iter().zip(r.temperature){
+            assert!((t-20.-x[0]*(40.-x[0])*0.1).abs()<1e-7);
+        }
+        assert!((r.history[0].root_out-20.).abs()<1e-6 && (r.history[0].tip_out-20.).abs()<1e-6);
+        assert!(r.current.iter().all(|j|(j[0]+10.).abs()<1e-8));
+    }
+    #[test]fn transient_against_fourier(){
+        let r=solve(&block(),&Case{watts:0.,tip:Some(100.),duration:40.,steps:60,..sample()}).unwrap();
+        let mid=r.mechanics.coords.iter().position(|x|x[0]==20.).unwrap();
+        let pi=std::f64::consts::PI;
+        let expected=60.-160./pi*(-pi*pi*50.*40./(7800.*500.*0.04*0.04)).exp();
+        assert!((r.temperature[mid]-expected).abs()<0.3);
+        assert!(r.max_imbalance<1e-6 && r.history.len()==60);
+    }
+
+    #[test]fn kirchhoff_conductivity(){
+        let r=solve(&block(),&Case{k_tc:0.01,..sample()}).unwrap();
+        let dt=r.history[0].max-20.;
+        assert!((dt+0.005*dt*dt-10.).abs()<1e-6);
+    }
+    #[test]fn dc_nonlinear(){
+        let r=solve(&block(),&Case{amps:1000.,rho_tc:0.004,watts:0.,tip:Some(20.),..sample()}).unwrap();
+        let exact=20.+(1./(0.0008f64.sqrt()*20.).cos()-1.)/0.004;
+        assert!((r.history[0].max-exact).abs()<0.1);
+        assert!(r.joule>40. && r.iterations>1);
+    }
+    #[test]fn graded_and_restrained(){
+        let c=Case{root:60.,tip:Some(60.),watts:0.,young_tc:-0.001,restrained:true,..sample()};
+        let r=solve(&block(),&c).unwrap();
+        let sx=r.mechanics.stress.iter().map(|s|s[0]).sum::<f64>()/r.mechanics.stress.len() as f64;
+        assert!((sx+200000.*0.96*40.*12e-6).abs()<1e-5);
+    }
+    #[test]fn reversible_cooling(){
+        let c=Case{watts:0.,duration:0.01,steps:1,total:[1000.,0.,0.],thermoelastic:true,..sample()};
+        let r=solve(&block(),&c).unwrap();
+        let t=&r.history[0];
+        assert!(t.min<20. && t.thermo<0. && t.balance.abs()<1e-6 && t.sweep>1);
+        let expected=293.15*12e-6*1e7/(7800.*500.+3.*293.15*200e9*12e-6*12e-6);
+        assert!((20.-r.temperature[r.mechanics.loaded[0]]-expected).abs()<1e-5);
+    }
+    #[test]fn no_excitations(){
+        let r=solve(&block(),&Case{watts:0.,duration:1.,steps:3,h:8.,..sample()}).unwrap();
+        assert!(r.mechanics.mises.iter().all(|v|*v<1e-6));
+        assert!(r.max_imbalance<1e-7);
+    }
+}

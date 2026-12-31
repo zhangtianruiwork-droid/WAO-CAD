@@ -1,0 +1,104 @@
+/* Parametric sketch editor */
+#workspace-links{display:flex;height:100%;align-items:center}
+.sketch-start{color:var(--blue);background:#edf4ff;font-weight:600}
+#workspace{display:inline-flex}
+.orientation{padding:10px 0 0;color:var(--muted)}
+.orientation summary,#skCoords summary{font-size:12px;cursor:pointer}
+#editor .studio-params{font:12px/1.6 Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+#sketchDialog{width:min(1320px,97vw);max-width:none;height:min(880px,94vh);max-height:none;overflow:hidden}
+#sketchDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#sketchDialog.working{pointer-events:none;cursor:wait}
+#sketchDialog.working #skFoot button{opacity:.5}
+#sketchDialog .head{gap:12px;height:51px}
+#sketchDialog .head button{font-size:13px;font-weight:400;padding:5px 8px}
+#skLayout{display:grid;grid-template-columns:minmax(0,1fr) 315px;min-height:0}
+#skLeft{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0}
+#skTools,#skFoot{display:flex;align-items:center;padding:9px 12px;gap:6px;flex-wrap:wrap}
+#skTools{border-bottom:1px solid var(--line)}
+#skTools select{width:auto;font-size:12px;padding:5px 6px;height:30px}
+#skTools button{padding:6px 10px}
+#skFoot{border-top:1px solid var(--line);gap:8px;padding:13px 16px}
+#skMessage{flex:1;max-height:58px;overflow:auto;overflow-wrap:anywhere;font-size:12px}
+#skInfo{font:12px/1.6 Consolas,'Microsoft YaHei',sans-serif;padding:5px 16px;border-top:1px solid var(--line);color:var(--text2)}
+#skDesk{position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse 85% 85% at 50% 50%,#fff,#eef4fc)}
+#skCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none}
+#skCanvas text{pointer-events:none;text-anchor:middle;paint-order:stroke;stroke:white;stroke-width:4px;stroke-linejoin:round;font:12px Consolas,monospace;fill:#45597a}
+#skCanvas .number{font-weight:bold;text-anchor:start;font-size:11px}
+#skCanvas .axisText{font-weight:bold;fill:#637a9c}
+#skCanvas .axisX{stroke:#e79784;stroke-width:1.2}
+#skCanvas .axisY{stroke:#66b595;stroke-width:1.2}
+#skCanvas .guide{stroke:#a7b8d1;stroke-dasharray:3 4}
+#skCanvas .shape{stroke:#195acb;stroke-width:2.3;fill:#2466de11;stroke-linejoin:round}
+#skCanvas .drawing{stroke-dasharray:6 3}
+#skCanvas .edgePick{stroke:transparent;stroke-width:12;cursor:pointer}
+#skCanvas .edgePick:hover{stroke:#2568e52e}
+#skCanvas .skPoint{cursor:grab}
+#skCanvas .dot{fill:white;stroke:#195acb;stroke-width:2.5}
+#skCanvas .pick{fill:transparent}
+#skCanvas .fixed .dot{fill:#087967;stroke:white}
+#skCanvas .selected .dot,#skCanvas .skPoint:hover .dot{fill:#e48519;stroke:white}
+#skCanvas .halo{fill:#ef8e1c38}
+#skCanvas .highlight{stroke:#ef8e1c;stroke-width:3}
+#skCanvas .relation{stroke:#df841c;stroke-width:1.8;stroke-dasharray:5 5;pointer-events:none}
+#skBadge,#skHelp{pointer-events:none;position:absolute;left:14px;padding:6px 10px;background:#ffffffec;border:1px solid #dde5f0;box-shadow:0 2px 6px #29394d09;border-radius:6px;font-size:12px}
+#skBadge{top:12px;font-weight:600}
+#skHelp{bottom:12px;color:var(--text2);max-width:calc(100% - 28px)}
+#skInspector{overflow-y:auto;min-width:0;min-height:0;border-left:1px solid var(--line)}
+.skGroup{border-bottom:1px solid var(--line);padding:14px 15px}
+.skGroup h3{font-size:13px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+.skGroup span,.skGroup small,.skGroup p{color:#596e88;font-size:12px;font-weight:400}
+.skGroup p{line-height:1.6;margin:6px 0}
+#skSelected{font-size:12px;color:#195acb;margin:5px 0 10px}
+.skGroup label{font-size:12px;min-width:0;color:var(--text2)}
+.skGroup select,.skGroup input:not([type=range]){font-size:13px;padding:6px;height:31px}
+.skGroup input:not([type=range]){font-family:Consolas,monospace}
+.skGroup label input,.skGroup label select{margin-top:3px}
+.skGroup button:not(.full){padding:4px 5px;font-size:12px}
+.skGroup [data-tool=clearRefs]{color:var(--blue)}
+.skGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.skRef{display:flex;align-items:center;gap:5px;margin:6px 0}
+.skRef label{flex:1}
+.skRef span{min-width:20px}
+.skRel{padding:4px 6px;border-radius:5px;margin:2px 0}
+.skRel:hover{background:var(--soft)}
+.skRel>div:first-child{display:flex;justify-content:space-between;align-items:center}
+.skRel [data-rel-select]{font-weight:600;display:block;text-align:left;max-width:94%;white-space:normal}
+.skRel [data-rel-select] small{font-size:11px}
+.skRel.on{background:#e6efff}
+.skRel.fail{background:#fff1ee;color:var(--bad)}
+.skRel.fail button{color:var(--bad)}
+.skRel [data-del]{font-size:16px!important}
+.skRel [data-del]:hover{background:#fff1ee;color:var(--bad)}
+#skCoords summary{font-size:13px;font-weight:600}
+#skPoints button{font-family:Consolas,monospace}
+nav .quick-engineering{display:none}
+@media(max-width:1630px){#workspace-links{display:none}#workspace{display:inline-flex}nav .quick-engineering{display:flex}}
+@media(max-width:845px){nav .wide [data-act=verify]{display:none}}
+@media(max-width:590px){nav .quick-engineering{display:none}}
+@media(max-width:930px){
+ #skLayout{grid-template-columns:minmax(0,1fr) 282px}
+ #skTools{gap:3px}
+ #skTools button{padding:4px 5px}
+}
+@media(max-width:740px){
+ #skLayout{grid-template-columns:1fr;grid-template-rows:58% 42%}
+ #skInspector{border-left:none;border-top:1px solid var(--line)}
+ #skInfo{display:none}
+ #sketchDialog .head span{display:none}
+ #sketchDialog .head{gap:2px;padding:0 8px}
+ #skFoot{padding:7px}
+ #skBadge,#skHelp{font-size:11px}
+}
+@media(max-width:520px){
+ nav .tab,nav .sep,#workspace .ico:last-child{display:none}
+ #sketchDialog .head{font-size:13px}
+ #sketchDialog .head button{font-size:12px}
+ #skFoot{gap:4px}
+ #skFoot button{padding:6px}
+ #skMessage:not(:empty){flex-basis:100%}
+ #skTools{padding:5px 8px}
+}
+
+
+@media(max-width:950px){header #native-entry{display:none}}
+

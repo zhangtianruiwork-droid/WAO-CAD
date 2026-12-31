@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAO CAD · 空间机构</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="linkage.css"><link rel="stylesheet" href="spatial.css"></head>
+<body data-space="true">
+<header>
+ <a class="brand" href="studio.html"><img src="favicon.svg" alt="">WAO CAD</a><span class="sep"></span>
+ <div class="project"><strong id="title">空间机构</strong><button id="revision" data-op="history">草稿</button></div>
+ <div class="grow"></div><div id="local"><span></span>本机项目</div>
+ <button data-op="new" title="切换机构模板"><i data-icon="Plus"></i><span>新建</span></button>
+ <button data-op="open" title="打开机构"><i data-icon="Database"></i><span>打开</span></button>
+ <button data-op="json" title="编辑全量机构与拓扑"><i data-icon="SquareTerminal"></i><span>设计 JSON</span></button>
+ <button data-op="export" title="导出结果"><i data-icon="Download"></i><span>导出</span></button>
+ <button data-op="save" class="primary"><i data-icon="Save"></i>保存机构</button>
+</header>
+<nav>
+ <button data-op="left" title="切换参数"><i data-icon="PanelLeft"></i></button><span class="sep"></span>
+ <a class="btn" href="studio.html"><i data-icon="Box"></i>零件</a>
+ <a class="btn" href="assembly.html"><i data-icon="Boxes"></i>装配</a>
+ <a class="btn" href="linkage.html">平面机构</a>
+ <button data-page="linkage" class="active"><i data-icon="Workflow"></i>空间机构</button>
+ <span class="sep"></span>
+ <button data-op="bind" title="绑定真实零件"><i data-icon="Layers"></i><span>绑定零件</span></button>
+ <button data-op="check" title="OCCT 采样干涉检查"><i data-icon="Scan"></i><span>干涉检查</span></button>
+ <div class="grow"></div><button data-op="right" title="切换结果"><i data-icon="PanelRight"></i></button>
+</nav>
+<main>
+ <aside id="tree">
+  <div class="head">机构参数 <button data-op="new" title="更换模板"><i data-icon="LayoutGrid"></i></button></div>
+  <div class="scroll" id="form"></div>
+  <div class="actionbar"><div id="dirty"></div><button class="primary full" data-op="solve"><i data-icon="RefreshCw"></i>重新求解</button></div>
+ </aside>
+ <section id="stage">
+  <div id="hud"><div class="pill" id="stamp">空间机构</div><button class="pill" data-op="trails">轨迹显示</button></div>
+  <div id="view"><canvas id="solid" aria-label="左键旋转、右键平移、滚轮缩放"></canvas><svg id="diagram" role="img" aria-label="机构连杆、轨迹和固定基准"></svg></div>
+  <div id="corner"><button data-camera="iso">等轴测</button><button data-camera="xy">顶</button><button data-camera="xz">前</button><button data-camera="yz">右</button></div><div id="msg" hidden role="status"></div>
+  <div id="motion">
+   <button data-op="play" class="primary" id="play">播放</button>
+   <button data-op="prev" title="上一帧">‹</button>
+   <input id="position" type="range" min="0" max="1" value="0" aria-label="驱动位置">
+   <button data-op="next" title="下一帧">›</button>
+   <b id="deg">0°</b>
+   <select id="rate" aria-label="播放倍率"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+  </div>
+ </section>
+ <aside id="properties">
+  <div class="head">运动与逆动力学<button data-op="right" title="隐藏面板"><i data-icon="PanelRight"></i></button></div>
+  <div class="scroll">
+   <div class="block"><div id="quality"></div><div id="alerts"></div></div>
+   <div class="block">
+    <div class="sectionhead">观测点<select id="observe" aria-label="观测点"></select></div>
+    <div id="readout"></div>
+    <div class="sectionhead plotTitle">运动曲线<select id="metric" aria-label="曲线"><option value="torque">驱动力矩</option><option value="power">轴功率</option><option value="s">速度模长</option><option value="a">加速度模长</option><option value="x">X 坐标</option><option value="y">Y 坐标</option><option value="z">Z 坐标</option></select></div>
+    <svg id="plot" viewBox="0 0 250 110" aria-label="随曲柄角变化的运动曲线"></svg>
+    <div class="line" id="range"></div>
+   </div>
+   <div id="collision" class="block"></div>
+   <div class="block"><div class="sectionhead">实体零件<button class="outline" data-op="bind">配置</button></div><div id="parts"></div>
+   <p>本页显示理想化杆系，球铰和导向为示意。保存后，在通用装配中打开相同编号可查看三维实体和干涉姿态。</p></div>
+  </div>
+ </aside>
+</main>
+<footer><span id="status">加载本机求解器…</span><div class="grow"></div><span>XYZ · mm · s · N·m</span></footer>
+<div id="busy" hidden><div><img src="favicon.svg" alt=""><span></span></div></div>
+<dialog><div class="head"><b id="modalTitle"></b><button data-op="close" title="关闭"><i data-icon="X"></i></button></div><div class="content"><div id="body"></div><div id="error" hidden class="notice bad"></div><p id="progress" hidden></p></div></dialog>
+<script type="module" src="linkage.js"></script>
+</body></html>

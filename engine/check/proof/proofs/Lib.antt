@@ -1,0 +1,2 @@
+-- Use the upstream default tactic. Native proof is a separate research task.
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic

@@ -1,0 +1,210 @@
+#![dialect(Rust)]
+// Fixed, offline three-axis templates. Never send files to a machine or emit user text.
+// Coordinates and offsets in mm. All moves use bounded linear feed, including transfers.
+use std::{fmt::Write as _,fs,path::Path};
+use serde_json::{json,Value as V};
+use sha2::{Digest,Sha256};
+use crate::Result;
+type Point=[f64;3];
+type Bounds=[f64;6];
+const EPS:f64=0.00011;
+fn num(o:&V,key:&str,lo:f64,hi:f64)->Result<f64>{
+    Ok(o[key].as_f64().filter(|x|x.is_finite() && (lo..=hi).contains(x))
+        .ok_or_else(||format!("{key} 必须是 {lo} 至 {hi} 的有限数"))?)
+}
+fn int(o:&V,key:&str,lo:f64,hi:f64)->Result<u32>{
+    let x=num(o,key,lo,hi)?;
+    if x.fract()!=0.{return Err(format!("{key} 需要整数").into());}
+    Ok(x as u32)
+}
+fn bounded<const N:usize>(v:&V,what:&str)->Result<[f64;N]>{
+    let err=||format!("{what} 须为 {N} 个绝对值不超过 100000 的毫米数值");
+    let a=v.as_array().filter(|a|a.len()==N).ok_or_else(err)?;
+    let mut out=[0.;N];
+    for (i,value) in a.iter().enumerate(){out[i]=value.as_f64().filter(|x|x.is_finite()&&x.abs()<=100000.).ok_or_else(err)?;}
+    Ok(out)
+}
+fn bounds(v:&V,what:&str)->Result<Bounds>{
+    let b:Bounds=bounded(v,what)?;
+    if (0..3).any(|j|b[j]>=b[j+3]){return Err(format!("{what} 上限须严格大于下限").into());}
+    Ok(b)
+}
+fn read(folder:&Path,file:&str)->Result<V>{
+    let p=folder.join(file);
+    if fs::metadata(&p)?.len()>16*1024*1024{return Err("CAM 数据过大".into());}
+    Ok(serde_json::from_slice(&fs::read(p)?)?)
+}
+// Closed slab intersection, including corners and contacts. Minkowski difference
+// conservatively bounds the round flute/shank by a square, and the holder extends
+// indefinitely towards +Z. Endpoint checks alone would miss a box inside a pass.
+fn hit(a:Point,b:Point,fixture:Bounds,radius:f64,base:f64,top:f64,gap:f64)->bool{
+    let mut enter=0f64;
+    let mut exit=1f64;
+    for i in 0..3{
+        let lo=fixture[i]-gap-if i==2{top}else{radius};
+        let hi=fixture[i+3]+gap-if i==2{base}else{-radius};
+        let d=b[i]-a[i];
+        if d.abs()<1e-12{
+            if a[i]<lo||a[i]>hi{return false;}
+        }else{
+            let p=(lo-a[i])/d;
+            let q=(hi-a[i])/d;
+            enter=enter.max(p.min(q));
+            exit=exit.min(p.max(q));
+            if enter>exit{return false;}
+        }
+    }
+    true
+}
+fn quantized(v:f64)->f64{
+    let x=(v*10000.).round()/10000.;
+    if x==0.{0.}else{x}
+}
+fn rate(v:f64)->f64{(v*1000.).floor()/1000.}
+fn check_motion(prev:Option<(u8,Point)>,kind:u8,b:Point,safe:f64,stock:Bounds)->bool{
+    if kind>3 || (0..3).any(|i|b[i]<stock[i]-EPS||b[i]>(if i==2{safe}else{stock[i+3]})+EPS){return false;}
+    if (kind==0||kind==3)&&b[2]!=safe{return false;}
+    let Some((last,a))=prev else{return kind==0};
+    if a==b{return false;}
+    let vertical=a[0]==b[0] && a[1]==b[1];
+    match kind{
+        0=>last==3 && a[2]==safe,
+        1=>matches!(last,0|3) && vertical && a[2]==safe && b[2]<stock[5],
+        2=>last==1 && a[2]==b[2] && a[1]==b[1] && a[0]!=b[0],
+        3=>last==2 && vertical && b[2]>a[2],
+        _=>false
+    }
+}
+pub fn run(tmp:&Path,cam:&Path,part:&Path,o:&V)->Result<V>{
+    let controller=o["controller"].as_str().filter(|s|matches!(*s,"linuxcnc"|"grbl"))
+        .ok_or("仅支持 linuxcnc 或 grbl")?;
+    let rpm=int(o,"rpm",1.,200000.)?;
+    let maxrpm=int(o,"maxrpm",1.,200000.)?;
+    if rpm>maxrpm{return Err("指定转速超过机床上限".into());}
+    let maxfeed=num(o,"maxfeed",1.,200000.)?;
+    let clamp=num(o,"clamp",0.,1000.)?;
+    let limits=bounds(&o["limits"],"机床刀尖行程")?;
+    let offset:Point=bounded(&o["offset"],"G54 偏置")?;
+    let boxes:Vec<Bounds>=o["boxes"].as_array().filter(|a|a.len()<=64)
+        .ok_or("请提供最多 64 个夹具包围盒；无夹具须明确传入空数组")?.iter()
+        .map(|v|bounds(v,"夹具包围盒")).collect::<Result<_>>()?;
+    let tool=&o["tool"];
+    if !tool.as_object().is_some_and(|p|p.len()==4){return Err("刀具需要 number、diameter、stickout、holder 四个参数".into());}
+    let no=int(tool,"number",1.,99.)?;
+    let dia=num(tool,"diameter",0.1,500.)?;
+    let holder=num(tool,"holder",dia,1000.)?;
+    let stick=num(tool,"stickout",0.1,2000.)?;
+    let data=read(cam,"field.json")?;
+    let record=read(cam,"result.json")?;
+    if record["mode"]!="cam" || !o["cam"].is_string() || record["job"]!=o["cam"]{return Err("CAM 归档编号不符".into());}
+    if (num(&data,"tool",0.1,500.)?-dia).abs()>1e-8{return Err("所选刀具直径与原 CAM 刀路不一致".into());}
+    let stock=bounds(&data["stock"],"毛坯")?;
+    let safe=quantized(num(&data,"safe",-100000.,100000.)?);
+    if safe<=stock[5]+EPS{return Err("安全平面必须高于毛坯".into());}
+    let opts=&record["options"];
+    let feed=crate::studies::number(opts,"feed",500.,1.,100000.)?;
+    let plunge=crate::studies::number(opts,"plunge",120.,1.,100000.)?;
+    let requested=crate::studies::number(opts,"rapid",2400.,1.,100000.)?;
+    if feed>maxfeed||plunge>maxfeed{return Err("切削或下刀进给超过机床上限".into());}
+    let transit=rate(requested.min(maxfeed));
+    let rates=[transit,rate(plunge),rate(feed),transit];
+    let moves:Vec<(u8,Point)>=serde_json::from_value(data["moves"].clone())?;
+    if !(4..=72000).contains(&moves.len()) || moves.last().unwrap().0!=3
+      || record["summary"]["points"].as_u64()!=Some(moves.len() as u64){
+        return Err("刀位点数或末尾退刀不完整".into());
+    }
+    let mut machine=[f64::INFINITY,f64::INFINITY,f64::INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY,f64::NEG_INFINITY];
+    let mut previous:Option<(u8,Point)>=None;
+    let first=moves[0].1.map(quantized);
+    let mut cutting=0usize;
+    let mut minutes=0.;
+    let mut error=0f64;
+    let mut nc=String::new();
+    writeln!(nc,"(WAO OFFLINE REVIEW ONLY - {} - 3 AXIS MILL)",if controller=="linuxcnc"{"LINUXCNC"}else{"GRBL 1.1"})?;
+    writeln!(nc,"(MANUALLY PRELOAD T{no} FLAT D{dia:.4} MM - TOOL TIP G54 ZERO)")?;
+    writeln!(nc,"(REQUIRE G54 START X{:.4} Y{:.4} Z{:.4})",first[0],first[1],first[2])?;
+    nc.push_str("(NO G52 OR G92 OFFSET - CHECK CLEARANCE AND SPINDLE BEFORE RUN)\nM5\nM9\nG17 G21 G40 G49 G54 G80 G90 G94\n");
+    if controller=="linuxcnc"{nc.push_str("G61.1\n");}
+    writeln!(nc,"M0\nS{rpm} M3\nG4 P3")?;
+    for (i,&(kind,raw)) in moves.iter().enumerate(){
+        if raw.iter().any(|v|!v.is_finite()||v.abs()>100000.){return Err("刀位坐标无效".into());}
+        let b=raw.map(quantized);
+        let ix=i+1;
+        if !check_motion(previous,kind,b,safe,stock){
+            return Err(format!("第 {ix} 点的运动类型、层高或进退刀不合法，或舍入后零长度").into());
+        }
+        let a=previous.map_or(b,|t|t.1);
+        let mut precision=EPS;
+        for j in 0..3{
+            error=error.max((b[j]-raw[j]).abs());
+            let target=b[j]+offset[j];
+            let tol=EPS+f64::from(f32::EPSILON)*(a[j].abs().max(b[j].abs())+offset[j].abs())*2.;
+            precision=precision.max(tol);
+            if target<limits[j]+tol||target>limits[j+3]-tol{
+                return Err(format!("第 {ix} 点超出 {} 轴刀尖行程或过于接近边界",["X","Y","Z"][j]).into());
+            }
+            machine[j]=machine[j].min(target);
+            machine[j+3]=machine[j+3].max(target);
+        }
+        if hit(a,b,stock,holder/2.,stick,f64::INFINITY,clamp+precision){
+            return Err(format!("第 {ix} 点前刀柄可能碰毛坯，请核对伸出长度与净距").into());
+        }
+        for (j,&fixture) in boxes.iter().enumerate(){
+            let gap=clamp+precision;
+            if hit(a,b,fixture,dia/2.,0.,stick,gap) || hit(a,b,fixture,holder/2.,stick,f64::INFINITY,gap){
+                return Err(format!("第 {ix} 点前刀具或刀柄侵入夹具 {} 的保护区",j+1).into());
+            }
+        }
+        if kind==2{cutting+=1;}
+        let speed=rates[kind as usize];
+        minutes+=(a[0]-b[0]).hypot(a[1]-b[1]).hypot(a[2]-b[2])/speed;
+        writeln!(nc,"G1 X{:.4} Y{:.4} Z{:.4} F{speed:.3}",b[0],b[1],b[2])?;
+        previous=Some((kind,b));
+    }
+    if cutting==0 || record["summary"]["passes"].as_u64()!=Some(cutting as u64){return Err("切削段数量不符".into());}
+    nc.push_str("M5\nM9\nM2\n");
+    if !nc.is_ascii()||nc.lines().any(|x|x.len()>78){return Err("程序行长超出控制器配置范围".into());}
+    let replay=crate::replay::verify(tmp,part,o,&nc,&moves,stock)?;
+    let mut warnings=vec![
+        "仅生成可执行文本供离线审阅。未发送至机床。必须由有资质人员按实际机床、刀具与工装复核，并独立仿真和空运行。",
+        "要求预装刀、按刀尖建立 G54、清除额外坐标偏置与补偿，并预先到达指定起点。起点之前和程序结束后不检查运动。",
+        "M0 暂停后启动主轴，等待 3 秒不代表达到转速。切削、退刀及转移均用 G1，未模拟控制器前瞻、圆滑、机床动力学或倍率。",
+        "内置复读器仅核对本模板，运动时间按逐段停稳估计；材料去除与过切使用高度采样。未覆盖排屑、挠度、切削负荷和机床结构。"
+    ];
+    if o.get("machine").is_none(){warnings.push("未指定机床动态参数，按示例加速度与全长刃刀具估算。");}
+    if boxes.is_empty(){warnings.push("夹具列表为空，未检查任何实际装夹物。");}
+    if requested>maxfeed{warnings.push("转移与退刀进给已按机床最大进给下调。");}
+    if controller=="grbl"{warnings.push("仅适用于 Grbl 1.1 铣削模式。必须关闭激光模式并复核控制器参数。");}
+    let summary=json!({"controller":controller,"rpm":rpm,"tool":tool,"moves":moves.len(),"lines":nc.lines().count(),"passes":cutting,
+        "first":first,"last":previous.unwrap().1,"bounds":machine,"limits":limits,"offset":offset,"clamp":clamp,"boxes":boxes.len(),
+        "feed":rates[2],"plunge":rates[1],"transfer":transit,"replay":replay,"minutes":minutes,"safe_z_mm":safe,"rounding_mm":error,
+        "program_sha256":format!("{:x}",Sha256::digest(nc.as_bytes())),"warnings":warnings});
+    let report=json!({"cam":o["cam"],"options":o,"summary":summary,"units":"mm, mm/min, rpm",
+        "coordinates":"G54 tool-tip coordinates. Machine tip = G54 + offset. Bounds are in machine coordinates.",
+        "machine_connection":false,"spindle_dwell_s":3});
+    fs::write(tmp.join("program.nc"),nc)?;
+    fs::write(tmp.join("post.json"),serde_json::to_vec_pretty(&report)?)?;
+    Ok(summary)
+}
+#[cfg(test)]
+mod tests{
+    use super::*;
+    #[test]fn swept_fixture(){
+        let a=[-10.,-3.,0.];let b=[10.,-3.,0.];let box1=[0.,0.,0.,2.,2.,3.];
+        assert!(hit(a,b,box1,3.,0.,25.,0.));
+        assert!(!hit(a,b,box1,2.,0.,25.,0.));
+        assert!(hit(a,b,box1,2.,0.,25.,1.));
+        assert!(!hit(a,b,box1,20.,5.,f64::INFINITY,0.));
+        assert!(hit(a,b,[0.,0.,30.,5.,5.,35.],20.,5.,f64::INFINITY,0.));
+    }
+    #[test]fn retract_and_transfer(){
+        let stock=[0.,0.,0.,10.,10.,10.];
+        let a=[0.,0.,12.];let b=[0.,0.,4.];let c=[5.,0.,4.];
+        assert!(check_motion(None,0,a,12.,stock));
+        assert!(check_motion(Some((0,a)),1,b,12.,stock));
+        assert!(check_motion(Some((1,b)),2,c,12.,stock));
+        assert!(!check_motion(Some((2,c)),3,a,12.,stock));
+        assert!(!check_motion(Some((2,c)),0,b,12.,stock));
+        assert!(!check_motion(Some((0,a)),1,c,12.,stock));
+    }
+}

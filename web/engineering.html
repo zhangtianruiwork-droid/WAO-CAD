@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAO CAD · 工程图与分析</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="engineering.css">
+</head>
+<body>
+<header>
+ <div class="brand"><img alt="" src="favicon.svg">WAO CAD</div>
+ <span class="sep"></span><strong>工程图与分析</strong>
+ <div class="grow"></div>
+ <div id="local"><span></span>本机项目</div>
+ <button id="assist" class="outline">AI 图纸与工艺</button>
+ <button id="history">计算记录</button>
+ <button id="export" class="primary" disabled>导出结果</button>
+</header>
+<nav>
+ <a id="back" href="studio.html">零件建模</a><a href="assembly.html">通用装配</a><a href="manufacture.html">制造设计</a><span class="sep"></span>
+ <button data-mode="drawing">工程图</button><button data-mode="process">工艺路线</button><button data-mode="fea">静力分析</button><button data-mode="multi" title="直流导电、焦耳热、热传导与热应力">多物理场</button><button data-mode="cam">CAM 刀路</button>
+ <div class="grow"></div>
+ <button id="print" hidden>打印 A3</button>
+ <button id="verify" disabled>核验归档</button>
+</nav>
+<main>
+ <aside id="input">
+   <div class="head">设计来源<button id="refresh">刷新</button></div>
+   <section class="pad"><label>零件<select id="part" aria-label="源零件"></select></label>
+    <label>设计版本<select id="revision" aria-label="源版本"></select></label>
+    <div id="source"></div>
+   </section>
+   <form id="settings"></form>
+ </aside>
+ <section id="scene">
+  <div id="viewport"></div>
+  <div id="sheet" hidden></div>
+  <div id="paperTools" hidden><button id="minus">−</button><button id="zoom">适应</button><button id="plus">＋</button></div>
+  <div id="modeltools" hidden><button id="fit">等轴测</button><button id="top">俯视</button></div>
+  <div id="legend" hidden>
+    <select id="component" aria-label="结果类型"><option value="stress">等效应力 · MPa</option><option value="displacement">位移模 · mm</option></select>
+    <div id="thermal-clock" hidden><label for="thermal-index">温度时刻</label> <output id="thermal-time"></output>
+    <input type="range" id="thermal-index" step="1" min="0" value="0"></div>
+    <div class="spectrum"></div>
+    <div class="range"><span id="min">0</span><span id="max"></span></div>
+    <label><input id="deform" type="checkbox" checked> 变形显示 <span id="scale"></span></label>
+  </div>
+  <div id="probe" hidden></div>
+  <div id="timeline" hidden><button id="play" class="primary">播放</button><input id="step" type="range" min="0" max="10000" value="0" aria-label="刀路进度"><span id="position"></span></div>
+  <div id="empty" hidden>
+   <img src="favicon.svg" alt=""><h2>从已保存的零件开始</h2>
+   <p>选择一个零件版本，即可出图、编制工序或运行工程分析。</p>
+   <button id="demo" class="primary">新建演示零件</button> <a class="btn" href="studio.html">进入零件工作台</a>
+  </div>
+ </section>
+ <aside id="output">
+  <div class="head">结果与复核<span id="job"></span></div>
+  <div id="report"></div>
+ </aside>
+</main>
+<footer><span id="message" role="status">正在读取本机项目</span><div class="grow"></div>WAO 7.0　 /　mm · N · MPa</footer>
+<dialog id="records"><div class="head"><b id="dialogTitle"></b><button id="close">✕</button></div><div class="content"></div></dialog>
+<div id="busy" hidden><div><img src="favicon.svg" alt=""><span></span></div></div>
+<script type="module" src="engineering.js"></script>
+</body></html>

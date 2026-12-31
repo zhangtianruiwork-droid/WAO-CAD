@@ -1,0 +1,16 @@
+{
+  "name": "开口夹座 · 双耳沉孔",
+  "features": [
+    {"op":"add","shape":"polygon","name":"双耳座板轮廓","points":[[-60,-23],[-36,-23],[-23,-35],[23,-35],[36,-23],[60,-23],[60,23],[36,23],[23,35],[-23,35],[-36,23],[-60,23]],"x":0,"y":0,"z":0,"h":12},
+    {"op":"fillet","name":"座板转角","edges":"vertical","radius":5},
+    {"op":"add","shape":"cylinder","name":"夹套凸台","x":0,"y":0,"z":12,"diameter":60,"h":20},
+    {"op":"fillet","name":"上口圆角","edges":"top","radius":2},
+    {"op":"cut","shape":"cylinder","name":"夹持孔","diameter":38,"h":34,"x":0,"y":0,"z":-1},
+    {"op":"cut","shape":"box","name":"夹套开缝","w":3,"d":28,"h":34,"x":0,"y":28,"z":-1},
+    {"op":"cut","shape":"cylinder","name":"前排安装孔","diameter":7,"h":14,"x":-46,"y":-11,"z":-1,"pattern":{"type":"linear","count":2,"dx":92,"dy":0}},
+    {"op":"cut","shape":"cylinder","name":"前排螺钉沉孔","diameter":12,"h":6,"x":-46,"y":-11,"z":7,"pattern":{"type":"linear","count":2,"dx":92,"dy":0}},
+    {"op":"cut","shape":"cylinder","name":"后排安装孔","diameter":7,"h":14,"x":-46,"y":11,"z":-1,"pattern":{"type":"linear","count":2,"dx":92,"dy":0}},
+    {"op":"cut","shape":"cylinder","name":"后排螺钉沉孔","diameter":12,"h":6,"x":-46,"y":11,"z":7,"pattern":{"type":"linear","count":2,"dx":92,"dy":0}}
+  ]
+}
+

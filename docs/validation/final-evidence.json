@@ -1,0 +1,650 @@
+{
+  "sha256": "a7c2df304bb926df395e9ae0dc4cea3234fce5756711422ff2e3b26c02629a51",
+  "version": "AXIS CAD 7.0.0",
+  "launch": {
+    "args": [
+      "qemu-system-x86_64.exe",
+      "-L",
+      "ucrt64/share/qemu",
+      "-machine",
+      "q35",
+      "-accel",
+      "tcg,thread=multi",
+      "-cpu",
+      "max",
+      "-smp",
+      "2",
+      "-m",
+      "1536",
+      "-display",
+      "none",
+      "-nic",
+      "none",
+      "-no-reboot",
+      "-boot",
+      "order=d",
+      "-drive",
+      "file=boot.iso,media=cdrom,if=ide,index=2,format=raw,readonly=on",
+      "-drive",
+      "file=qa.img,media=disk,if=ide,index=0,format=raw",
+      "-serial",
+      "file:final.serial",
+      "-monitor",
+      "stdio"
+    ],
+    "started": "2026-12-30T17:51:08Z",
+    "hashes": {
+      "source.iso": "d3561c37d37f79c9e298040633f3eb9a7a2a17bea87f9849539a190848621b75",
+      "ValidationOS.wim": "ca09e4537cd5c3f63ff868dc55acb32f0363f9a5a2367b57e6568685ef0d7d89",
+      "gl/opengl32.dll": "3172b9b5afeb7e6a9fb589815a43757e295c00fa9b9a93cc850f91de42df23bf",
+      "gl/glu32.dll": "d28a2c17e3f249742cea992ad4772cf25e888f1fb8012152dba77aeebccc4a48",
+      "cabs/Common/neutral/Microsoft-Windows-OpenGL-Package.cab": "ef2fcde6f50dbb6efcbb9b87dd44f788b8a3f5cbf5131da4e78469fb68d51f9f",
+      "qa.img": "f7e9433d6b6a46122651688041f6314a2003efbeb372717346b0a60a433330da",
+      "boot.iso": "4a3cbfd185b41a684a15f419fc28316b0ca09cd7df756bbdad44f9e4dfcf893e",
+      "boot.wim": "59d583d0d3fc4a971d694f67f2b6f1b7afcca518338f66d936f0347ad0d690be",
+      "qemu-system-x86_64.exe": "35b741d707d4b2ab7a1d8323491d2980fec3eef36addb693f7000f6edc50463c"
+    },
+    "boot_wim_inventory": {
+      "paths": 12518,
+      "solidworks_matches": 0
+    },
+    "test_disk_root": [
+      "AXIS.EXE",
+      "AXISQA.CMD",
+      "CASES",
+      "PLAN.TXT",
+      "TEST.EXE"
+    ],
+    "seed_sha256": {
+      "AXIS.EXE": "a7c2df304bb926df395e9ae0dc4cea3234fce5756711422ff2e3b26c02629a51",
+      "AXISQA.CMD": "6ecf45566562335cd6ef345368dd48b401ff331edbcd89637dd33a56f9cf559f",
+      "PLAN.TXT": "ffb330ce1d14b8144d02e23fb5e5ab4f3798a02280e33af80edac62bb2565cd8",
+      "TEST.EXE": "945628ed7dbba320a364ee47b2a9c9d2b1993d5e22524a490fbc67a53d2b05d9"
+    },
+    "fixture_sha256": {
+      "cases/plate/Plate.SLDPRT": "9614f6f08753e1af3ac35876ab3a06f6b0a77a1a9c62a7f3a8b47579a8eeda44",
+      "cases/mount/Mount.SLDPRT": "95f503063b08fd1ee4b77013ee4cf6aa37a0276c295a7486b0f1b7e60c2b73d2",
+      "cases/pair/Pair.SLDASM": "05524f19a684a9590b3c5ac6de2a33f3b9c79811e168660637a2a4bf94b1a164",
+      "cases/pair/Plate.SLDPRT": "9614f6f08753e1af3ac35876ab3a06f6b0a77a1a9c62a7f3a8b47579a8eeda44",
+      "cases/sheet/Plate.SLDDRW": "8f6912e6935f2f8b8b9d1fe8bb8aaec93500b49a0f06651ad6250ceb46dcb860",
+      "cases/sheet/Plate.SLDPRT": "9614f6f08753e1af3ac35876ab3a06f6b0a77a1a9c62a7f3a8b47579a8eeda44",
+      "cases/spline/Spline.SLDPRT": "57d1a9cb89dd4fe380ce6def37d896501316a127807d722746ae228077cff66f",
+      "cases/row/Row.SLDPRT": "3c97d08b1e69323a6a9699a6967eef690c34f521c791e42049e44a513c85572c",
+      "cases/row/RowDeep.SLDPRT": "6d85c69a61ce06224884e455225ad6cbe462725e12fd9633eedf027de77dcf0f",
+      "cases/slide/Slide.SLDASM": "ceb44bf00d0cfcb5e2675928fb89e42ca52e11cf2b707e311857dd0d101fed44",
+      "cases/slide/Plate.SLDPRT": "ee0810364584e3004e79061e5a1d4478479f17f4b2bfa10c1fe56b22eba10fa6",
+      "cases/nest/Nest.SLDASM": "8a704a148fa7e09ffb1f3fbef26979315183d1dbd9a542eb95b62275483f1db6",
+      "cases/nest/Block.SLDASM": "e338387b01f542c900555afbc7a17adf1bc98f5840d92b74fc435fa854850592",
+      "cases/nest/Unit.SLDASM": "ceeaa71c2590ce89141715704559418f79fcfcb93083d3c415a41ee8518b3749",
+      "cases/nest/Plate.SLDPRT": "fd4dd196eb22537d068ccb4c0b84c0afa7ec936bdec602282d186cfa0100a0c2",
+      "cases/tol/Plate.SLDDRW": "9e3fa20dc2003a7ce7c9a37f8d6e6f1f39388924ff7025b86138b694d44fa13f",
+      "cases/tol/Plate.SLDPRT": "006b6e913136538b39876a9ed756db1b947af11ccf93aa4c72477ebbbaf96f74",
+      "cases/thick/Plate.SLDPRT": "006b6e913136538b39876a9ed756db1b947af11ccf93aa4c72477ebbbaf96f74",
+      "cases/joint/Plate.SLDDRW": "9e3fa20dc2003a7ce7c9a37f8d6e6f1f39388924ff7025b86138b694d44fa13f",
+      "cases/joint/Plate.SLDPRT": "006b6e913136538b39876a9ed756db1b947af11ccf93aa4c72477ebbbaf96f74",
+      "cases/views/Plate.SLDDRW": "9e3fa20dc2003a7ce7c9a37f8d6e6f1f39388924ff7025b86138b694d44fa13f",
+      "cases/views/Plate.SLDPRT": "006b6e913136538b39876a9ed756db1b947af11ccf93aa4c72477ebbbaf96f74"
+    },
+    "duration": 1058.1,
+    "status": 0
+  },
+  "guest": "Microsoft Windows 10.0.26100.10068 x64 Validation OS",
+  "isolation": {
+    "nt_kernel": "10.0.26100",
+    "wine": false,
+    "no_solidworks_checks": {
+      "SW_REG_EXIT": 1,
+      "SW_REG32_EXIT": 1,
+      "SW_FILE_EXIT": 1,
+      "SW_DISK_EXIT": 1
+    },
+    "network": false,
+    "media": [
+      "read-only boot.iso",
+      "new FAT32 image"
+    ]
+  },
+  "launcher_sha256": "945628ed7dbba320a364ee47b2a9c9d2b1993d5e22524a490fbc67a53d2b05d9",
+  "guest_os_log": "\nMicrosoft Windows [Version 10.0.26100.10068]\nC:\\windows \n\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\n    ProductName    REG_SZ    WinVOS\n\n\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\n    EditionID    REG_SZ    WinVOS\n\n\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\n    CurrentBuild    REG_SZ    26100\n\nERROR: The system was unable to find the specified registry key or value.\nSW_REG_EXIT=1 \nERROR: The system was unable to find the specified registry key or value.\nSW_REG32_EXIT=1 \nFile Not Found\nSW_FILE_EXIT=1 \nFile Not Found\nSW_DISK_EXIT=1 \n",
+  "guest_run_log": "NT_KERNEL=10.0.26100 WINE=false\nBEGIN version\nRET version 0 438ms 15bytes\nBEGIN pair-open\nRET pair-open 0 62978ms 3862bytes\nBEGIN pair-edit\nRET pair-edit 0 4591ms 4008bytes\nBEGIN pair-verify\nRET pair-verify 0 371ms 57bytes\nEMPTY_PROJECTS pair\nBEGIN pair-reopen\nRET pair-reopen 0 4405ms 3867bytes\nBEGIN sheet-open\nRET sheet-open 0 3855ms 2689bytes\nBEGIN sheet-edit\nRET sheet-edit 0 3785ms 2775bytes\nBEGIN sheet-verify\nRET sheet-verify 0 515ms 58bytes\nEMPTY_PROJECTS sheet\nBEGIN sheet-reopen\nRET sheet-reopen 0 2690ms 2694bytes\nBEGIN tol-open\nRET tol-open 0 2353ms 3141bytes\nBEGIN tol-edit\nRET tol-edit 0 3727ms 3292bytes\nBEGIN tol-verify\nRET tol-verify 0 449ms 56bytes\nEMPTY_PROJECTS tol\nBEGIN tol-reopen\nRET tol-reopen 0 3390ms 3146bytes\nBEGIN slide-open\nRET slide-open 0 3465ms 6516bytes\nBEGIN negative-y\nRET negative-y 0 1719ms 98bytes\nBEGIN negative-z\nRET negative-z 0 1570ms 98bytes\nBEGIN slide-edit\nRET slide-edit 0 3283ms 6662bytes\nBEGIN slide-verify\nRET slide-verify 0 294ms 58bytes\nEMPTY_PROJECTS slide\nBEGIN slide-reopen\nRET slide-reopen 0 2260ms 6521bytes\nBEGIN nest-open\nRET nest-open 0 2631ms 13041bytes\nBEGIN negative-lock\nRET negative-lock 0 2012ms 108bytes\nBEGIN nest-edit\nRET nest-edit 0 4383ms 13447bytes\nBEGIN nest-verify\nRET nest-verify 0 337ms 57bytes\nEMPTY_PROJECTS nest\nBEGIN nest-reopen\nRET nest-reopen 0 3000ms 13304bytes\nBEGIN plate-open\nRET plate-open 0 68221ms 5858bytes\nBEGIN plate-edit\nRET plate-edit 0 71775ms 6244bytes\nBEGIN plate-verify\nRET plate-verify 0 345ms 58bytes\nEMPTY_PROJECTS plate\nBEGIN plate-reopen\nRET plate-reopen 0 41884ms 5896bytes\nBEGIN row-open\nRET row-open 0 47841ms 7487bytes\nBEGIN row-edit\nRET row-edit 0 52289ms 8267bytes\nBEGIN row-verify\nRET row-verify 0 274ms 56bytes\nEMPTY_PROJECTS row\nBEGIN row-reopen\nRET row-reopen 0 34405ms 7661bytes\nBEGIN joint-open\nRET joint-open 0 2695ms 3143bytes\nBEGIN joint-edit\nRET joint-edit 0 41307ms 3820bytes\nBEGIN joint-verify\nRET joint-verify 0 347ms 58bytes\nEMPTY_PROJECTS joint\nBEGIN joint-reopen\nRET joint-reopen 0 1204ms 3148bytes\nBEGIN thick-open\nRET thick-open 0 36717ms 4436bytes\nBEGIN thick-edit\nRET thick-edit 0 40119ms 4803bytes\nBEGIN thick-verify\nRET thick-verify 0 267ms 58bytes\nEMPTY_PROJECTS thick\nBEGIN thick-reopen\nRET thick-reopen 0 31215ms 4456bytes\nBEGIN views-open\nRET views-open 0 2425ms 3146bytes\nBEGIN views-edit\nRET views-edit 0 1959ms 3237bytes\nBEGIN views-verify\nRET views-verify 0 159ms 58bytes\nEMPTY_PROJECTS views\nBEGIN views-reopen\nRET views-reopen 0 980ms 3148bytes\nBEGIN mount-open\nRET mount-open 0 46652ms 18500bytes\nBEGIN mount-edit\nRET mount-edit 0 61432ms 18823bytes\nBEGIN mount-verify\nRET mount-verify 0 284ms 58bytes\nEMPTY_PROJECTS mount\nBEGIN mount-reopen\nRET mount-reopen 0 45969ms 18461bytes\nBEGIN spline-open\nRET spline-open 0 69707ms 4018bytes\nBEGIN spline-edit\nRET spline-edit 0 74269ms 4389bytes\nBEGIN spline-verify\nRET spline-verify 0 273ms 59bytes\nEMPTY_PROJECTS spline\nBEGIN spline-reopen\nRET spline-reopen 0 67879ms 4027bytes\nEND failures=0\nCODE=0 \n",
+  "input_archive_sha256": "4613e971bab6737f120e6626f47a7740fb7d5a57032df565550ed12b0b3438bc",
+  "mode": "full",
+  "attempted_calls": 52,
+  "checks": {
+    "plate": {
+      "file": "Plate.SLDPRT",
+      "edit": {
+        "type": "dimension",
+        "name": "D1@AxisBase",
+        "value": 18
+      },
+      "verify": true,
+      "input": "9614f6f08753e1af3ac35876ab3a06f6b0a77a1a9c62a7f3a8b47579a8eeda44",
+      "saved": "b0aa7dc54acfe70564c8ec0d12aa26262287465c6dd677f6ee677f4df0e15430",
+      "reopened_files": [
+        "Plate.SLDPRT"
+      ],
+      "reopened_project": "plate-copy",
+      "parameter": "D1@AxisBase",
+      "mm": [
+        12.0,
+        18.0,
+        18.0
+      ],
+      "records": 7,
+      "sketches": 2,
+      "dimensions": 1,
+      "native_mm3": [
+        38400.0,
+        57600.0,
+        57600.0
+      ],
+      "rebuilt_mm3": [
+        38400.0,
+        57599.99999999999,
+        57599.99999999999
+      ],
+      "faces": [
+        6,
+        6,
+        6
+      ],
+      "step_error_mm3": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cache": [
+        "volume_matched",
+        "refreshed",
+        "volume_matched"
+      ]
+    },
+    "mount": {
+      "file": "Mount.SLDPRT",
+      "edit": {
+        "type": "dimension",
+        "name": "D19@AXIS_04_Cut",
+        "value": 24
+      },
+      "verify": true,
+      "input": "95f503063b08fd1ee4b77013ee4cf6aa37a0276c295a7486b0f1b7e60c2b73d2",
+      "saved": "f1851ddf4f3dbec2663711b1ba69af6cb12a63a572210b060589c6b8b05ff1bf",
+      "reopened_files": [
+        "Mount.SLDPRT"
+      ],
+      "reopened_project": "mount-copy",
+      "parameter": "D19@AXIS_04_Cut",
+      "mm": [
+        23.0,
+        24.0,
+        24.0
+      ],
+      "records": 32,
+      "sketches": 14,
+      "dimensions": 27,
+      "native_mm3": [
+        181572.4758065497,
+        182364.1571552543,
+        182364.1571552543
+      ],
+      "rebuilt_mm3": [
+        181572.4758065492,
+        182364.15715525384,
+        182364.15715525384
+      ],
+      "faces": [
+        31,
+        31,
+        31
+      ],
+      "step_error_mm3": [
+        7.566995918750762e-10,
+        7.858034223318101e-10,
+        7.858034223318101e-10
+      ],
+      "cache": [
+        "volume_matched",
+        "refreshed",
+        "volume_matched"
+      ]
+    },
+    "pair": {
+      "file": "Pair.SLDASM",
+      "edit": {
+        "type": "translate",
+        "name": "Plate-2",
+        "value": [
+          10,
+          0,
+          0
+        ]
+      },
+      "verify": true,
+      "input": "05524f19a684a9590b3c5ac6de2a33f3b9c79811e168660637a2a4bf94b1a164",
+      "saved": "cde8c7d382c1469564f6e497567092928cc085ee7f6bf558501eb0889ee56797",
+      "reopened_files": [
+        "Pair.SLDASM",
+        "Plate.SLDPRT"
+      ],
+      "reopened_project": "pair-copy",
+      "moved": "Plate-2",
+      "x_mm": [
+        120.0,
+        130.0,
+        130.0
+      ]
+    },
+    "sheet": {
+      "file": "Plate.SLDDRW",
+      "edit": {
+        "type": "rename",
+        "name": "QA-sheet",
+        "value": "QA-draft"
+      },
+      "verify": true,
+      "input": "8f6912e6935f2f8b8b9d1fe8bb8aaec93500b49a0f06651ad6250ceb46dcb860",
+      "saved": "6f2caa4af8e39cca70747ab79766b023cd2c044a88a6c7626d410f70a5f9f555",
+      "reopened_files": [
+        "Plate.SLDDRW",
+        "Plate.SLDPRT"
+      ],
+      "reopened_project": "sheet-copy",
+      "sheets": [
+        [
+          "图纸1",
+          "QA-sheet"
+        ],
+        [
+          "图纸1",
+          "QA-draft"
+        ],
+        [
+          "图纸1",
+          "QA-draft"
+        ]
+      ]
+    },
+    "spline": {
+      "file": "Spline.SLDPRT",
+      "edit": {
+        "type": "dimension",
+        "name": "D1@AxisBase",
+        "value": 17.5
+      },
+      "verify": true,
+      "input": "57d1a9cb89dd4fe380ce6def37d896501316a127807d722746ae228077cff66f",
+      "saved": "4a341a2a7f7001dc4328162b518d83a6f114ea22645fe549d856df9cb81dcf5a",
+      "reopened_files": [
+        "Spline.SLDPRT"
+      ],
+      "reopened_project": "spline-copy",
+      "parameter": "D1@AxisBase",
+      "mm": [
+        12.0,
+        17.5,
+        17.5
+      ],
+      "records": 6,
+      "sketches": 1,
+      "dimensions": 1,
+      "native_mm3": [
+        36437.851916682055,
+        53138.53404516133,
+        53138.53404516133
+      ],
+      "rebuilt_mm3": [
+        36437.8519166702,
+        53138.53404514404,
+        53138.53404514404
+      ],
+      "faces": [
+        6,
+        6,
+        6
+      ],
+      "step_error_mm3": [
+        1.7826096154749391e-09,
+        2.597516868263483e-09,
+        2.597516868263483e-09
+      ],
+      "cache": [
+        "volume_matched",
+        "refreshed",
+        "volume_matched"
+      ]
+    },
+    "row": {
+      "file": "Row.SLDPRT",
+      "edit": {
+        "type": "dimension",
+        "name": "D1@AxisBase",
+        "value": 16,
+        "variant": "RowDeep.SLDPRT"
+      },
+      "verify": true,
+      "input": "3c97d08b1e69323a6a9699a6967eef690c34f521c791e42049e44a513c85572c",
+      "saved": "a966711660f3351241e60bd9c49fe9f5141d2afbaf92a97c4515cfaba6c7e262",
+      "reopened_files": [
+        "Row.SLDPRT"
+      ],
+      "reopened_project": "row-copy",
+      "parameter": "D1@AxisBase",
+      "mm": [
+        12.0,
+        16.0,
+        16.0
+      ],
+      "records": 9,
+      "sketches": 2,
+      "dimensions": 8,
+      "native_mm3": [
+        37382.12398023691,
+        50012.47797694306,
+        50012.47797694306
+      ],
+      "rebuilt_mm3": [
+        37382.123979694035,
+        50012.47797630971,
+        50012.47797630971
+      ],
+      "faces": [
+        9,
+        12,
+        12
+      ],
+      "step_error_mm3": [
+        0.0,
+        1.4551915228366852e-11,
+        1.4551915228366852e-11
+      ],
+      "cache": [
+        "volume_matched",
+        "refreshed",
+        "volume_matched"
+      ]
+    },
+    "slide": {
+      "file": "Slide.SLDASM",
+      "edit": {
+        "type": "translate",
+        "name": "Plate-2",
+        "value": [
+          24,
+          0,
+          0
+        ]
+      },
+      "verify": true,
+      "input": "ceb44bf00d0cfcb5e2675928fb89e42ca52e11cf2b707e311857dd0d101fed44",
+      "saved": "b7970a0acfb597150b58f4333b8697052800eb43db99da1f725e7aae5c3fba29",
+      "reopened_files": [
+        "Slide.SLDASM",
+        "Plate.SLDPRT"
+      ],
+      "reopened_project": "slide-copy",
+      "mates": 4,
+      "free_dof": 2,
+      "shift_mm": [
+        24,
+        0,
+        0
+      ],
+      "refused_y": "y 方向被固定基准面约束，已拒绝平移",
+      "refused_z": "z 方向被固定基准面约束，已拒绝平移"
+    },
+    "nest": {
+      "file": "Nest.SLDASM",
+      "edit": {
+        "type": "translate",
+        "name": "Block-2",
+        "value": [
+          32,
+          -4,
+          11
+        ]
+      },
+      "verify": true,
+      "input": "8a704a148fa7e09ffb1f3fbef26979315183d1dbd9a542eb95b62275483f1db6",
+      "saved": "c82e8a1132646324428b0efbd065a67d6296c44ef6baea2f4544581a294753a8",
+      "reopened_files": [
+        "Nest.SLDASM",
+        "Block.SLDASM",
+        "Unit.SLDASM",
+        "Plate.SLDPRT"
+      ],
+      "reopened_project": "nest-copy",
+      "depth": 3,
+      "leaves": 12,
+      "instances": 18,
+      "moved": 15,
+      "shift_mm": [
+        32,
+        -4,
+        11
+      ],
+      "constraint_rank": 18,
+      "residual_mm": 2.220446049250313e-13,
+      "free_dof": 6,
+      "fixed_instance_rejected": true,
+      "reason": "组件固定、锁定到固定组件，或并非顶层刚体"
+    },
+    "tol": {
+      "file": "Plate.SLDDRW",
+      "edit": {
+        "type": "drawingTolerance",
+        "name": "RD1@TopAxis",
+        "lower_mm": -0.29,
+        "upper_mm": 0.31
+      },
+      "verify": true,
+      "input": "9e3fa20dc2003a7ce7c9a37f8d6e6f1f39388924ff7025b86138b694d44fa13f",
+      "saved": "d1f24726300732fee7db25c20d063e41794c51feaa1af5066162636fd47a8fd0",
+      "reopened_files": [
+        "Plate.SLDDRW",
+        "Plate.SLDPRT"
+      ],
+      "reopened_project": "tol-copy",
+      "top_mm": [
+        [
+          12.0,
+          -0.13,
+          0.27
+        ],
+        [
+          12.0,
+          -0.29,
+          0.31
+        ],
+        [
+          12.0,
+          -0.29,
+          0.31
+        ]
+      ],
+      "front_mm": [
+        [
+          80.0,
+          -0.16,
+          0.16
+        ],
+        [
+          80.0,
+          -0.16,
+          0.16
+        ],
+        [
+          80.0,
+          -0.16,
+          0.16
+        ]
+      ]
+    },
+    "thick": {
+      "file": "Plate.SLDPRT",
+      "edit": {
+        "type": "dimension",
+        "name": "D1@AxisBase",
+        "value": 17
+      },
+      "verify": true,
+      "input": "006b6e913136538b39876a9ed756db1b947af11ccf93aa4c72477ebbbaf96f74",
+      "saved": "d867ec9f6bd093f51c301df1a57ebf5fc4ef7b94a7d89c6d975b3dbc580f1c57",
+      "reopened_files": [
+        "Plate.SLDPRT"
+      ],
+      "reopened_project": "thick-copy",
+      "parameter": "D1@AxisBase",
+      "mm": [
+        12.0,
+        17.0,
+        17.0
+      ],
+      "records": 6,
+      "sketches": 1,
+      "dimensions": 1,
+      "native_mm3": [
+        38400.0,
+        54400.0,
+        54400.0
+      ],
+      "rebuilt_mm3": [
+        38400.0,
+        54399.99999999999,
+        54399.99999999999
+      ],
+      "faces": [
+        6,
+        6,
+        6
+      ],
+      "step_error_mm3": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cache": [
+        "volume_matched",
+        "refreshed",
+        "volume_matched"
+      ]
+    },
+    "joint": {
+      "file": "Plate.SLDDRW",
+      "edit": {
+        "type": "drawingRefresh",
+        "model": "Plate.SLDPRT",
+        "partEdit": {
+          "type": "dimension",
+          "name": "D1@AxisBase",
+          "value": 17
+        }
+      },
+      "verify": true,
+      "input": "9e3fa20dc2003a7ce7c9a37f8d6e6f1f39388924ff7025b86138b694d44fa13f",
+      "saved": "351622f1cdbe9a594bd6e135d99831fc7aa7c54e22bf7fdcfc1b83c175ef3f6d",
+      "reopened_files": [
+        "Plate.SLDDRW",
+        "Plate.SLDPRT"
+      ],
+      "reopened_project": "joint-copy",
+      "updated_top_cached_mm": [
+        115.0,
+        72.0,
+        195.0,
+        89.0
+      ],
+      "top_mm": [
+        [
+          12.0,
+          -0.13,
+          0.27
+        ],
+        [
+          17.0,
+          -0.13,
+          0.27
+        ],
+        [
+          17.0,
+          -0.13,
+          0.27
+        ]
+      ],
+      "front_mm": [
+        [
+          80.0,
+          -0.16,
+          0.16
+        ],
+        [
+          80.0,
+          -0.16,
+          0.16
+        ],
+        [
+          80.0,
+          -0.16,
+          0.16
+        ]
+      ],
+      "linked_model_sha256": "d867ec9f6bd093f51c301df1a57ebf5fc4ef7b94a7d89c6d975b3dbc580f1c57"
+    },
+    "views": {
+      "file": "Plate.SLDDRW",
+      "edit": {
+        "type": "drawingRefresh"
+      },
+      "verify": true,
+      "input": "9e3fa20dc2003a7ce7c9a37f8d6e6f1f39388924ff7025b86138b694d44fa13f",
+      "saved": "351622f1cdbe9a594bd6e135d99831fc7aa7c54e22bf7fdcfc1b83c175ef3f6d",
+      "reopened_files": [
+        "Plate.SLDDRW",
+        "Plate.SLDPRT"
+      ],
+      "reopened_project": "views-copy",
+      "updated_top_cached_mm": [
+        115.0,
+        72.0,
+        195.0,
+        89.0
+      ],
+      "top_mm": [
+        [
+          12.0,
+          -0.13,
+          0.27
+        ],
+        [
+          17.0,
+          -0.13,
+          0.27
+        ],
+        [
+          17.0,
+          -0.13,
+          0.27
+        ]
+      ],
+      "front_mm": [
+        [
+          80.0,
+          -0.16,
+          0.16
+        ],
+        [
+          80.0,
+          -0.16,
+          0.16
+        ],
+        [
+          80.0,
+          -0.16,
+          0.16
+        ]
+      ],
+      "same_drawing_as_joint": true,
+      "same_part_as_joint": true
+    }
+  }
+}

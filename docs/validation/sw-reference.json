@@ -1,0 +1,3234 @@
+{
+  "evidence_sha256": "967d823909d55e247441176c37454cf988ff7d98f21e782f375c0bd21a33e68d",
+  "cases": {
+    "plate": {
+      "saved": "b0aa7dc54acfe70564c8ec0d12aa26262287465c6dd677f6ee677f4df0e15430",
+      "documents": {
+        "Plate.SLDPRT": "b0aa7dc54acfe70564c8ec0d12aa26262287465c6dd677f6ee677f4df0e15430"
+      },
+      "reference": {
+        "openWarnings": 0,
+        "initial": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AxisBase / Extrusion"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AxisBase@Plate.Part",
+              "unit": "mm",
+              "value": 18,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Plate.SLDPRT\"",
+            "Material": "\"SW-Material@Plate.SLDPRT\"",
+            "质量": "\"SW-Mass@Plate.SLDPRT\"",
+            "材料": "\"SW-Material@Plate.SLDPRT\"",
+            "单重": "\"SW-Mass@Plate.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "QA-config",
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -40,
+            -20,
+            0,
+            40,
+            20,
+            18
+          ],
+          "volume_mm3": 57600.00000000001,
+          "faceCount": 6,
+          "precisionVolumes": [
+            57600,
+            57600,
+            57600.00000000001
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rebuilt": true,
+        "forced": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AxisBase / Extrusion"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AxisBase@Plate.Part",
+              "unit": "mm",
+              "value": 18,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Plate.SLDPRT\"",
+            "Material": "\"SW-Material@Plate.SLDPRT\"",
+            "质量": "\"SW-Mass@Plate.SLDPRT\"",
+            "材料": "\"SW-Material@Plate.SLDPRT\"",
+            "单重": "\"SW-Mass@Plate.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "QA-config",
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -40,
+            -20,
+            0,
+            40,
+            20,
+            18
+          ],
+          "volume_mm3": 57600.00000000001,
+          "faceCount": 6,
+          "precisionVolumes": [
+            57600.00000000001,
+            57600.00000000001,
+            57600.00000000001
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "mount": {
+      "saved": "f1851ddf4f3dbec2663711b1ba69af6cb12a63a572210b060589c6b8b05ff1bf",
+      "documents": {
+        "Mount.SLDPRT": "f1851ddf4f3dbec2663711b1ba69af6cb12a63a572210b060589c6b8b05ff1bf"
+      },
+      "reference": {
+        "openWarnings": 0,
+        "initial": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AXIS_01_Boss / Extrusion",
+            "Sketch2 / ProfileFeature",
+            "AXIS_02_Boss / ICE",
+            "Sketch3 / ProfileFeature",
+            "AXIS_03_Cut / ICE",
+            "Sketch4 / ProfileFeature",
+            "AXIS_04_Cut / ICE",
+            "Sketch5 / ProfileFeature",
+            "AXIS_05_Cut / ICE",
+            "Sketch6 / ProfileFeature",
+            "AXIS_06_Cut / ICE",
+            "Sketch7 / ProfileFeature",
+            "AXIS_07_Cut / ICE",
+            "Sketch8 / ProfileFeature",
+            "AXIS_08_Cut / ICE",
+            "Sketch9 / ProfileFeature",
+            "AXIS_09_Cut / ICE",
+            "Sketch10 / ProfileFeature",
+            "AXIS_10_Cut / ICE",
+            "Sketch11 / ProfileFeature",
+            "AXIS_11_Cut / ICE",
+            "Sketch12 / ProfileFeature",
+            "AXIS_12_Cut / ICE",
+            "Sketch13 / ProfileFeature",
+            "AXIS_13_Cut / ICE",
+            "Sketch14 / ProfileFeature",
+            "AXIS_14_Cut / ICE"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AXIS_01_Boss@Mount.Part",
+              "unit": "mm",
+              "value": 12,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_02_Boss@Mount.Part",
+              "unit": "mm",
+              "value": 18,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_02_Boss@Mount.Part",
+              "unit": "mm",
+              "value": 12,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_03_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 32,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_03_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_04_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 8,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_04_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 24,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_05_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_05_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_06_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_06_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_07_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_07_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_08_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_08_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_09_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_09_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_10_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_10_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_11_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_11_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_12_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_12_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_13_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_13_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_14_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_14_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Mount.SLDPRT\"",
+            "Material": "\"SW-Material@Mount.SLDPRT\"",
+            "质量": "\"SW-Mass@Mount.SLDPRT\"",
+            "材料": "\"SW-Material@Mount.SLDPRT\"",
+            "单重": "\"SW-Mass@Mount.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -75,
+            -45,
+            0,
+            75,
+            45,
+            30
+          ],
+          "volume_mm3": 182364.1571552543,
+          "faceCount": 31,
+          "precisionVolumes": [
+            182364.1571553,
+            182364.1571553,
+            182364.15715525433
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rebuilt": true,
+        "forced": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AXIS_01_Boss / Extrusion",
+            "Sketch2 / ProfileFeature",
+            "AXIS_02_Boss / ICE",
+            "Sketch3 / ProfileFeature",
+            "AXIS_03_Cut / ICE",
+            "Sketch4 / ProfileFeature",
+            "AXIS_04_Cut / ICE",
+            "Sketch5 / ProfileFeature",
+            "AXIS_05_Cut / ICE",
+            "Sketch6 / ProfileFeature",
+            "AXIS_06_Cut / ICE",
+            "Sketch7 / ProfileFeature",
+            "AXIS_07_Cut / ICE",
+            "Sketch8 / ProfileFeature",
+            "AXIS_08_Cut / ICE",
+            "Sketch9 / ProfileFeature",
+            "AXIS_09_Cut / ICE",
+            "Sketch10 / ProfileFeature",
+            "AXIS_10_Cut / ICE",
+            "Sketch11 / ProfileFeature",
+            "AXIS_11_Cut / ICE",
+            "Sketch12 / ProfileFeature",
+            "AXIS_12_Cut / ICE",
+            "Sketch13 / ProfileFeature",
+            "AXIS_13_Cut / ICE",
+            "Sketch14 / ProfileFeature",
+            "AXIS_14_Cut / ICE"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AXIS_01_Boss@Mount.Part",
+              "unit": "mm",
+              "value": 12,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_02_Boss@Mount.Part",
+              "unit": "mm",
+              "value": 18,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_02_Boss@Mount.Part",
+              "unit": "mm",
+              "value": 12,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_03_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 32,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_03_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_04_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 8,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_04_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 24,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_05_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_05_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_06_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_06_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_07_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_07_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_08_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_08_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 1,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_09_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_09_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_10_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_10_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_11_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_11_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_12_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_12_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_13_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_13_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            },
+            {
+              "name": "D1@AXIS_14_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D19@AXIS_14_Cut@Mount.Part",
+              "unit": "mm",
+              "value": 15,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Mount.SLDPRT\"",
+            "Material": "\"SW-Material@Mount.SLDPRT\"",
+            "质量": "\"SW-Mass@Mount.SLDPRT\"",
+            "材料": "\"SW-Material@Mount.SLDPRT\"",
+            "单重": "\"SW-Mass@Mount.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -75,
+            -45,
+            0,
+            75,
+            45,
+            30
+          ],
+          "volume_mm3": 182364.15715525433,
+          "faceCount": 31,
+          "precisionVolumes": [
+            182364.15715525427,
+            182364.15715525427,
+            182364.1571552543
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "pair": {
+      "saved": "cde8c7d382c1469564f6e497567092928cc085ee7f6bf558501eb0889ee56797",
+      "documents": {
+        "Pair.SLDASM": "cde8c7d382c1469564f6e497567092928cc085ee7f6bf558501eb0889ee56797",
+        "Plate.SLDPRT": "9614f6f08753e1af3ac35876ab3a06f6b0a77a1a9c62a7f3a8b47579a8eeda44"
+      },
+      "components": [
+        {
+          "name": "Plate-2",
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0.13,
+            0,
+            -0.006,
+            1,
+            0,
+            0,
+            0
+          ],
+          "part": "Plate.SLDPRT",
+          "state": 2,
+          "config": "默认",
+          "local": true,
+          "fixedPosition": false,
+          "mateCount": 0
+        },
+        {
+          "name": "Plate-1",
+          "matrix": [
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            -0.006,
+            1,
+            0,
+            0,
+            0
+          ],
+          "part": "Plate.SLDPRT",
+          "state": 2,
+          "config": "默认",
+          "local": true,
+          "fixedPosition": true,
+          "mateCount": 0
+        }
+      ],
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "sheet": {
+      "saved": "6f2caa4af8e39cca70747ab79766b023cd2c044a88a6c7626d410f70a5f9f555",
+      "documents": {
+        "Plate.SLDDRW": "6f2caa4af8e39cca70747ab79766b023cd2c044a88a6c7626d410f70a5f9f555",
+        "Plate.SLDPRT": "9614f6f08753e1af3ac35876ab3a06f6b0a77a1a9c62a7f3a8b47579a8eeda44"
+      },
+      "sheets": [
+        "图纸1",
+        "QA-draft"
+      ],
+      "views": [
+        {
+          "name": "图纸1",
+          "model": ""
+        },
+        {
+          "name": "Drawing View1",
+          "model": "Plate.SLDPRT"
+        }
+      ],
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "spline": {
+      "saved": "4a341a2a7f7001dc4328162b518d83a6f114ea22645fe549d856df9cb81dcf5a",
+      "documents": {
+        "Spline.SLDPRT": "4a341a2a7f7001dc4328162b518d83a6f114ea22645fe549d856df9cb81dcf5a"
+      },
+      "reference": {
+        "openWarnings": 0,
+        "initial": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AxisBase / Extrusion"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AxisBase@Spline.Part",
+              "unit": "mm",
+              "value": 17.5,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Spline.SLDPRT\"",
+            "Material": "\"SW-Material@Spline.SLDPRT\"",
+            "质量": "\"SW-Mass@Spline.SLDPRT\"",
+            "材料": "\"SW-Material@Spline.SLDPRT\"",
+            "单重": "\"SW-Mass@Spline.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -40.00000000000001,
+            -20,
+            0,
+            40.00000000000001,
+            30.95941856030939,
+            17.5
+          ],
+          "volume_mm3": 53137.70358277847,
+          "faceCount": 6,
+          "precisionVolumes": [
+            53138.534045099994,
+            53138.534045099994,
+            53138.549005079956
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rebuilt": true,
+        "forced": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AxisBase / Extrusion"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AxisBase@Spline.Part",
+              "unit": "mm",
+              "value": 17.5,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Spline.SLDPRT\"",
+            "Material": "\"SW-Material@Spline.SLDPRT\"",
+            "质量": "\"SW-Mass@Spline.SLDPRT\"",
+            "材料": "\"SW-Material@Spline.SLDPRT\"",
+            "单重": "\"SW-Mass@Spline.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -40.00000000000001,
+            -20,
+            0,
+            40.00000000000001,
+            30.95941856030939,
+            17.5
+          ],
+          "volume_mm3": 53137.70358277848,
+          "faceCount": 6,
+          "precisionVolumes": [
+            53137.70358277848,
+            53137.70358277848,
+            53138.549005079956
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "row": {
+      "saved": "a966711660f3351241e60bd9c49fe9f5141d2afbaf92a97c4515cfaba6c7e262",
+      "documents": {
+        "Row.SLDPRT": "a966711660f3351241e60bd9c49fe9f5141d2afbaf92a97c4515cfaba6c7e262"
+      },
+      "reference": {
+        "openWarnings": 0,
+        "initial": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AxisBase / Extrusion",
+            "Sketch2 / ProfileFeature",
+            "Cut-Extrude1 / ICE",
+            "LPattern1 / LPattern"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AxisBase@Row.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D1@Cut-Extrude1@Row.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D3@LPattern1@Row.Part",
+              "unit": "mm",
+              "value": 24,
+              "editable": true
+            },
+            {
+              "name": "D1@LPattern1@Row.Part",
+              "unit": "count",
+              "value": 3,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Row.SLDPRT\"",
+            "Material": "\"SW-Material@Row.SLDPRT\"",
+            "质量": "\"SW-Mass@Row.SLDPRT\"",
+            "材料": "\"SW-Material@Row.SLDPRT\"",
+            "单重": "\"SW-Mass@Row.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -40,
+            -20,
+            0,
+            40,
+            20,
+            16
+          ],
+          "volume_mm3": 50012.47797694305,
+          "faceCount": 12,
+          "precisionVolumes": [
+            50012.47797694305,
+            50012.47797694305,
+            50012.47797694305
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rebuilt": true,
+        "forced": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AxisBase / Extrusion",
+            "Sketch2 / ProfileFeature",
+            "Cut-Extrude1 / ICE",
+            "LPattern1 / LPattern"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AxisBase@Row.Part",
+              "unit": "mm",
+              "value": 16,
+              "editable": true
+            },
+            {
+              "name": "D1@Cut-Extrude1@Row.Part",
+              "unit": "mm",
+              "value": 14,
+              "editable": true
+            },
+            {
+              "name": "D3@LPattern1@Row.Part",
+              "unit": "mm",
+              "value": 24,
+              "editable": true
+            },
+            {
+              "name": "D1@LPattern1@Row.Part",
+              "unit": "count",
+              "value": 3,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Row.SLDPRT\"",
+            "Material": "\"SW-Material@Row.SLDPRT\"",
+            "质量": "\"SW-Mass@Row.SLDPRT\"",
+            "材料": "\"SW-Material@Row.SLDPRT\"",
+            "单重": "\"SW-Mass@Row.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -40,
+            -20,
+            0,
+            40,
+            20,
+            16
+          ],
+          "volume_mm3": 50012.47797694305,
+          "faceCount": 12,
+          "precisionVolumes": [
+            50012.47797694305,
+            50012.47797694305,
+            50012.47797694305
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "slide": {
+      "saved": "b7970a0acfb597150b58f4333b8697052800eb43db99da1f725e7aae5c3fba29",
+      "documents": {
+        "Slide.SLDASM": "b7970a0acfb597150b58f4333b8697052800eb43db99da1f725e7aae5c3fba29",
+        "Plate.SLDPRT": "ee0810364584e3004e79061e5a1d4478479f17f4b2bfa10c1fe56b22eba10fa6"
+      },
+      "reference": {
+        "before": {
+          "components": [
+            {
+              "name": "Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                -0.006,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 2,
+              "fixedPosition": true,
+              "state": 2
+            },
+            {
+              "name": "Plate-3",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.31,
+                0,
+                0.054,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 2,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.154,
+                0,
+                -0.006,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 4,
+              "fixedPosition": false,
+              "state": 2
+            }
+          ],
+          "bounds": [
+            -0.04,
+            -0.02,
+            -0.006,
+            0.35,
+            0.02,
+            0.066
+          ]
+        },
+        "after": {
+          "components": [
+            {
+              "name": "Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                -0.006,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 2,
+              "fixedPosition": true,
+              "state": 2
+            },
+            {
+              "name": "Plate-3",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.31,
+                0,
+                0.054,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 2,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.154,
+                0,
+                -0.006,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 4,
+              "fixedPosition": false,
+              "state": 2
+            }
+          ],
+          "bounds": [
+            -0.04,
+            -0.02,
+            -0.006,
+            0.35,
+            0.02,
+            0.066
+          ]
+        },
+        "rebuilt": true,
+        "warnings": 0,
+        "sha256": "b7970a0acfb597150b58f4333b8697052800eb43db99da1f725e7aae5c3fba29"
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "nest": {
+      "saved": "c82e8a1132646324428b0efbd065a67d6296c44ef6baea2f4544581a294753a8",
+      "documents": {
+        "Nest.SLDASM": "c82e8a1132646324428b0efbd065a67d6296c44ef6baea2f4544581a294753a8",
+        "Block.SLDASM": "e338387b01f542c900555afbc7a17adf1bc98f5840d92b74fc435fa854850592",
+        "Unit.SLDASM": "ceeaa71c2590ce89141715704559418f79fcfcb93083d3c415a41ee8518b3749",
+        "Plate.SLDPRT": "fd4dd196eb22537d068ccb4c0b84c0afa7ec936bdec602282d186cfa0100a0c2"
+      },
+      "reference": {
+        "before": {
+          "components": [
+            {
+              "name": "Unit-1",
+              "part": "Unit.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.372,
+                0.14600000000000002,
+                0.026000000000000013,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-2",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.847,
+                0.196,
+                0.17600000000000002,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-2/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.847,
+                0.196,
+                0.17,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-2/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.977,
+                0.216,
+                0.19000000000000003,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.372,
+                0.14600000000000002,
+                0.02000000000000001,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-1",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.527,
+                0.22600000000000003,
+                0.116,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-1/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.527,
+                0.22600000000000003,
+                0.11,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-1/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.657,
+                0.24600000000000002,
+                0.13,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.192,
+                0.24600000000000002,
+                0.14,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-2",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.5070000000000001,
+                0.22599999999999998,
+                0.171,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 2,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-2/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.5070000000000001,
+                0.22599999999999998,
+                0.165,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-2/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.637,
+                0.24599999999999997,
+                0.18500000000000003,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-1",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                -0.065,
+                -0.01,
+                -0.010000000000000002,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": true,
+              "state": 2
+            },
+            {
+              "name": "Block-1/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                -0.065,
+                -0.01,
+                -0.016,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": true,
+              "state": 2
+            },
+            {
+              "name": "Block-1/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.065,
+                0.01,
+                0.003999999999999998,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": true,
+              "state": 2
+            },
+            {
+              "name": "Block-3",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.8170000000000002,
+                0.216,
+                0.151,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-3/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.8170000000000002,
+                0.216,
+                0.145,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-3/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.947,
+                0.236,
+                0.165,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            }
+          ],
+          "bounds": [
+            -0.10500000000000001,
+            -0.03,
+            -0.016,
+            1.987,
+            0.266,
+            0.202
+          ]
+        },
+        "after": {
+          "components": [
+            {
+              "name": "Unit-1",
+              "part": "Unit.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.372,
+                0.14600000000000002,
+                0.026000000000000013,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-2",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.847,
+                0.196,
+                0.17600000000000002,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-2/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.847,
+                0.196,
+                0.17,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-2/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.977,
+                0.216,
+                0.19000000000000003,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.372,
+                0.14600000000000002,
+                0.02000000000000001,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-1",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.527,
+                0.22600000000000003,
+                0.116,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-1/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.527,
+                0.22600000000000003,
+                0.11,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Block-1/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.657,
+                0.24600000000000002,
+                0.13,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Unit-1/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.192,
+                0.24600000000000002,
+                0.14,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-2",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.5070000000000001,
+                0.22599999999999998,
+                0.171,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 2,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-2/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.5070000000000001,
+                0.22599999999999998,
+                0.165,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-2/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.637,
+                0.24599999999999997,
+                0.18500000000000003,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-1",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                -0.065,
+                -0.01,
+                -0.010000000000000002,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 0,
+              "fixedPosition": true,
+              "state": 2
+            },
+            {
+              "name": "Block-1/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                -0.065,
+                -0.01,
+                -0.016,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": true,
+              "state": 2
+            },
+            {
+              "name": "Block-1/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                0.065,
+                0.01,
+                0.003999999999999998,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": true,
+              "state": 2
+            },
+            {
+              "name": "Block-3",
+              "part": "Block.SLDASM",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.8170000000000002,
+                0.216,
+                0.151,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-3/Plate-1",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.8170000000000002,
+                0.216,
+                0.145,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            },
+            {
+              "name": "Block-3/Plate-2",
+              "part": "Plate.SLDPRT",
+              "local": true,
+              "config": "默认",
+              "pose": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                1.947,
+                0.236,
+                0.165,
+                1,
+                0,
+                0,
+                0
+              ],
+              "mates": 1,
+              "fixedPosition": false,
+              "state": 2
+            }
+          ],
+          "bounds": [
+            -0.10500000000000001,
+            -0.03,
+            -0.016,
+            1.987,
+            0.266,
+            0.202
+          ]
+        },
+        "rebuilt": true,
+        "warnings": 0,
+        "sha256": "c82e8a1132646324428b0efbd065a67d6296c44ef6baea2f4544581a294753a8"
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "tol": {
+      "saved": "d1f24726300732fee7db25c20d063e41794c51feaa1af5066162636fd47a8fd0",
+      "documents": {
+        "Plate.SLDDRW": "d1f24726300732fee7db25c20d063e41794c51feaa1af5066162636fd47a8fd0",
+        "Plate.SLDPRT": "006b6e913136538b39876a9ed756db1b947af11ccf93aa4c72477ebbbaf96f74"
+      },
+      "reference": {
+        "revisionNumber": "34.0.0",
+        "openWarnings": 0,
+        "loadedDepth": 0.012,
+        "localModel": true,
+        "before": [
+          {
+            "name": "FrontAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Front",
+            "outline": [
+              0.09817999999999999,
+              0.12318000000000001,
+              0.21182,
+              0.19682
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.155,
+              0.16,
+              -0.006,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@FrontAxis@Plate.Drawing",
+                "nominal": 0.08,
+                "type": 4,
+                "lo": 0,
+                "hi": 0.00016,
+                "pos": [
+                  0.155,
+                  0.11118000000000001,
+                  -0.006
+                ]
+              }
+            ]
+          },
+          {
+            "name": "TopAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Top",
+            "outline": [
+              0.09817999999999999,
+              0.06018,
+              0.21182,
+              0.10582000000000001
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              -1,
+              0,
+              0.155,
+              0.08900000000000001,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@TopAxis@Plate.Drawing",
+                "nominal": 0.012,
+                "type": 2,
+                "lo": -0.00029,
+                "hi": 0.00031,
+                "pos": [
+                  0.22382000000000002,
+                  0.083,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "rebuilt": true,
+        "after": [
+          {
+            "name": "FrontAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Front",
+            "outline": [
+              0.09817999999999999,
+              0.12318000000000001,
+              0.21182,
+              0.19682
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.155,
+              0.16,
+              -0.006,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@FrontAxis@Plate.Drawing",
+                "nominal": 0.08,
+                "type": 4,
+                "lo": 0,
+                "hi": 0.00016,
+                "pos": [
+                  0.155,
+                  0.11118000000000001,
+                  -0.006
+                ]
+              }
+            ]
+          },
+          {
+            "name": "TopAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Top",
+            "outline": [
+              0.09817999999999999,
+              0.06018,
+              0.21182,
+              0.10582000000000001
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              -1,
+              0,
+              0.155,
+              0.08900000000000001,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@TopAxis@Plate.Drawing",
+                "nominal": 0.012,
+                "type": 2,
+                "lo": -0.00029,
+                "hi": 0.00031,
+                "pos": [
+                  0.22382000000000002,
+                  0.083,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "ok": true
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "thick": {
+      "saved": "d867ec9f6bd093f51c301df1a57ebf5fc4ef7b94a7d89c6d975b3dbc580f1c57",
+      "documents": {
+        "Plate.SLDPRT": "d867ec9f6bd093f51c301df1a57ebf5fc4ef7b94a7d89c6d975b3dbc580f1c57"
+      },
+      "reference": {
+        "openWarnings": 0,
+        "initial": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AxisBase / Extrusion"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AxisBase@Plate.Part",
+              "unit": "mm",
+              "value": 17,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Plate.SLDPRT\"",
+            "Material": "\"SW-Material@Plate.SLDPRT\"",
+            "质量": "\"SW-Mass@Plate.SLDPRT\"",
+            "材料": "\"SW-Material@Plate.SLDPRT\"",
+            "单重": "\"SW-Mass@Plate.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -40,
+            -20,
+            0,
+            40,
+            20,
+            17
+          ],
+          "volume_mm3": 54400,
+          "faceCount": 6,
+          "precisionVolumes": [
+            54400,
+            54400,
+            54400
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        },
+        "rebuilt": true,
+        "forced": {
+          "active": "默认",
+          "features": [
+            "收藏 / FavoriteFolder",
+            "历史记录 / HistoryFolder",
+            "选择集 / SelectionSetFolder",
+            "传感器 / SensorFolder",
+            "Design Binder / DocsFolder",
+            "注解 / DetailCabinet",
+            "标注 / InkMarkupFolder",
+            "光源、相机与布景 / EnvFolder",
+            "实体 / SolidBodyFolder",
+            "曲面实体 / SurfaceBodyFolder",
+            "备注 / CommentsFolder",
+            "方程式 / EqnFolder",
+            "Material <not specified> / MaterialFolder",
+            "前视基准面 / RefPlane",
+            "上视基准面 / RefPlane",
+            "右视基准面 / RefPlane",
+            "原点 / OriginProfileFeature",
+            "Tables / ConfigTableFolder",
+            "Sketch1 / ProfileFeature",
+            "AxisBase / Extrusion"
+          ],
+          "dimensions": [
+            {
+              "name": "D1@AxisBase@Plate.Part",
+              "unit": "mm",
+              "value": 17,
+              "editable": true
+            }
+          ],
+          "properties": {
+            "Description": "",
+            "Weight": "\"SW-Mass@Plate.SLDPRT\"",
+            "Material": "\"SW-Material@Plate.SLDPRT\"",
+            "质量": "\"SW-Mass@Plate.SLDPRT\"",
+            "材料": "\"SW-Material@Plate.SLDPRT\"",
+            "单重": "\"SW-Mass@Plate.SLDPRT\"",
+            "零件号": "  ",
+            "设计": "   ",
+            "审核": " ",
+            "标准审查": " ",
+            "工艺审查": " ",
+            "批准": " ",
+            "日期": "2007,12,3",
+            "校核": " ",
+            "主管设计": " ",
+            "校对": " ",
+            "审定": " ",
+            "阶段标记S": " ",
+            "阶段标记A": " ",
+            "阶段标记B": " ",
+            "替代": " ",
+            "图幅": " ",
+            "版本": " ",
+            "备注": " ",
+            "名称": "“图样名称”",
+            "代号": "“图样代号”",
+            "共X张": "1",
+            "第X张": "1"
+          },
+          "configurations": [
+            "默认"
+          ],
+          "equations": [],
+          "box_mm": [
+            -40,
+            -20,
+            0,
+            40,
+            20,
+            17
+          ],
+          "volume_mm3": 54400,
+          "faceCount": 6,
+          "precisionVolumes": [
+            54400,
+            54400,
+            54400
+          ],
+          "massStatus": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "joint": {
+      "saved": "351622f1cdbe9a594bd6e135d99831fc7aa7c54e22bf7fdcfc1b83c175ef3f6d",
+      "documents": {
+        "Plate.SLDDRW": "351622f1cdbe9a594bd6e135d99831fc7aa7c54e22bf7fdcfc1b83c175ef3f6d",
+        "Plate.SLDPRT": "d867ec9f6bd093f51c301df1a57ebf5fc4ef7b94a7d89c6d975b3dbc580f1c57"
+      },
+      "reference": {
+        "revisionNumber": "34.0.0",
+        "openWarnings": 0,
+        "loadedDepth": 0.017,
+        "localModel": true,
+        "before": [
+          {
+            "name": "FrontAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Front",
+            "outline": [
+              0.09817999999999999,
+              0.12318000000000001,
+              0.21182,
+              0.19682
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.155,
+              0.16,
+              -0.006,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@FrontAxis@Plate.Drawing",
+                "nominal": 0.08,
+                "type": 4,
+                "lo": 0,
+                "hi": 0.00016,
+                "pos": [
+                  0.155,
+                  0.11118000000000001,
+                  -0.006
+                ]
+              }
+            ]
+          },
+          {
+            "name": "TopAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Top",
+            "outline": [
+              0.09817999999999999,
+              0.05518000000000001,
+              0.21182,
+              0.10582000000000003
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              -1,
+              0,
+              0.155,
+              0.08900000000000001,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@TopAxis@Plate.Drawing",
+                "nominal": 0.017,
+                "type": 2,
+                "lo": -0.00013,
+                "hi": 0.00027,
+                "pos": [
+                  0.22382000000000002,
+                  0.0805,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "rebuilt": true,
+        "after": [
+          {
+            "name": "FrontAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Front",
+            "outline": [
+              0.09817999999999999,
+              0.12318000000000001,
+              0.21182,
+              0.19682
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.155,
+              0.16,
+              -0.006,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@FrontAxis@Plate.Drawing",
+                "nominal": 0.08,
+                "type": 4,
+                "lo": 0,
+                "hi": 0.00016,
+                "pos": [
+                  0.155,
+                  0.11118000000000001,
+                  -0.006
+                ]
+              }
+            ]
+          },
+          {
+            "name": "TopAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Top",
+            "outline": [
+              0.09817999999999999,
+              0.05518000000000001,
+              0.21182,
+              0.10582000000000003
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              -1,
+              0,
+              0.155,
+              0.08900000000000001,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@TopAxis@Plate.Drawing",
+                "nominal": 0.017,
+                "type": 2,
+                "lo": -0.00013,
+                "hi": 0.00027,
+                "pos": [
+                  0.22382000000000002,
+                  0.0805,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "ok": true
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    },
+    "views": {
+      "saved": "351622f1cdbe9a594bd6e135d99831fc7aa7c54e22bf7fdcfc1b83c175ef3f6d",
+      "documents": {
+        "Plate.SLDDRW": "351622f1cdbe9a594bd6e135d99831fc7aa7c54e22bf7fdcfc1b83c175ef3f6d",
+        "Plate.SLDPRT": "d867ec9f6bd093f51c301df1a57ebf5fc4ef7b94a7d89c6d975b3dbc580f1c57"
+      },
+      "reference": {
+        "revisionNumber": "34.0.0",
+        "openWarnings": 0,
+        "loadedDepth": 0.017,
+        "localModel": true,
+        "before": [
+          {
+            "name": "FrontAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Front",
+            "outline": [
+              0.09817999999999999,
+              0.12318000000000001,
+              0.21182,
+              0.19682
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.155,
+              0.16,
+              -0.006,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@FrontAxis@Plate.Drawing",
+                "nominal": 0.08,
+                "type": 4,
+                "lo": 0,
+                "hi": 0.00016,
+                "pos": [
+                  0.155,
+                  0.11118000000000001,
+                  -0.006
+                ]
+              }
+            ]
+          },
+          {
+            "name": "TopAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Top",
+            "outline": [
+              0.09817999999999999,
+              0.05518000000000001,
+              0.21182,
+              0.10582000000000003
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              -1,
+              0,
+              0.155,
+              0.08900000000000001,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@TopAxis@Plate.Drawing",
+                "nominal": 0.017,
+                "type": 2,
+                "lo": -0.00013,
+                "hi": 0.00027,
+                "pos": [
+                  0.22382000000000002,
+                  0.0805,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "rebuilt": true,
+        "after": [
+          {
+            "name": "FrontAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Front",
+            "outline": [
+              0.09817999999999999,
+              0.12318000000000001,
+              0.21182,
+              0.19682
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.155,
+              0.16,
+              -0.006,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@FrontAxis@Plate.Drawing",
+                "nominal": 0.08,
+                "type": 4,
+                "lo": 0,
+                "hi": 0.00016,
+                "pos": [
+                  0.155,
+                  0.11118000000000001,
+                  -0.006
+                ]
+              }
+            ]
+          },
+          {
+            "name": "TopAxis",
+            "model": "Plate.SLDPRT",
+            "orientation": "*Top",
+            "outline": [
+              0.09817999999999999,
+              0.05518000000000001,
+              0.21182,
+              0.10582000000000003
+            ],
+            "transform": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              -1,
+              0,
+              0.155,
+              0.08900000000000001,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "dims": [
+              {
+                "name": "RD1@TopAxis@Plate.Drawing",
+                "nominal": 0.017,
+                "type": 2,
+                "lo": -0.00013,
+                "hi": 0.00027,
+                "pos": [
+                  0.22382000000000002,
+                  0.0805,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "ok": true
+      },
+      "version": "34.0.0",
+      "rebuilt": true,
+      "warnings": 0
+    }
+  }
+}

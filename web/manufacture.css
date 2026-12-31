@@ -1,0 +1,55 @@
+:root{--left:290px;--right:288px}
+.hub{color:#45556c;font-size:13px;text-decoration:none;padding:8px;border-radius:5px;white-space:nowrap}
+.hub:hover{background:#edf2fa;color:var(--blue)}
+#kind{font-weight:600;color:var(--txt);font-size:14px}
+#title{max-width:30vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.head button{font-size:12px;font-weight:400;gap:5px}
+#preview{width:100%;font-weight:500}
+#hud #toggle{padding:3px;display:flex;gap:3px}
+#toggle button{font-size:12px;padding:4px 10px;gap:4px}
+#hud #mode{font-size:12px;color:var(--text2);padding:7px 10px;max-width:40%;overflow-wrap:anywhere}
+#editor .field{grid-template-columns:1fr minmax(108px,48%);gap:7px}
+#editor .sectionhead{margin-bottom:7px}
+#editor .tip{margin-top:12px}
+#editor .field select{width:100%;font-size:12px}
+#editor .block:first-child{padding-top:8px}
+#editor .profile{margin-top:8px;padding:9px 11px 11px;border:1px solid #dce2eb;border-radius:8px}
+#editor .profile summary{cursor:pointer;font-weight:500}
+#editor .profile summary small{font-size:11px;color:#61758d;float:right}
+#editor .profile .field{grid-template-columns:1fr minmax(95px,50%)}
+#editor .profile button{height:27px}
+#editor .profile[open]{background:#f6f9fd}
+#editor .profile[open] input,#editor .profile[open] select{background:white}
+#paper{padding:64px 20px 20px;align-items:center;justify-content:center}
+#paper>article{background:white;border:1px solid #dfe4ea;box-shadow:0 2px 12px #2c416c10;border-radius:10px;padding:24px;width:min(100%,900px);height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px;min-height:0}
+#paper>article h3{font-size:16px;font-weight:600;margin:0}
+#paper>article img{width:100%;height:auto;object-fit:contain;box-shadow:none;min-height:90px;flex:1}
+#paper .saw{display:flex;min-height:36px;background:repeating-linear-gradient(135deg,#eef2fa,#eef2fa 6px,#dee4ec 6px,#dee4ec 8px);border-radius:6px;overflow:hidden}
+#paper .saw span{display:flex;align-items:center;justify-content:center;font-size:11px;color:white;background:#2972df;border-right:1px solid white;white-space:nowrap;overflow:hidden}
+#paper .saw .dir1{background:#1e907e}
+#paper .saw .dir2{background:#53617a}
+#report .block:first-child{padding-top:9px}
+#report .line{gap:6px;font-size:12px}
+#report .line b{font-weight:500;text-align:right;overflow-wrap:anywhere}
+#report .notice{margin-top:12px}
+#downloads button,#downloads a{height:35px;width:100%;margin-top:7px}
+#downloads button:first-child{margin-top:0}
+#downloads a{font-size:12px}
+#downloads .row{flex-wrap:nowrap}
+#downloads .row>*{flex:1;min-width:0;gap:4px}
+#downloads small{color:var(--muted);display:block;margin-top:8px}
+#modal .entry{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px;border-bottom:1px solid var(--line);text-align:left;white-space:normal;overflow-wrap:anywhere}
+#modal .entry small{color:var(--text2);font-family:Consolas,monospace;white-space:nowrap}
+#modal .scroll{overflow:auto}
+#modal th,#modal td,#paper th,#paper td{white-space:nowrap;padding:9px 8px}
+#modal input[readonly]{color:#66758a;background:#f1f5f8}
+#modal .notice{margin:12px 0 0}
+#modal .row>button{flex:1}
+#modal label>input{margin-top:5px}
+#modal label{display:block;margin-top:11px}
+dialog{width:min(635px,95vw)}
+@media(max-width:1150px){:root{--left:262px;--right:250px}nav .sep{margin:0 4px}nav [data-page]{padding:0 8px}}
+@media(max-width:941px){.hub{font-size:12px;padding:5px}header button span{display:none}#title{max-width:24vw}#hud #mode{font-size:11px}#paper>article{padding:16px}}
+@media(max-width:740px){nav{overflow:auto;justify-content:flex-start}nav .sep{display:none}.hub{padding:4px 8px}#hud{left:8px;right:8px;gap:5px}#toggle button{padding:4px 6px}#hud #mode{max-width:43%}#paper{padding:70px 8px 9px}#properties,#tree{height:100%}#toolbar button{padding:6px}#revision{display:none}#triad{bottom:60px}}
+@media(max-width:500px){nav [data-page] .ico{display:none}nav [data-page]{padding:0 6px}.hub{padding:4px 6px}.hub:nth-child(5){display:none}header{gap:0}header button{padding:6px}header button.primary .ico{display:none}footer .sep,footer .sep+span{display:none}}
+

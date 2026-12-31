@@ -1,0 +1,51 @@
+name: AI or MCP integration · AI 接入
+description: Report tool discovery, permissions, model proposals, or agent workflow issues.
+title: "[AI] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and 中文 are welcome. Use invented values and remove keys, endpoints, prompt history and customer data.
+        请勿粘贴完整对话、环境变量、密钥或企业模型配置。
+        Report unexpected access or data disclosure [privately](https://github.com/zhangtianruiwork-droid/WAO-CAD/security/policy).
+  - type: input
+    id: client
+    attributes:
+      label: Client and versions · 客户端与版本
+      placeholder: WAO CAD build, MCP client or API type, OS, local or hosted model
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Connection · 接入方式
+      options:
+        - MCP stdio read-only (--mcp-readonly)
+        - MCP stdio read-write (--mcp)
+        - Integrated AI assistant
+        - Local HTTP or CLI
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: sequence
+    attributes:
+      label: Minimal tool sequence · 最小调用流程
+      description: Give the intended design change, tool names and synthetic arguments. Include the starting revision for an edit.
+      placeholder: In a test project, inspect N0001, request a thickness change, then read the current revision again.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior · 预期与实际表现
+      description: Which step failed? Include a short sanitized error, the resulting revision and any changes to the model.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public sharing · 公开发布
+      options:
+        - label: I have removed confidential design data, credentials and private service details.
+          required: true

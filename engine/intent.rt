@@ -1,0 +1,116 @@
+#![dialect(Rust)]
+// WAO constrained local edit language. No arbitrary code, fuzzy matching or
+// partial application. One or more comma/semicolon separated assignments:
+// [请][把|将|set ]<field>[改为|改成|设为|设置为|调为|为|to |=]<value>[unit].
+// Units default to mm, rpm and integer counts. Range checks belong to domain.
+
+fn fail(message: &str) -> ! {
+    eprintln!("{}", message);
+    std::process::exit(2)
+}
+
+fn prefix<'a>(s: &'a str, words: &[&str]) -> &'a str {
+    for word in words {
+        if let Some(rest) = s.strip_prefix(word) {
+            return rest.trim_start();
+        }
+    }
+    s
+}
+
+fn identify(s: &str) -> (&'static str, &str) {
+    // Longer names precede shorter alternatives.
+    let fields: &[(&str, &[&str])] = &[
+        ("outer", &["法兰外径","外径","outer diameter","outer"]),
+        ("thickness", &["法兰厚度","底板厚度","板厚","厚度","plate thickness","thickness"]),
+        ("pcd", &["分度圆直径","节圆直径","分度圆","节圆","pitch circle diameter","pitch diameter","pcd"]),
+        ("count", &["阵列孔数","螺栓孔数","安装孔数","孔数","bolt hole count","hole count","bolt count","count"]),
+        ("hole", &["安装孔直径","螺栓孔直径","螺栓孔径","安装孔径","通孔直径","孔径","bolt hole diameter","hole diameter","hole"]),
+        ("bore", &["中心孔直径","中心孔径","中心孔","bore diameter","bore"]),
+        ("rise", &["凸台高度","凸台高","boss height","rise"]),
+        ("boss", &["凸台直径","凸台外径","boss diameter","boss"]),
+        ("fillet", &["外缘圆角","圆角半径","圆角","fillet radius","fillet"]),
+        ("bush", &["轴套内径","衬套内径","sleeve bore","bushing bore","bush"]),
+        ("journal", &["转轴直径","转轴轴径","轴直径","轴径","shaft diameter","journal diameter","journal"]),
+        ("offset", &["轴向偏移量","轴向偏移","轴向位置","axial offset","offset"]),
+        ("rpm", &["每分钟转数","转速","shaft speed","speed","rpm"]),
+        ("tol", &["对称尺寸公差","尺寸公差","对称公差","公差","size tolerance","tolerance","tol"]),
+        ("position", &["孔位置度直径","孔位置度","位置度","position tolerance","position"]),
+        ("runout", &["端面圆跳动","端面跳动","圆跳动","runout"]),
+        ("material", &["材料","材质","material"]),
+    ];
+    for (name, aliases) in fields {
+        for alias in *aliases {
+            if let Some(rest) = s.strip_prefix(alias) {
+                return (name,rest.trim_start());
+            }
+        }
+    }
+    fail("字段或句式无法识别。请用“孔数 8，厚度 14 mm”这类明确赋值，多个字段用逗号分隔。")
+}
+
+fn assign(key: &str, raw: &str) -> String {
+    if key == "material" {
+        let mat = match raw {
+            "45 钢"|"45钢"|"45号钢"|"45#钢"|"steel"|"45 steel" => "steel",
+            "6061 铝"|"6061铝"|"6061 铝合金"|"6061铝合金"|"aluminum"|"6061 aluminum"|"6061 aluminium" => "aluminum",
+            "304 不锈钢"|"304不锈钢"|"stainless"|"304 stainless"|"304 stainless steel" => "stainless",
+            _ => fail("请选择完整的材料名称，例如 45 钢、6061 铝或 304 不锈钢。"),
+        };
+        return format!("\"{}\"",mat);
+    }
+    let value = match key {
+        "tol" => prefix(raw, &["±","+/-"]),
+        "outer"|"hole"|"pcd"|"bore"|"boss"|"journal"|"bush"|"position" =>
+            prefix(raw,&["Ø","ø","Φ","φ","⌀"]),
+        "fillet" => prefix(raw,&["r"]),
+        _ => raw,
+    };
+    let mut end = 0;
+    for c in value.bytes() {
+        if c.is_ascii_digit() || c==b'.' || (c==b'-' && key=="offset" && end==0) {
+            end += 1;
+        } else {
+            break;
+        }
+    }
+    let n=&value[..end];
+    let unit=value[end..].trim_start();
+    let good_unit=match key {
+        "count" => matches!(unit,""|"个"|"孔"|"holes"),
+        "rpm" => matches!(unit,""|"rpm"|"r/min"|"转/分"|"转/分钟"|"转每分钟"),
+        _ => matches!(unit,""|"mm"|"毫米"),
+    };
+    if !good_unit {
+        fail("存在不支持的单位或多余内容。每项只写一个值，长度用 mm，转速用 rpm，孔数用整数。");
+    }
+    let bare=n.strip_prefix('-').unwrap_or(n);
+    let (whole,frac)=bare.split_once('.').unwrap_or((bare,""));
+    if whole.is_empty() || whole.len()>6 || frac.len()>3 || frac.contains('.') ||
+       n.ends_with('.') || (n.contains('.') && (key=="count" || key=="rpm")) {
+        fail("数值格式不正确。转速和孔数用整数，尺寸最多 3 位小数，只有轴向偏移允许负值。");
+    }
+    let x=n.parse::<f64>().unwrap_or_else(|_| fail("数值格式不正确。"));
+    format!("{}",x)
+}
+
+fn main() {
+    let args:Vec<String>=std::env::args().collect();
+    if args.len()!=2 { fail("请提供一条参数指令。"); }
+    let raw=args[1].trim().to_ascii_lowercase();
+    let line=raw.strip_suffix('。').or_else(|| raw.strip_suffix('.')).unwrap_or(&raw);
+    if line.is_empty() || line.len()>2048 {fail("指令为空或过长。");}
+    let mut keys:Vec<&str>=Vec::new();
+    let mut edits:Vec<String>=Vec::new();
+    for item in line.split(['，',',','；',';']) {
+        let clause=prefix(item.trim(),&["请","please "]);
+        let clause=prefix(clause,&["把","将","set "]);
+        let (key,rest)=identify(clause);
+        if keys.contains(&key) {fail("同一个参数只能指定一次，请消除重复值。");}
+        let value=prefix(rest,&["设置为","改为","改成","设为","调为","为","to ","=", "：",":"]);
+        let result=assign(key,value);
+        edits.push(format!("\"{}\":{}",key,result));
+        keys.push(key);
+    }
+    println!("{{{}}}",edits.join(","));
+}

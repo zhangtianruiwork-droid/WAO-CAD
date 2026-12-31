@@ -1,0 +1,180 @@
+#![dialect(Rust)]
+// AXIS 5 spatial RSSR / RSSP loops. The jet variable is crank angle (rad).
+// Pivots use mm; velocities and accelerations are converted to SI for virtual work.
+use super::{J,f,u,Res,SplitWhitespace};
+use std::ops::{Add,Sub,Mul};
+#[derive(Copy,Clone)]
+struct P([J;3]);
+impl Add for P{type Output=P;fn add(self,b:P)->P{P(std::array::from_fn(|i|self.0[i]+b.0[i]))}}
+impl Sub for P{type Output=P;fn sub(self,b:P)->P{P(std::array::from_fn(|i|self.0[i]-b.0[i]))}}
+impl Mul<J> for P{type Output=P;fn mul(self,s:J)->P{P(self.0.map(|a|a*s))}}
+impl Mul<f64> for P{type Output=P;fn mul(self,s:f64)->P{self*J::c(s)}}
+impl P{
+ fn read(t:&mut SplitWhitespace)->Res<P>{Ok(P([J::c(f(t)?),J::c(f(t)?),J::c(f(t)?)]))}
+ fn dot(self,b:P)->J{(0..3).fold(J::c(0.),|s,i|s+self.0[i]*b.0[i])}
+ fn cross(self,b:P)->P{P(std::array::from_fn(|i|{
+  let j=(i+1)%3;let k=(i+2)%3; self.0[j]*b.0[k]-self.0[k]*b.0[j]
+ }))}
+ fn norm(self)->f64{self.dot(self).0.sqrt()}
+ fn unit(self)->Res<P>{let m=self.norm();if m<1e-9{return Err("向量为零或参考方向平行于转轴")}Ok(self*(1./m))}
+ fn val(self)->[f64;3]{self.0.map(|x|x.0)}
+ fn deriv(self)->P{P(self.0.map(|x|J::c(x.1)))}
+ fn acc(self,w:f64,a:f64)->P{P(self.0.map(|x|J::c(x.2*w*w+x.1*a)))}
+ fn perp(self)->Res<P>{
+  let i=if self.0[2].0.abs()<0.9{2}else{1};
+  let mut e=P([J::c(0.);3]);e.0[i]=J::c(1.);self.cross(e).unit()
+ }
+}
+struct Stage{slide:bool,from:usize,d:P,n:P,r:f64,s:f64,sign:f64,bar:f64,end:f64}
+struct System{a:P,n:P,e:P,r:f64,m:f64,g:P,load:P,payload:f64,torque:f64,parts:Vec<Stage>}
+#[derive(Default)]
+struct Energy{kin:f64,pot:f64,inertia:f64,gravity:f64}
+impl Energy{
+ fn bar(&mut self,a:P,b:P,m:f64,g:P,w:f64,alpha:f64){
+  // Integral along a uniformly massive line. Two Gauss points integrate the
+  // quadratic inertial virtual work exactly. Repeated endpoints model a mass.
+  for u in [0.5-0.5/3f64.sqrt(),0.5+0.5/3f64.sqrt()]{
+   let p=(a*(1.-u)+b*u)*0.001;
+   let q=p.deriv();
+   self.kin+=0.25*m*w*w*q.dot(q).0;
+   self.pot-=0.5*m*g.dot(p).0;
+   self.gravity-=0.5*m*g.dot(q).0;
+   self.inertia+=0.5*m*p.acc(w,alpha).dot(q).0;
+  }
+ }
+}
+// Linearized constraints of transmitting point coordinates. Axial coupler
+// spins are not among these coordinates and are reported separately.
+fn rank(a:&mut [Vec<f64>])->usize{
+ let mut r=0;
+ for k in 0..a[0].len(){
+  let Some(p)=(r..a.len()).max_by(|&i,&j|a[i][k].abs().total_cmp(&a[j][k].abs())) else{break};
+  if a[p][k].abs()<1e-9{continue}
+  a.swap(r,p);
+  for i in r+1..a.len(){let b=a[i][k]/a[r][k];for j in k..a[i].len(){a[i][j]-=b*a[r][j];}}
+  r+=1;
+ }
+ r
+}
+fn row(n:usize,idx:usize,axis:P,other:Option<usize>)->Vec<f64>{
+ let mut line=vec![0.;n];
+ for (j,v) in axis.val().iter().enumerate(){
+  line[idx*3+j]=*v;if let Some(i)=other{line[i*3+j]=-*v;}
+ }
+ line
+}
+impl System{
+ fn frame(&self,q:f64,w:f64,alpha:f64)->Res<String>{
+  let (si,co)=q.sin_cos();
+  let dir=self.e*J(co,-si,-co)+self.n.cross(self.e)*J(si,co,-si);
+  let crank=self.a+dir*self.r;
+  let mut mov=vec![crank];
+  let mut val=vec![self.a,crank];
+  let mut power=Energy::default();
+  power.bar(self.a,crank,self.m,self.g,w,alpha);
+  let n=3*(1+self.parts.len());
+  let mut jac=vec![row(n,0,self.n,None),row(n,0,dir,None)];
+  let mut singular=false;
+  let mut error=0f64;
+  let mut min=90f64;
+  let mut critical=0;
+  let mut rev=vec![];
+  let mut output=vec![];
+  for (i,s) in self.parts.iter().enumerate(){
+   let bad=|status:&str,gap:f64|format!(r#"{{"status":"{}","stage":{},"gap":{:?}}}"#,status,i,gap);
+   let a=mov[s.from];let d=s.d;let axis=s.n;
+   let delta=a-d;let along=delta.dot(axis);
+   let projection=delta-axis*along;
+   let dist=projection.norm();
+   let (core,normal,h2,gap,factor)=if s.slide{
+    let center=d+axis*along;
+    (center,axis,J::c(s.r*s.r)-projection.dot(projection),dist-s.r,1./s.r)
+   } else{
+    let gap=(along.0.hypot(dist-s.s)-s.r).max(s.r-along.0.hypot(dist+s.s));
+    if gap>1e-9{return Ok(bad("unreachable",gap))}
+    if dist<1e-9{return Ok(bad("indeterminate",0.))}
+    let len=projection.dot(projection).sqrt();let e=projection*(J::c(1.)/len);
+    let b=(delta.dot(delta)+J::c((s.s-s.r)*(s.s+s.r)))*J::c(0.5)/len;
+    (d+e*b,axis.cross(e),J::c(s.s*s.s)-b*b,gap,dist/(s.s*s.r))
+   };
+   if gap>1e-9{return Ok(bad("unreachable",gap))}
+   let h=if h2.0<=1e-16||gap.abs()<1e-11{singular=true;J::c(0.)}else{h2.sqrt()};
+   let p=core+normal*(J::c(s.sign)*h);
+   let angle=(h.0*factor).clamp(0.,1.).asin().to_degrees();
+   if angle<min{min=angle;critical=i;}
+   let rel=p-d;
+   error=error.max(((p-a).norm()-s.r).abs()).max(if s.slide {rel.cross(axis).norm()}
+       else{((rel.norm()-s.s).abs()).max(rel.dot(axis).0.abs())});
+   if p.0.iter().any(|v|!v.ok())||error>1e-6{return Ok(bad("unstable",error))}
+   let (x,y,z)=if s.slide{
+    let e=axis.perp()?;
+    (e,axis.cross(e),rel.dot(axis).0)
+   }else{
+    let e=axis.perp()?;
+    (axis,rel*(1./s.s),rel.dot(axis.cross(e)).0.atan2(rel.dot(e).0).to_degrees())
+   };
+   output.push(z);
+   jac.push(row(n,i+1,x,None));jac.push(row(n,i+1,y,None));
+   jac.push(row(n,i+1,(p-a)*(1./s.r),Some(s.from)));
+   if !singular && p.deriv().norm()<1e-7&&p.acc(w,alpha).norm()>1e-8{rev.push(i);}
+   power.bar(a,p,s.bar,self.g,w,alpha);
+   power.bar(if s.slide{p}else{d},p,s.end,self.g,w,alpha);
+   val.extend([d,p]);mov.push(p);
+  }
+  let dof=n-rank(&mut jac.clone());
+  jac.push(row(n,0,self.n.cross(dir),None));
+  let locked=n-rank(&mut jac);
+  singular|=locked>0;
+  let tip=*mov.last().unwrap();
+  power.bar(tip,tip,self.payload,self.g,w,alpha);
+  let load=-0.001*self.load.dot(tip.deriv()).0+self.torque*w.signum();
+  let tau=power.gravity+power.inertia+load;
+  let motion=if singular {
+   String::from(r#""v":null,"acc":null,"torque":null,"power":null"#)
+  }else{
+   let v:Vec<_>=val.iter().map(|p|(p.deriv()*w).val()).collect();
+   let acc:Vec<_>=val.iter().map(|p|p.acc(w,alpha).val()).collect();
+   if ![tau,power.kin,power.pot,tau*w].iter().all(|n|n.is_finite()){return Err("导数发散，请避开奇异位置")}
+   format!(r#""v":{:?},"acc":{:?},"torque":{:?},"power":{:?},"gravity":{:?},"inertia":{:?},"load":{:?},"kinetic":{:?},"potential":{:?}"#,
+    v,acc,tau,tau*w,power.gravity,power.inertia,load,power.kin,power.pot)
+  };
+  let xyz:Vec<_>=val.into_iter().map(|p|p.val()).collect();
+  Ok(format!(r#"{{"status":"{}","xyz":{:?},"output":{:?},"angle":{:?},"critical":{},"error":{:?},"reversals":{:?},"dof":{},"locked":{},{} }}"#,
+    if singular{"singular"}else if min<5.{"near"}else{"ok"},xyz,output,min,critical,error,rev,dof,locked,motion))
+ }
+}
+pub(crate) fn run(t:&mut SplitWhitespace)->Res<()>{
+ let count=u(t)?;let steps=u(t)?;
+ if !(1..=6).contains(&count)||!(2..=361).contains(&steps){return Err("闭环数量或帧数超限")}
+ let a=P::read(t)?;let n=P::read(t)?.unit()?;let reference=P::read(t)?.unit()?;
+ let e=(reference-n*reference.dot(n)).unit()?;
+ let r=f(t)?;let m=f(t)?;
+ let start=f(t)?;let stop=f(t)?;let rpm=f(t)?;let accel=f(t)?;
+ let g=P::read(t)?;let load=P::read(t)?;let payload=f(t)?;let torque=f(t)?;
+ if r<=0.||rpm<=0.||start==stop{return Err("无效驱动")}
+ let mut parts=Vec::new();
+ for i in 0..count{
+  let slide=u(t)?!=0;let from=u(t)?;
+  if from>i{return Err("输入铰点引用错误")}
+  let d=P::read(t)?;let n=P::read(t)?.unit()?;
+  let r=f(t)?;let s=f(t)?;let sign=f(t)?;let bar=f(t)?;let end=f(t)?;
+  if r<=0.||(!slide&&s<=0.)||sign.abs()!=1.{return Err("无效闭环参数")}
+  parts.push(Stage{slide,from,d,n,r,s,sign,bar,end});
+ }
+ if t.next().is_some(){return Err("多余参数")}
+ let model=System{a,n,e,r,m,g,load,payload,torque,parts};
+ let w0=rpm*std::f64::consts::PI/30.;
+ let sign=(stop-start).signum();
+ for i in 0..steps{
+  let theta=start+(stop-start)*(i as f64)/((steps-1)as f64);
+  let delta=(theta-start).to_radians().abs();
+  let v2=w0*w0+2.*accel*delta;
+  if v2<=1e-12{return Err("在目标角前输入已停止，请调整加速度")}
+  let w=v2.sqrt();
+  let t=2.*delta/(w+w0);
+  let mut frame=model.frame(theta.to_radians(),w*sign,accel*sign)?;
+  frame.pop();
+  println!(r#"{frame},"theta":{theta:?},"time":{t:?},"omega":{:?}}}"#,w*sign);
+ }
+ Ok(())
+}

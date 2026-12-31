@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAO CAD · 制造特征</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="manufacture.css">
+</head>
+<body>
+<header>
+ <div class="brand"><img alt="" src="favicon.svg">WAO CAD</div><span class="sep"></span>
+ <div class="project"><strong id="title">制造特征</strong><button id="revision" title="查看已保存的零件">草稿</button></div>
+ <div class="grow"></div><div id="local"><span></span>本机项目</div>
+ <button id="new" title="新建同类工艺件"><i data-i="Plus"></i><span>新建</span></button>
+ <button id="open" title="打开本机工艺件"><i data-i="Database"></i><span>打开</span></button>
+ <button id="expert" title="在零件工作台继续加工"><i data-i="Boxes"></i><span>继续加工</span></button>
+ <button id="save" class="primary"><i data-i="Save"></i>保存版本</button>
+</header>
+<nav>
+ <button data-side="left" title="工艺参数"><i data-i="PanelLeft"></i></button><span class="sep"></span>
+ <a class="hub" href="/studio.html">零件工作台</a>
+ <a class="hub" href="/assembly.html">通用装配</a>
+ <a class="hub" href="/engineering.html">工程分析</a>
+ <span class="sep"></span>
+ <button data-page="sheet"><i data-i="Layers"></i>钣金</button>
+ <button data-page="weldment"><i data-i="Component"></i>焊件</button>
+ <button data-page="surface"><i data-i="Aperture"></i>曲面</button>
+ <button data-page="fastener"><i data-i="Cylinder"></i>标准件</button>
+ <div class="grow"></div><button data-side="right" title="工艺报告"><i data-i="PanelRight"></i></button>
+</nav>
+<main>
+ <aside id="tree">
+  <div class="head"><span id="kind"></span><button id="reset" title="恢复当前初始参数"><i data-i="Undo2"></i>重置</button></div>
+  <div id="editor" class="scroll"></div>
+  <div class="actionbar">
+    <div class="notice bad" id="propsErr" role="alert" hidden></div>
+    <div id="dirty"></div>
+    <button id="preview" class="primary"><i data-i="RefreshCw"></i>重建预览</button>
+  </div>
+ </aside>
+ <section id="stage">
+  <div id="view"><svg id="triad" width="90" height="92"></svg><svg id="marks"></svg></div>
+  <div id="paper" hidden></div>
+  <div id="hud"><div id="toggle" class="pill"><button id="modelTab" class="on">三维实体</button><button id="altTab">展开图</button></div>
+    <div class="pill" id="mode" role="status">准备中</div></div>
+  <div id="toolbar">
+   <button data-view="iso" title="等轴测"><i data-i="Box"></i></button>
+   <button data-view="top">顶</button>
+   <button data-view="front">前</button>
+   <button data-view="right">右</button><span class="sep"></span>
+   <button id="edges" class="on" title="显示实体棱线"><i data-i="Layers"></i></button>
+   <button id="measure" title="两点测量"><i data-i="Ruler"></i></button>
+  </div>
+  <div id="msg" hidden role="status"></div>
+ </section>
+ <aside id="properties">
+  <div class="head">工程数据<button id="table"><i data-i="LayoutGrid"></i>明细表</button></div>
+  <div class="scroll" id="report"></div>
+  <div id="downloads" class="actionbar"></div>
+ </aside>
+</main>
+<footer><span id="health">本机建模</span><div class="grow"></div><span>Rattle · rustc 兼容构建</span><span class="sep"></span><span>Open CASCADE</span><span>mm</span></footer>
+<dialog><div class="head"><b id="modalTitle"></b><button id="close" title="关闭"><i data-i="X"></i></button></div><div class="content" id="modal"></div></dialog>
+<div id="busy"><div><img src="favicon.svg" alt=""><span>载入工艺特征…</span></div></div>
+<script type="module" src="manufacture.js"></script>
+</body>
+</html>

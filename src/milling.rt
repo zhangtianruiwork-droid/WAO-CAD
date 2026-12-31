@@ -1,0 +1,102 @@
+#![dialect(Rust)]
+// 3-axis flat end cutter, top-down roughing simulation on a height field.
+// The part origin stays in world coordinates. Moves: 0 rapid, 1 plunge, 2 feed, 3 retract.
+use crate::grid::{Grid,Point};
+pub struct Path{
+    pub moves:Vec<(u8,Point)>,pub cutting:f64,pub rapid:f64,pub plunge:f64,
+    pub layers:usize,pub passes:usize,pub safe:f64,pub stock:[f64;6],pub pitch:f64,
+}
+impl Path{
+    fn push(&mut self,kind:u8,p:Point){
+        if let Some((_,last))=self.moves.last(){
+            let d=(p[0]-last[0]).hypot(p[1]-last[1]).hypot(p[2]-last[2]);
+            if d<1e-8{return;}
+            match kind{1=>self.plunge+=d,2=>self.cutting+=d,_=>self.rapid+=d}
+        }
+        self.moves.push((kind,p));
+    }
+}
+pub fn plan(grid:&Grid,diameter:f64,depth:f64,pitch:f64,margin:f64,clearance:f64,leave:f64)->Result<Path,&'static str>{
+    if [diameter,depth,pitch,margin,clearance].iter().any(|x|!x.is_finite()||*x<=0.) ||
+       !leave.is_finite()||leave<0. || pitch>diameter*0.9 || margin<diameter*0.5 {
+        return Err("请检查刀径、行距和毛坯边距。行距上限为刀径的 90%，边距至少为刀具半径");
+    }
+    let [nx,ny,_]=grid.n;
+    let [x,y,z]=grid.origin;let [dx,dy,dz]=grid.step;
+    let r=diameter*0.5;
+    let zmax=z+dz;
+    let stock=[x-margin,y-margin,z,x+dx*nx as f64+margin,y+dy*ny as f64+margin,zmax];
+    let safe=zmax+clearance;
+    let layers=(dz/depth).ceil() as usize;
+    let rows=((stock[4]-stock[1])/pitch).ceil() as usize;
+    let cols=((stock[3]-stock[0])/dx).ceil() as usize;
+    if layers>150||rows>1600||cols>2500||rows*cols*layers>16_000_000{
+        return Err("切层或扫描线过多，请增加步距或减少毛坯边距");
+    }
+    let pitch=(stock[4]-stock[1])/rows as f64;
+    let xinc=(stock[3]-stock[0])/cols as f64;
+    let mut p=Path{moves:Vec::new(),cutting:0.,rapid:0.,plunge:0.,layers,passes:0,safe,stock,pitch};
+    // Radius dilation plus a full grid diagonal to cover interpolation of feed segments.
+    let radius=r+leave+dx.hypot(dy);
+    let mut envelope=vec![f64::NEG_INFINITY;(rows+1)*(cols+1)];
+    let mut work=0u64;
+    for row in 0..=rows{
+        let yy=stock[1]+row as f64*pitch;
+        for j in 0..ny{
+            let yoff=yy-(y+(j as f64+0.5)*dy);
+            if yoff.abs()>radius{continue;}
+            let span=(radius*radius-yoff*yoff).sqrt();
+            for i in 0..nx{
+                let top=grid.tops[j*nx+i];
+                if !top.is_finite(){continue;}
+                let xx=x+(i as f64+0.5)*dx-stock[0];
+                let lo=((xx-span)/xinc).ceil() as usize;
+                let hi=(((xx+span)/xinc).floor() as usize).min(cols);
+                if hi<lo{continue;}
+                work+=(hi-lo+1) as u64;
+                if work>160_000_000{return Err("刀具覆盖计算超限，降低采样密度或增大行距");}
+                let offset=row*(cols+1);
+                for h in &mut envelope[offset+lo..=offset+hi]{*h=h.max(top);}
+            }
+        }
+    }
+    for layer in 1..=layers{
+        let zz=(zmax-layer as f64*depth).max(z);
+        for row in 0..=rows{
+            let yy=stock[1]+row as f64*pitch;
+            let mut start=None;
+            for col in 0..=cols+1{
+                let i=if row%2==0{col}else{cols.saturating_sub(col)};
+                let valid=col<=cols && envelope[row*(cols+1)+i]+leave<zz-1e-7;
+                if valid {if start.is_none(){start=Some(i);}}
+                else if let Some(first)=start.take(){
+                    let last=if row%2==0{col-1}else{cols+1-col};
+                    if first==last{continue;}
+                    let from=stock[0]+first as f64*xinc;let until=stock[0]+last as f64*xinc;
+                    p.push(0,[from,yy,safe]);p.push(1,[from,yy,zz]);
+                    p.push(2,[until,yy,zz]);p.push(3,[until,yy,safe]);
+                    p.passes+=1;
+                    if p.passes>18000{return Err("刀路过长，请调整加工范围");}
+                }
+            }
+        }
+    }
+    if p.passes==0{return Err("当前刀径与余量下没有可加工区");}
+    Ok(p)
+}
+#[cfg(test)]
+mod tests{
+    use super::*;
+    #[test]fn avoids_box(){
+        let g=Grid{origin:[0.;3],step:[1.,1.,6.],n:[20,10,1],tops:vec![6.;200],cells:vec![]};
+        let p=plan(&g,4.,2.,2.,6.,5.,0.2).unwrap();
+        assert_eq!(p.layers,3);
+        for pair in p.moves.windows(2){
+            let (k,b)=pair[1];let a=pair[0].1;
+            if k==2 {
+                assert!(a[1]<=-2.||a[1]>=12.||a[0].max(b[0])<=-2.||a[0].min(b[0])>=22.);
+            }
+            if k==0{assert!(a[2]>=11.&&b[2]>=11.);}
+        }
+    }
+}

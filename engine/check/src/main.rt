@@ -1,0 +1,99 @@
+#![dialect(Rust)]
+// WAO local design-rule checker. All geometric arguments are signed integer micrometres.
+// This file has no formal contract. The separate proof target covers one radial predicate.
+
+fn invalid() -> ! {
+    eprintln!("Expected 16 integers: OD T PCD N HOLE BORE BOSS RISE FILLET BUSH JOURNAL OFFSET RPM TOL POSITION RUNOUT");
+    std::process::exit(2)
+}
+
+// OD >= PCD + hole + 2*fillet + 2*3mm + position. Work in doubled lengths.
+fn rim_ok(od: u32, pcd: u32, hole: u32, fillet: u32, position: u32) -> bool {
+    let r = fillet as u64;
+    let need = (pcd as u64) + (hole as u64) + r + r + 6000 + (position as u64);
+    need <= (od as u64)
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() != 17 {
+        invalid();
+    }
+    let mut p = [0i64; 16];
+    for i in 0..16 {
+        let v = match args[i+1].parse::<i64>() {
+            Ok(n) => n,
+            Err(_) => invalid(),
+        };
+        let lo = if i == 11 { -8000 } else { 0 };
+        if v < lo || v > 200000 {
+            invalid();
+        }
+        p[i] = v;
+    }
+    let count = p[3];
+    if count < 3 {
+        invalid();
+    }
+    // Keep the factor 2 until output so half-micron differences are never truncated.
+    let outer2 = p[0] - p[2] - p[4] - 2*p[8];
+    let inner2 = p[2] - p[4] - p[6];
+    let collar2 = p[6] - p[5] - 8000;
+    let wall2 = p[5] - p[9];
+    let flat = p[1] - 2*p[8];
+    let gap = p[9] - p[10];
+    // A regular hexagon has chord = pitch diameter / 2 exactly.
+    let ratio = if count == 6 {
+        0.5
+    } else {
+        (std::f64::consts::PI / count as f64).sin()
+    };
+    let chord = p[2] as f64 * ratio;
+    let between = chord - p[4] as f64;
+    let mut fail: Vec<&str> = Vec::new();
+    if !rim_ok(p[0] as u32, p[2] as u32, p[4] as u32, p[8] as u32, 0) {
+        fail.push("OUTER_WEB");
+    }
+    if inner2 < 6000 { fail.push("INNER_WEB"); }
+    if between < 3000.0 { fail.push("HOLE_SPACING"); }
+    if collar2 < 2000 { fail.push("COLLAR_SEAT"); }
+    if flat < 1000 { fail.push("FILLET_LIMIT"); }
+    if wall2 < 4000 { fail.push("SLEEVE_WALL"); }
+
+    let mut warnings: Vec<&str> = Vec::new();
+    if gap < 0 {
+        warnings.push("INTERFERENCE");
+    } else if gap < 2*p[13] {
+        warnings.push("FIT_RISK");
+    } else if gap == 2*p[13] {
+        warnings.push("LINE_FIT");
+    }
+    if wall2 - 2*p[13] < 4000 { warnings.push("THIN_SLEEVE"); }
+    if !rim_ok(p[0] as u32, p[2] as u32, p[4] as u32, p[8] as u32, p[14] as u32)
+            || inner2 - p[14] < 6000 {
+        warnings.push("POSITION_RISK");
+    }
+
+    // Feasible one-variable intervals on the integer micrometre grid.
+    // Radial webs include half the diametral position tolerance; chord is nominal.
+    let min_inner = p[6] + 6000 + p[14];
+    let max_outer = p[0] - 2*p[8] - 6000 - p[14];
+    let mut max_hole = (chord - 3000.0).floor() as i64;
+    if max_outer - p[2] < max_hole { max_hole = max_outer - p[2]; }
+    if p[2] - min_inner < max_hole { max_hole = p[2] - min_inner; }
+    let mut min_pcd = ((p[4] + 3000) as f64 / ratio).ceil() as i64;
+    if min_inner + p[4] > min_pcd { min_pcd = min_inner + p[4]; }
+    let max_pcd = max_outer - p[4];
+
+    print!("{{\"outer_web_um\":{},\"inner_web_um\":{},\"between_um\":{},",
+           outer2 as f64 / 2.0, inner2 as f64 / 2.0, between);
+    print!("\"min_clearance_um\":{},\"max_clearance_um\":{},\"nominal_clearance_um\":{},",
+           gap - 2*p[13], gap + 2*p[13], gap);
+    print!("\"collar_web_um\":{},\"sleeve_wall_um\":{},\"flat_um\":{},",
+           collar2 as f64 / 2.0, wall2 as f64 / 2.0, flat);
+    // Failure labels are compile-time ASCII constants only.
+    print!("\"fail\":{:?},\"warnings\":{:?},", fail, warnings);
+    print!("\"limits\":{{\"max_hole_um\":{},\"max_journal_um\":{},",
+           max_hole, p[9] - 2*p[13]);
+    println!("\"min_pcd_um\":{},\"max_pcd_um\":{}}}}}", min_pcd, max_pcd);
+}

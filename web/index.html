@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WAO CAD · 法兰滑动轴承</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+ <div class="brand"><img src="favicon.svg" alt="">WAO CAD</div>
+ <span class="sep"></span><div class="project"><strong>法兰滑动轴承</strong><button data-action="history" id="revision">版本</button></div>
+ <div class="grow"></div><div id="local"><span></span>本机项目</div>
+ <button data-action="history" title="版本记录"><i data-icon="History"></i><span>历史</span></button>
+ <button data-action="connect"><i data-icon="Cable"></i><span>AI 设计</span></button>
+ <button class="primary" data-action="export"><i data-icon="Download"></i>导出<i data-icon="ChevronDown"></i></button>
+</header>
+<nav>
+ <button data-action="left" title="显示或隐藏结构树"><i data-icon="PanelLeft"></i></button>
+ <div class="sep"></div>
+ <button id="open-studio" data-action="studio" title="自由零件工作台"><i data-icon="Box"></i>零件工作台</button><div class="sep"></div>
+ <button data-page="model"><i data-icon="Box"></i>建模</button>
+ <button data-page="assembly"><i data-icon="Boxes"></i>装配</button>
+ <button data-page="drawing"><i data-icon="FilePenLine"></i>工程图</button>
+ <button data-page="inspect"><i data-icon="ClipboardCheck"></i>检验</button>
+ <div class="grow"></div>
+ <button data-action="verify" id="verify"><i data-icon="RefreshCw"></i>复核 STEP</button>
+ <button data-action="right" title="显示或隐藏检查器"><i data-icon="PanelRight"></i></button>
+</nav>
+<main>
+ <aside id="tree"></aside>
+ <section id="stage">
+   <div id="view"><svg id="triad" width="90" height="92"></svg><svg id="marks"></svg></div>
+   <div id="hud"></div><div id="toolbar"></div>
+   <div id="paper" hidden></div>
+   <div id="motion" hidden></div>
+   <div id="msg" role="status" hidden></div>
+ </section>
+ <aside id="properties"></aside>
+</main>
+<footer><span id="health">准备本地计算</span><div class="grow"></div><span id="kernel"></span><span class="sep"></span><span>mm</span><span class="sep"></span><span id="calc">OCCT</span></footer>
+<dialog><div id="modal"></div></dialog>
+<div id="busy"><div><img src="favicon.svg" alt=""><span>载入本地装配…</span></div></div>
+<script type="module" src="app.js"></script></body></html>

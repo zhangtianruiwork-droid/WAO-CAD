@@ -1,0 +1,56 @@
+name: Bug report · 问题反馈
+description: Reproduce an unexpected result in a model, drawing, export, or the app.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and 中文 are welcome. Please use a synthetic part. A few dimensions and operations are often enough.
+        请用自制样件复现，避免上传企业图纸、完整日志或带有路径的截图。
+        If a bug exposes data or bypasses permissions, use the [security policy](https://github.com/zhangtianruiwork-droid/WAO-CAD/security/policy).
+  - type: input
+    id: environment
+    attributes:
+      label: Version and environment · 版本与环境
+      placeholder: WAO CAD version or commit, OS build, desktop or CLI
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area · 功能模块
+      options:
+        - Part or sketch
+        - Native file import or write-back
+        - Assembly or mechanism
+        - Drawing, dimensions or tolerances
+        - Simulation, inspection or CAM
+        - Desktop, CLI or installation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Smallest example and exact steps · 最小复现步骤
+      description: Include units and operation order. For imported files, specify format, authoring version and any referenced documents.
+      placeholder: |
+        1. Start with a new 80 × 40 × 12 mm plate.
+        2. Change the thickness to 17 mm.
+        3. Export and reopen in a fresh project.
+    validations:
+      required: true
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Expected and observed results · 预期与实际结果
+      description: Include a measurement or error message. If you reopened the file, say where you measured it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Public sharing · 公开发布
+      options:
+        - label: I can share these materials publicly and have removed private data and credentials.
+          required: true

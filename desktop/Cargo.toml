@@ -1,0 +1,14 @@
+[package]
+name = "wao_desktop"
+version = "7.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/zhangtianruiwork-droid/WAO-CAD"
+publish = false
+
+[dependencies]
+webview2-com = "0.39.1"
+windows = { version = "0.62", features = [
+    "Win32_Foundation", "Win32_System_Com", "Win32_System_LibraryLoader",
+    "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi"
+] }

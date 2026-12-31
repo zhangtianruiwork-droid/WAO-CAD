@@ -1,0 +1,207 @@
+#![dialect(Rust)]
+// Small-strain linear elasticity, trilinear 8-node bricks.
+// Full 2x2x2 Gauss integration, global block-sparse assembly, Jacobi PCG.
+// All coordinates mm, force N, stress MPa. Corner index = x + 2*y + 4*z.
+use crate::grid::{Grid,Point};
+type Mat=[Point;3];
+type Matrix=Vec<Vec<(usize,Mat)>>;
+pub struct Solution {
+    pub coords:Vec<Point>,pub nodes:Vec<[usize;8]>,pub displacement:Vec<Point>,
+    pub stress:Vec<[f64;6]>,pub mises:Vec<f64>,pub loaded:Vec<usize>,pub fixed:Vec<usize>,
+    pub residual:f64,pub iter:usize,pub reaction:Point,pub energy:f64,pub mean_tip:Point
+}
+fn dot(a:&[Point],b:&[Point])->f64{
+    a.iter().zip(b).map(|(a,b)|a[0]*b[0]+a[1]*b[1]+a[2]*b[2]).sum()
+}
+pub(crate) fn grad(h:Point,p:Point)->[Point;8]{
+    let mut g=[[0.0;3];8];
+    for a in 0..8{
+        let s=|i:usize| if (a>>i)&1==0{-1.}else{1.};
+        for i in 0..3 {
+            let j=(i+1)%3;let k=(i+2)%3;
+            g[a][i]=s(i)*(1.+s(j)*p[j])*(1.+s(k)*p[k])/(4.*h[i]);
+        }
+    }
+    g
+}
+fn local(h:Point,lambda:f64,mu:f64)->[[Mat;8];8]{
+    let weight=h[0]*h[1]*h[2]/8.;
+    let mut elem=[[[[0.;3];3];8];8];
+    for q in 0..8{
+        let t=|i:usize| if (q>>i)&1==0 {-1./3f64.sqrt()}else{1./3f64.sqrt()};
+        let g=grad(h,[t(0),t(1),t(2)]);
+        for a in 0..8 {for b in 0..8{
+            let scalar=dot(&g[a..=a],&g[b..=b]);
+            for i in 0..3 {for j in 0..3{
+                elem[a][b][i][j]+=weight*(lambda*g[a][i]*g[b][j]+mu*g[a][j]*g[b][i]+if i==j{mu*scalar}else{0.});
+            }}
+        }}
+    }
+    elem
+}
+fn apply(matrix:&Matrix,x:&[Point],y:&mut [Point]){
+    for (row,output) in matrix.iter().zip(y.iter_mut()){
+        let mut sum=[0.;3];
+        for &(col,ref m) in row{
+            let b=x[col];
+            for j in 0..3{sum[j]+=m[j][0]*b[0]+m[j][1]*b[1]+m[j][2]*b[2];}
+        }
+        *output=sum;
+    }
+}
+/// Common Hex8 topology for all three fields. Face entries repeat by incident facet.
+pub struct Mesh {
+    pub coords: Vec<Point>, pub nodes: Vec<[usize;8]>,
+    pub fixed: Vec<usize>, pub loaded: Vec<usize>, pub faces: Vec<usize>,
+}
+pub fn topology(grid:&Grid,axis:usize,reverse:bool)->Result<Mesh,&'static str>{
+    grid.check_connected()?;
+    if axis>2{return Err("方向错误");}
+    if grid.cells.iter().filter(|&&v|v).count()>18500{return Err("当前工作台最多支持 18500 个六面体单元，请减小分辨率");}
+    let [nx,ny,nz]=grid.n;
+    let mut ids=vec![usize::MAX;(nx+1)*(ny+1)*(nz+1)];
+    let (mut coords,mut nodes,mut fixed,mut loaded,mut faces)=(vec![],vec![],vec![],vec![],vec![]);
+    let (root,end)=if reverse{(grid.n[axis],0)}else{(0,grid.n[axis])};
+    for (cell,&solid) in grid.cells.iter().enumerate(){
+        if !solid{continue}
+        let mut conn=[0;8];
+        for k in 0..8{
+            let ix=cell%nx+(k&1);
+            let iy=cell/nx%ny+((k>>1)&1);
+            let iz=cell/(nx*ny)+(k>>2);
+            let xyz=[ix,iy,iz];
+            let id=&mut ids[ix+(nx+1)*(iy+(ny+1)*iz)];
+            if *id==usize::MAX{
+                *id=coords.len();
+                coords.push(std::array::from_fn(|i|grid.origin[i]+grid.step[i]*xyz[i] as f64));
+                if xyz[axis]==root{fixed.push(*id);}
+                if xyz[axis]==end{loaded.push(*id);}
+            }
+            if xyz[axis]==end{faces.push(*id);}
+            conn[k]=*id;
+        }
+        nodes.push(conn);
+    }
+
+    if fixed.len()<4||loaded.len()<4{return Err("极值面未捕获，请加密网格或更换固定方向");}
+    if nodes.len()>18500{return Err("当前工作台最多支持 18500 个六面体单元，请减小分辨率");}
+    Ok(Mesh{nodes,coords,fixed,loaded,faces})
+}
+pub fn solve(grid:&Grid,e:f64,nu:f64,axis:usize,reverse:bool,total:Point)->Result<Solution,&'static str>{
+    solve_mesh(grid,topology(grid,axis,reverse)?,e,nu,total,None)
+}
+pub fn solve_mesh(grid:&Grid,mesh:Mesh,e:f64,nu:f64,total:Point,strain:Option<&[f64]>)->Result<Solution,&'static str>{
+    solve_graded(grid,mesh,e,nu,total,strain,None)
+}
+pub fn solve_graded(grid:&Grid,mesh:Mesh,e:f64,nu:f64,total:Point,strain:Option<&[f64]>,modulus:Option<&[f64]>)->Result<Solution,&'static str>{
+    if modulus.is_some_and(|scale|scale.len()!=mesh.nodes.len()||scale.iter().any(|v|!v.is_finite()||*v<=0.)){return Err("单元弹性模量无效");}
+    let factor=|i:usize|modulus.map_or(1.,|v|v[i]);
+    if !(0.001..=1e7).contains(&e)||!(-0.7..=0.48).contains(&nu){return Err("材料参数无效");}
+    if total.iter().any(|v| !v.is_finite()||v.abs()>1e9)||(strain.is_none()&&dot(&[total],&[total])<=1e-18){return Err("请给出有限且非零的载荷向量");}
+    let Mesh{nodes,coords,fixed,loaded,faces}=mesh;
+    let n=coords.len();
+    let lambda=e*nu/((1.+nu)*(1.-2.*nu));
+    let mu=e/(2.*(1.+nu));
+    let kel=local(grid.step,lambda,mu);
+    let mut matrix:Matrix=(0..n).map(|_|Vec::with_capacity(27)).collect();
+    for (ci,conn) in nodes.iter().enumerate(){
+        for (a,&ia) in conn.iter().enumerate(){
+            let row=&mut matrix[ia];
+            for (b,&ib) in conn.iter().enumerate(){
+                if let Some((_,m))=row.iter_mut().find(|(key,_)| *key==ib){
+                    for i in 0..3{for j in 0..3{m[i][j]+=factor(ci)*kel[a][b][i][j];}}
+                }else{row.push((ib,kel[a][b].map(|row|row.map(|v|v*factor(ci)))));}
+            }
+        }
+    }
+    let mut inv=vec![[0.;3];n];
+    for i in 0..n{
+        let m=&matrix[i].iter().find(|r|r.0==i).ok_or("装配矩阵不完整")?.1;
+        inv[i]=[1./m[0][0],1./m[1][1],1./m[2][2]];
+    }
+    let mut f=vec![[0.;3];n];
+    for &i in &faces {for j in 0..3{ f[i][j]+=total[j]/faces.len() as f64; }}
+    // Equivalent thermal load via B^T D epsilon_T at each Gauss point.
+    // Preserve the full nodal thermal load on clamped DOFs to recover reactions.
+    let mut thermal=vec![[0.;3];n];
+    let mut eigen_energy=0.;
+    if let Some(eps)=strain {
+        if eps.len()!=n || eps.iter().any(|v|!v.is_finite()){return Err("热应变无效");}
+        for (g,sh) in crate::multi::gauss(grid.step){
+            let weight=grid.step.iter().product::<f64>()/8.;
+            for (ci,el) in nodes.iter().enumerate(){
+                let t=(0..8).map(|i|eps[el[i]]*sh[i]).sum::<f64>();
+                let p=factor(ci)*weight*(3.*lambda+2.*mu)*t;
+                eigen_energy+=1.5*p*t;
+                for i in 0..8{for j in 0..3{thermal[el[i]][j]+=p*g[i][j];}}
+            }
+        }
+        for i in 0..n{for j in 0..3{f[i][j]+=thermal[i][j];}}
+        for &i in &fixed{f[i]=[0.;3];}
+    }
+    let mut u=vec![[0.;3];n];
+    let mut r=f.clone();let mut p=u.clone();let mut ap=u.clone();
+    let mut prev=1.;
+    let f2=dot(&f,&f);
+    let mut residual=if f2<=1e-30{0.}else{1.};
+    let mut iter=0;
+    for k in 0..1800{
+        if f2<=1e-30{break;}
+        let mut rho=0.;
+        for i in 0..n {for j in 0..3{rho+=r[i][j]*r[i][j]*inv[i][j];}}
+        for i in 0..n{for j in 0..3{p[i][j]=r[i][j]*inv[i][j]+p[i][j]*(rho/prev);}}
+        apply(&matrix,&p,&mut ap);
+        for &i in &fixed{ap[i]=[0.;3];}
+        let pap=dot(&p,&ap);
+        if pap<=0.|| !pap.is_finite(){return Err("刚度矩阵奇异，请检查连通性及约束");}
+        let alpha=rho/pap;
+        for i in 0..n {for j in 0..3 {
+            u[i][j]+=alpha*p[i][j];r[i][j]-=alpha*ap[i][j];
+        }}
+        prev=rho;
+        residual=(dot(&r,&r)/f2).sqrt();
+        iter=k+1;
+        if residual<1e-8 {break;}
+    }
+    if residual>1e-7||!residual.is_finite(){return Err("有限元迭代未收敛，请检查长宽比或边界条件");}
+    apply(&matrix,&u,&mut ap);
+    let mut reaction=[0.;3];let mut mean_tip=[0.;3];
+    for &i in &fixed{for j in 0..3{reaction[j]+=ap[i][j]-thermal[i][j];}}
+    for &i in &faces{for j in 0..3{mean_tip[j]+=u[i][j]/faces.len() as f64;}}
+    let energy=(dot(&u,&f)*0.5-dot(&u,&thermal)+eigen_energy).max(0.);
+    let g=grad(grid.step,[0.;3]);let mut mises=Vec::new();let mut stress=Vec::new();
+    for (ci,el) in nodes.iter().enumerate(){
+        let mut du=[[0.;3];3];
+        for a in 0..8{for i in 0..3{for j in 0..3{du[i][j]+=u[el[a]][i]*g[a][j];}}}
+        let eps=strain.map_or(0.,|v|el.iter().map(|&i|v[i]).sum::<f64>()/8.);
+        let hydro=lambda*(du[0][0]+du[1][1]+du[2][2])-(3.*lambda+2.*mu)*eps;
+        let [x,y,z]=[0usize,1,2].map(|i|factor(ci)*(hydro+2.*mu*du[i][i]));
+        let [xy,yz,zx]=[(0,1),(1,2),(2,0)].map(|(a,b)|factor(ci)*mu*(du[a][b]+du[b][a]));
+        let vm=(((x-y).powi(2)+(y-z).powi(2)+(z-x).powi(2))*0.5+3.*(xy*xy+yz*yz+zx*zx)).sqrt();
+        stress.push([x,y,z,xy,yz,zx]);mises.push(vm);
+    }
+    Ok(Solution{coords,nodes,displacement:u,stress,mises,loaded,fixed,residual,iter,reaction,energy,mean_tip})
+}
+#[cfg(test)]
+mod tests{
+    use super::*;
+    fn prism()->Grid{Grid{origin:[0.;3],n:[12,4,4],step:[2.,2.,2.],cells:vec![true;192],tops:vec![8.;48]}}
+    #[test]fn uniaxial(){
+        let s=solve(&prism(),200000.,0.,0,false,[640.,0.,0.]).unwrap();
+        assert!((s.mean_tip[0]-0.0012).abs()<1e-9);
+        assert!(s.mises.iter().all(|v|(v-10.).abs()<1e-5));
+        assert!((s.reaction[0]+640.).abs()<1e-4);
+        assert!((s.energy-0.384).abs()<1e-7);
+    }
+    #[test]fn disconnected_rejected(){
+        let mut g=prism();for i in (4..192).step_by(12){g.cells[i]=false;}
+        assert!(solve(&g,70000.,0.3,0,true,[0.,1.,0.]).is_err());
+    }
+    #[test]fn cantilever(){
+        let g=Grid{n:[24,4,4],step:[1.,1.,1.],cells:vec![true;384],..prism()};
+        let s=solve(&g,200000.,0.3,0,true,[0.,0.,-100.]).unwrap();
+        assert!((s.reaction[2]-100.).abs()<1e-4 && s.mean_tip[2]<0.);
+        let beam=100.*24f64.powi(3)/(3.*2e5*(4.*4f64.powi(3)/12.));
+        assert!((-s.mean_tip[2]/beam-1.).abs()<0.08);
+    }
+}
