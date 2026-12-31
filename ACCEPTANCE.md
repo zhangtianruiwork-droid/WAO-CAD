@@ -1,5 +1,18 @@
 # Validation notes · WAO CAD 7.0
 
+## 7.0.2 · English and Simplified Chinese workbenches
+
+[Release checks and hashes](docs/validation/wao-7.0.2.json) · [Language test](tools/test_languages.py) · [First contribution](docs/contribute.md)
+
+The online and offline setup paths produced the same executable on a Windows x64 development machine. SOLIDWORKS was installed on that machine. The standard kit excludes the optional desktop adapter. This run did not use a fresh Windows guest.
+
+- All 11 workbench pages served in both languages. Node checked the 17 localized modules. After a restart, the language persisted and a part with Chinese names retained its features and volume.
+- [Both sample libraries](tools/test_showcase.py) created seven parts and a linked assembly apiece. The three gallery meshes matched byte for byte. The pulley and assembly examples passed STEP readback.
+- 38 Rust tests passed across the host, independent engine and desktop. The release tests listed 53 tools in regular MCP mode and 36 in read-only mode. The native fixture suite reported ten passing outcomes and 21 MCP calls. Use the original v7 drawing fixture for the tolerance test. A drawing with the target tolerance already applied correctly rejects that edit.
+- Local test servers verified the language instruction on the chat, Anthropic and Gemini wire formats. No live provider account or production drawing was used.
+
+The language setting changes the workbench. Existing data, some diagnostics, specialist manuals and generated documents may retain their original language. File support limits from 7.0.1 still apply.
+
 ## 7.0.1 · WAO identity and public gallery
 
 [Machine-readable test record](docs/validation/wao-7.0.1.json) · [Gallery verification](examples/verify_gallery.py) · [Installation](BUILD.md)

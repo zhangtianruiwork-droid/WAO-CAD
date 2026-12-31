@@ -1,5 +1,7 @@
 # WAO CAD 7.0 · Windows x64 工程预览版
 
+**7.0.2 中英双语工作台**　中文环境默认简体中文，其他语言环境默认英文。保存修改后，点击顶部的 **English** 或 **中文**。偏好保存在本机，重启后生效，原有项目、用户命名和历史记录保持原样。历史图纸、部分报告和底层诊断可能仍有中文。
+
 [中文首页](README.zh-CN.md) · [下载](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/latest) · [在线剖切演示](https://zhangtianruiwork-droid.github.io/WAO-CAD/)
 
 公开安装包包含安装器。首次确认下载时需要联网，生成的便携程序可以在本地离线运行。具体步骤见 [安装与构建](BUILD.md)。另行构建的 Desktop 适配器需要在参考机安装并授权 SOLIDWORKS。

@@ -29,7 +29,10 @@ fn send(r: Request, status: u16, mime: &str, body: Vec<u8>, download: Option<Str
     }
     let _ = r.respond(res);
 }
-fn reply(r: Request, status: u16, obj: V) {
+fn reply(r: Request, status: u16, mut obj: V) {
+    if header(&r, "X-WAO") == Some("workbench") && header(&r, "X-WAO-Language") == Some("en") {
+        crate::language::present(r.url().split('?').next().unwrap_or(""), &mut obj);
+    }
     send(
         r,
         status,
@@ -96,6 +99,20 @@ fn handle(mut r: Request, app: &App, port: u16) {
     let raw = r.url().to_owned();
     let (path, query) = raw.split_once('?').unwrap_or((&raw, ""));
     if r.method() == &Method::Post {
+        if path == "/ui-language" {
+            if header(&r, "Origin").is_none() || header(&r, "X-WAO") != Some("workbench") {
+                return reply(r, 403, err("FORBIDDEN", "Local workbench only"));
+            }
+            let lang = match header(&r, "X-WAO-Language") {
+                Some("zh") => "zh",
+                Some("en") => "en",
+                _ => return reply(r, 400, err("LANGUAGE", "Expected en or zh")),
+            };
+            if fs::write(app.home.join("ui-language"), lang).is_err() {
+                return reply(r, 500, err("LANGUAGE", "Unable to save preference"));
+            }
+            return reply(r, 200, json!({"language":lang}));
+        }
         if matches!(path, "/native-upload" | "/native-open" | "/native-exchange") {
             if header(&r, "X-WAO") != Some("workbench") || header(&r, "Origin").is_none() {
                 return reply(r, 403, err("FORBIDDEN", "仅限本机工作台"));
@@ -144,7 +161,7 @@ fn handle(mut r: Request, app: &App, port: u16) {
             if !ui || header(&r, "Origin").is_none() {
                 return reply(r, 403, err("FORBIDDEN", "仅允许工作台发起模型请求"));
             }
-            let v = ai::generate(app, &body).unwrap_or_else(|e| err("MODEL_ERROR", &e.to_string()));
+            let v = ai::generate(app, &body, header(&r, "X-WAO-Language") == Some("en")).unwrap_or_else(|e| err("MODEL_ERROR", &e.to_string()));
             return reply(r, 200, v);
         }
         if !policy::OPS.iter().any(|a| a.0 == op) {
@@ -199,6 +216,8 @@ fn handle(mut r: Request, app: &App, port: u16) {
             if matches!(
                 *name,
                 "index.html"
+                    | "language.css"
+                    | "language.js"
                     | "style.css"
                     | "app.js"
                     | "viewer.js"
@@ -366,6 +385,20 @@ fn handle(mut r: Request, app: &App, port: u16) {
         "csv" => "text/csv; charset=utf-8",
         _ => "application/octet-stream",
     };
+    // Restrict generated resources to the existing public workbench allowlist.
+    if label == "wao" {
+        let name = file.file_name().and_then(|f| f.to_str()).unwrap_or_default();
+        let en = if name.ends_with(".html") {
+            crate::language::use_english(&app.home, query, header(&r, "Accept-Language"))
+        } else {
+            query == "ui=en" && name.ends_with(".js")
+        };
+        if en {
+            if let Some(bytes) = crate::language::english_asset(name) {
+                return send(r, 200, mime, bytes.to_vec(), None);
+            }
+        }
+    }
     match fs::read(file) {
         Ok(bytes) => send(r, 200, mime, bytes, (query == "download").then_some(label)),
         Err(_) => reply(r, 404, json!({"ok":false})),

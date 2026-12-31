@@ -87,6 +87,7 @@ class Provider(BaseHTTPRequestHandler):
                 instructions = req['system_instruction']['parts'][0]['text']
                 text = req['contents'][0]['parts'][0]['text']
             assert 'mm' in instructions
+            assert ('Write new text in English' if getattr(self.server, 'en', False) else 'Write new text in Chinese') in instructions
             assert all(token not in instructions for token in ('ISO-10303-21;', 'index.sqlite',PRIVATE,TOKEN))
             if self.server.engineering:
                 assert 'part.step' not in instructions and 'mesh.json' not in instructions
@@ -156,6 +157,7 @@ def run(exe, home, mock):
             headers['Origin'] = provider_url if other_origin else origin
         if ui:
             headers['X-WAO'] = 'workbench'
+            if getattr(mock, 'en', False): headers['X-WAO-Language'] = 'en'
         conn = http.client.HTTPConnection(HOST, port, timeout=timeout)
         try:
             conn.request('GET' if data is None else 'POST', path,
@@ -296,6 +298,9 @@ def run(exe, home, mock):
 
             for protocol in PATHS:
                 engineering(protocol,bind=True)
+                mock.en=True
+                engineering(protocol)
+                mock.en=False
                 engineering(protocol,{'drawing':{'title':'保留所选材料'},'process':PROCESS})
                 for mode in ('bad_text','bad_envelope','http_error','redirect'):
                     engineering(protocol,mode=mode,ok=False)

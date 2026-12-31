@@ -20,7 +20,7 @@ const status=(s,bad=false)=>{$('#message').textContent=s;$('#message').classList
 const key=()=>({id:part.id,revision:part.revision})
 const url=name=>'/study/'+part.id+'/'+part.revision+'/'+run.job+'/'+name
 async function api(cmd,data={}){
- const result=await (await fetch('/api/'+cmd,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:JSON.stringify(data)})).json()
+ const result=await (await fetch('/api/'+cmd,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:JSON.stringify(data)})).json()
  if(!result.ok)throw Error(result.message||'无法完成操作')
  return result
 }

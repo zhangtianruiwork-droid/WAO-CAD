@@ -5,7 +5,7 @@ const esc=x=>String(x??'').replace(/[<>&"']/g,k=>({'<':'&lt;','>':'&gt;','&':'&a
 const icon=k=>`<svg class="ico" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(icons[k]||icons.Box).map(([tag,o])=>'<'+tag+' '+Object.entries(o).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')}</svg>`
 $$('[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon))
 const api=async(op,body={})=>{
- const res=await (await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:JSON.stringify(body)})).json()
+ const res=await (await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:JSON.stringify(body)})).json()
  if(!res.ok)throw Error(res.message||'操作失败')
  return res
 }

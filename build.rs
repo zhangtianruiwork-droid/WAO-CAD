@@ -1,7 +1,11 @@
 use std::{env, fs, path::PathBuf};
+#[path = "locales/compile.rs"]
+mod locales;
 fn main() {
     // Keep the machine's checkout path out of include! source locations.
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    println!("cargo:rerun-if-changed=locales/compile.rs");
+    locales::compile(&out);
     let base = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let rt = out.strip_prefix(&base)
         .map(|local| PathBuf::from("..").join(local))

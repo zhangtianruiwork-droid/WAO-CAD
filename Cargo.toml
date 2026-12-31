@@ -1,10 +1,13 @@
 [package]
 name = "wao-cad"
-version = "7.0.1"
+version = "7.0.2"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/zhangtianruiwork-droid/WAO-CAD"
 publish = false
+
+[build-dependencies]
+serde_json = "1"
 
 [dependencies]
 crc32fast = "1.5"

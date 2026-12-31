@@ -23,7 +23,7 @@ Example for clients using the `mcpServers` configuration format. Adapt the confi
 ```
 
 - Choose a new, writable `WAO_HOME` for the trial. To share the workbench’s projects, launch both processes with the same root. Omitting `env` uses the process environment. If `WAO_HOME` is unset, WAO CAD uses `%LOCALAPPDATA%\WAO CAD 7`.
-- After `initialize` and `notifications/initialized`, check `tools/list`. WAO CAD 7.0.1 exposes **36** read-only tools. `cad_studio_preview` should be present and `cad_studio_commit` absent. Allow extra time for first-run extraction.
+- After `initialize` and `notifications/initialized`, check `tools/list`. WAO CAD 7.0.2 exposes **36** read-only tools. `cad_studio_preview` should be present and `cad_studio_commit` absent. Allow extra time for first-run extraction.
 - Read-only mode prevents design commits, restores, measurement logging and new study archives through this MCP process. It still unpacks libraries, initializes a sample flange and can write temporary data and audit records. A separate workbench, CLI or HTTP process can still write.
 
 **Privacy.** A remote model or MCP client may receive prompts, feature definitions, file paths and tool results. For confidential work, use an approved local model and check client logs, telemetry and permissions. Keep the optional write-enabled HTTP server on loopback.

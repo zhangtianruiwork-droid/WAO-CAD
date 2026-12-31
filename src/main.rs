@@ -34,6 +34,7 @@ mod milling {
 }
 mod catalog;
 mod http;
+mod language;
 mod install;
 mod policy {
     include!(concat!(env!("WAO_RT"), "/policy.rs"));
@@ -252,7 +253,7 @@ fn main() {
     let args: Vec<_> = env::args().skip(1).collect();
     if let Err(e) = run(&args) {
         if args.is_empty() || args[0] == "--studio" || direct_file(&args[0]) {
-            let msg: Vec<u16> = format!("WAO CAD 启动失败\n{e}\0").encode_utf16().collect();
+            let msg: Vec<u16> = format!("WAO CAD could not start / 启动失败\n{e}\0").encode_utf16().collect();
             let title: Vec<u16> = "WAO CAD\0".encode_utf16().collect();
             unsafe {
                 windows_sys::Win32::UI::WindowsAndMessaging::MessageBoxW(

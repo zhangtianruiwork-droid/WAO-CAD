@@ -1,0 +1,144 @@
+{
+  "product": "WAO CAD 7.0.2 Windows x64 engineering preview",
+  "environment": "Windows x64 development workstation. SOLIDWORKS installed on host. Standard kit built without the optional desktop adapter. No new clean-guest test.",
+  "setup_sha256": "05f97678458689d72818df8476505c4bc55984cf54d5bec6694b1dc53ea04443",
+  "app_sha256": "9eb58aa7916cdbf453892ef2e3fb3a15c608627c22a534f4f16a37244b6d339c",
+  "online_offline_installs_match": true,
+  "rust_tests_passed": {
+    "application": 33,
+    "independent": 4,
+    "desktop": 1
+  },
+  "ui": {
+    "workbenches": [
+      "assembly.html",
+      "engineering.html",
+      "index.html",
+      "linkage.html",
+      "machine.html",
+      "manufacture.html",
+      "native.html",
+      "quality.html",
+      "spatial.html",
+      "studio.html",
+      "surface.html"
+    ],
+    "english_modules": 17,
+    "languages": [
+      "en",
+      "zh-CN"
+    ],
+    "checks": [
+      "first launch and local override",
+      "language preference survives a process restart",
+      "workbench metadata localized independently of normal HTTP API",
+      "part name, feature name and volume preserved across both views",
+      "7 parts and linked assembly in each language",
+      "STEP readback and stale write rejection"
+    ]
+  },
+  "protocol_fixtures": {
+    "protocols": [
+      "chat",
+      "anthropic",
+      "gemini"
+    ],
+    "uses_external_ai": false,
+    "language_instructions_tested": [
+      "English",
+      "Chinese"
+    ]
+  },
+  "mcp": {
+    "tools": 53,
+    "read_only": 36,
+    "native_calls": 21
+  },
+  "native_fixture_checks": [
+    "Spline",
+    "Oval",
+    "RowReturn",
+    "Row",
+    "WaveReturn",
+    "Wave",
+    "RowDeep",
+    "WaveDeep",
+    "drawing",
+    "assembly"
+  ],
+  "gallery": {
+    "split-clamp": {
+      "features": 10,
+      "volume_mm3": 98497.9878461796,
+      "step": {
+        "area_mm2": 24676.77343541611,
+        "bbox": [
+          -60.0,
+          -35.0,
+          -1e-07,
+          60.0,
+          35.0000001,
+          32.0000001
+        ],
+        "faces": 48,
+        "valid": true,
+        "volume_error_mm3": 3.026798367500305e-09,
+        "volume_mm3": 98497.98784617656
+      },
+      "stl_sha256": "33ad6b27697f1970f192cf4d682d34e256227bda12b52e48eb75a334bf0c469c",
+      "matches_gallery_bytes": true
+    },
+    "pulley": {
+      "features": 4,
+      "volume_mm3": 184162.91087190047,
+      "step": {
+        "area_mm2": 44752.62141290968,
+        "bbox": [
+          -64.0,
+          -64.0,
+          0.0,
+          64.0,
+          64.0,
+          27.0
+        ],
+        "faces": 35,
+        "valid": true,
+        "volume_error_mm3": 5.2677933126688004e-08,
+        "volume_mm3": 184162.91087195315
+      },
+      "stl_sha256": "9eb10fc90f11ca010819e1e67ccb17b13b049ff47833c7239ba8c3a1e0899c28",
+      "matches_gallery_bytes": true
+    },
+    "heat-sink": {
+      "features": 7,
+      "volume_mm3": 100857.6600685328,
+      "step": {
+        "area_mm2": 54849.73073557007,
+        "bbox": [
+          -56.0,
+          -36.0,
+          0.0,
+          56.0,
+          36.0,
+          30.0
+        ],
+        "faces": 230,
+        "valid": true,
+        "volume_error_mm3": 5.820766091346741e-10,
+        "volume_mm3": 100857.66006853335
+      },
+      "stl_sha256": "9e8f28f6243583899fb014ed967a73af0603df415c976d968b29710f38310a2e",
+      "matches_gallery_bytes": true
+    }
+  },
+  "assembly": {
+    "step_solids": 3,
+    "volume_mm3": 227049.416284,
+    "poses_sampled": 9
+  },
+  "limits": [
+    "Original project data, old artifacts and raw responses may contain Chinese.",
+    "Language choice is a display preference, not a translation service.",
+    "No claim of full native file compatibility or continuous collision detection."
+  ]
+}

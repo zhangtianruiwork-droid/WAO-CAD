@@ -54,7 +54,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, message: u32, wp: WPARAM, lp: 
         FINISH_CLOSE => {
             let _=KillTimer(Some(hwnd),303);
             if !CHECKING.with(|b|b.replace(false)){return LRESULT(0);}
-            if wp.0!=0 && MessageBoxW(Some(hwnd),w!("可能有未保存的编辑或正在计算的任务。仍要关闭工作台吗？"),w!("WAO CAD"),MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES{return LRESULT(0);}
+            if wp.0!=0 && MessageBoxW(Some(hwnd),w!("Edits may be unsaved or a task may still be running. Close WAO CAD?\n\n可能有未保存的编辑或正在计算的任务。仍要关闭工作台吗？"),w!("WAO CAD"),MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES{return LRESULT(0);}
             let current = ACTIVE.with(|a| a.take());
             if let Some(c) = current {
                 let _ = c.Close();

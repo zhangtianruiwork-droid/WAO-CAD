@@ -15,7 +15,7 @@ const choice=(act,a,b)=>'<button class="outline choice" data-action="'+esc(act)+
 const field=(title,id,v,lo=-5000,hi=5000)=>'<label>'+esc(title)+'<input type="number" step="any" data-field="'+id+'" required min="'+lo+'" max="'+hi+'" value="'+esc(v)+'"></label>'
 const submit=(op,label)=>'<button class="primary full" data-action="'+op+'">'+label+'</button>'
 const api=async(name,payload={})=>{
- const r=await fetch('/api/studio_'+name,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:key(payload)})
+ const r=await fetch('/api/studio_'+name,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:key(payload)})
  const a=await r.json()
  if(!r.ok||!a.ok)throw Error(a.message||a.code||'本机服务未返回结果')
  return a

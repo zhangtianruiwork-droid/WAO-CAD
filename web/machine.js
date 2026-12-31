@@ -15,7 +15,7 @@ function metrics(name,pairs){
  }
 }
 async function api(op){
- const res=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:JSON.stringify(key)})
+ const res=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:JSON.stringify(key)})
  const v=await res.json()
  if(!v.ok)throw Error(v.message||'未通过归档核验')
  return v
@@ -142,6 +142,7 @@ function fallback(data,grid){
  }
 }
 async function start(){
+ if(!key.id||!key.revision||!key.job)throw Error('请从后处理页打开一条已验证的机床记录。')
  const verified=await api('eng_verify'),record=await api('eng_inspect')
  if(!verified.parent_match||!record.summary.replay||record.mode!=='post')throw Error('请先生成 7.0 后处理记录。')
  const [raw,nc]=await Promise.all([read('replay.json'),read('program.nc')])

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/tag/v7.0.1"><img src="https://img.shields.io/github/v/release/zhangtianruiwork-droid/WAO-CAD?color=175272&amp;label=Windows%20x64" alt="Latest release for Windows x64"></a>
+  <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/tag/v7.0.2"><img src="https://img.shields.io/github/v/release/zhangtianruiwork-droid/WAO-CAD?color=175272&amp;label=Windows%20x64" alt="Latest release for Windows x64"></a>
   <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/actions/workflows/ci.yml"><img src="https://github.com/zhangtianruiwork-droid/WAO-CAD/actions/workflows/ci.yml/badge.svg?branch=main" alt="Windows CI"></a>
   <a href="docs/agents.md"><img src="https://img.shields.io/badge/MCP-stdio-C84B14" alt="MCP over stdio"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-175272" alt="MIT license"></a>
@@ -15,8 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Windows-x64.zip"><strong>Download for Windows</strong></a> ·
+  <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Windows-x64.zip"><strong>Download for Windows</strong></a> ·
   <a href="https://zhangtianruiwork-droid.github.io/WAO-CAD/assembly.html"><strong>3D assembly demo</strong></a> ·
+  <a href="docs/contribute.md">First contribution</a> ·
   <a href="#contents">Contents</a> ·
   <a href="docs/tool-reference.md">53 tools</a> ·
   <a href="#简体中文"><strong>简体中文 ↓</strong></a>
@@ -61,13 +62,15 @@ A WAO design records **how to build a part**. The pulley below starts with a rev
 | Start here | What you can do |
 |---|---|
 | **[Explore in your browser](https://zhangtianruiwork-droid.github.io/WAO-CAD/)** | Rotate a section and switch between a through hole and a blind hole. The demo displays two precomputed meshes. No account or upload. |
-| **[Download the Windows x64 kit](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Windows-x64.zip)** | Build and edit parts locally. The **7.0.1 engineering preview** has a Simplified Chinese desktop UI. No AI subscription or SOLIDWORKS installation is required. |
-| **[Open the example files](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Pulley-Example.zip)** | Compare two real STEP exports in your own CAD viewer. The ZIP includes the design and verification script. |
+| **[Download the Windows x64 kit](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Windows-x64.zip)** | Build and edit parts locally. The **7.0.2 engineering preview** includes English and Simplified Chinese in one Windows app. No AI subscription or SOLIDWORKS installation is required. |
+| **[Open the example files](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Pulley-Example.zip)** | Compare two real STEP exports in your own CAD viewer. The ZIP includes the design and verification script. |
 | **[Build from source](BUILD.md#developer-build)** | Compile the Rust host and modeling workers, run tests and assemble a portable application. |
 
-**Install on Windows.** Extract the ZIP to an empty writable folder. Run `WAO-CAD-Setup-x64.exe` and type `y`. Setup verifies the pinned Python and OCP downloads and creates `WAO-CAD-7.0-x64.exe` beside it. Open that file, then choose **零件工作台 → 新建 → 导入 7 个示例零件和装配 → 创建示例项目** to load seven parts and an assembly.
+**Install on Windows.** Extract the ZIP to an empty writable folder. Run `WAO-CAD-Setup-x64.exe` and type `y`. Setup verifies the pinned Python and OCP downloads and creates `WAO-CAD-7.0-x64.exe` beside it. Open that file, then choose **New → Import 7 samples and an assembly → Create samples** to load seven parts and an assembly.
 
-The preview is unsigned. Check the [SHA-256 sums](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/SHA256SUMS.txt) before running it. Allow 1 GB for setup. WebView2 is recommended. For an isolated workstation, [stage the three runtime files](BUILD.md#windows-setup-kit) and use `--offline`. Once assembled, the workbench can run offline.
+**Language.** WAO CAD uses the preferred WebView2 or browser language on first launch. It starts in Simplified Chinese for Chinese locales and English otherwise. Save edits, then click **English** or **中文** in the header. The choice is stored locally across restarts. Project names and saved designs stay intact. Some diagnostics, archived drawings and reports retain their original language. [Suggest a translation](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new?template=04-language.yml).
+
+The preview is unsigned. Check the [SHA-256 sums](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/SHA256SUMS.txt) before running it. Allow 1 GB for setup. WebView2 is recommended. For an isolated workstation, [stage the three runtime files](BUILD.md#windows-setup-kit) and use `--offline`. Once assembled, the workbench can run offline.
 
 ### Pick a starting point
 
@@ -106,7 +109,7 @@ Expect `valid = True`, **10 faces** and **31,095.221316 mm³**. The blank grows 
 | P0001 | 8 mm | 10 mm | 31,095.221316 mm³ |
 | P0002 | 12 mm | 14 mm | 46,642.831974 mm³ |
 
-**[Save both revisions and inspect their history →](docs/first-part.md)** The [PowerShell 7 example](examples/mounting_plate.ps1) runs in a new workspace. It checks the volume against `(80 × 50 − 4 × π × 3²) × thickness` and writes two STEP files. This script is in the [current source tree](https://github.com/zhangtianruiwork-droid/WAO-CAD/archive/refs/heads/main.zip). It was added after the 7.0.1 Windows ZIP.
+**[Save both revisions and inspect their history →](docs/first-part.md)** The [PowerShell 7 example](examples/mounting_plate.ps1) runs in a new workspace. It checks the volume against `(80 × 50 − 4 × π × 3²) × thickness` and writes two STEP files. Find it in the `examples` folder of the Windows kit.
 
 ### Feature reference
 
@@ -119,7 +122,7 @@ Expect `valid = True`, **10 faces** and **31,095.221316 mm³**. The blank grows 
 | `pattern` | Linear pitch `dx, dy` or polar center `cx, cy`. Count includes the original. | [Two fin rows](examples/heat-sink.json) |
 | `fillet` | `radius` and an edge group such as `vertical`, `top` or `bottom` | [Rounded clamp base](examples/split-clamp.json) |
 
-For regular studio parts, start with `add`. Each operation must change volume and leave a single valid solid. Version 7.0.1 accepts 1–32 features, up to 64 expanded operations and pattern counts of 2–32. Coordinates use mm and rotations use degrees. Query `studio_describe` for the full grammar, including sketch, fabrication and surface options.
+For regular studio parts, start with `add`. Each operation must change volume and leave a single valid solid. Version 7.0.2 accepts 1–32 features, up to 64 expanded operations and pattern counts of 2–32. Coordinates use mm and rotations use degrees. Query `studio_describe` for the full grammar, including sketch, fabrication and surface options.
 
 ## One change you can measure
 
@@ -230,7 +233,7 @@ $hub.features | Format-Table name, op, shape
 if (!$server.HasExited) { Stop-Process -InputObject $server }
 ```
 
-The server supports writes. Keep it on the local machine. The last line stops the example process. Use `application/json` for tool requests. In 7.0.1 the request body limit for `/api/*` is 1 MiB. [HTTP implementation](src/http.rs) · [OpenAPI catalog](src/catalog.rs)
+The server supports writes. Keep it on the local machine. The last line stops the example process. Use `application/json` for tool requests. In 7.0.2 the request body limit for `/api/*` is 1 MiB. [HTTP implementation](src/http.rs) · [OpenAPI catalog](src/catalog.rs)
 
 ### Where the data goes
 
@@ -260,7 +263,7 @@ The independent reader opens supported **SLDPRT, SLDASM and SLDDRW** documents d
 - **[SLDASM](ASSEMBLY7.md)** — Expand nested instances, translate rigid groups and solve supported plane mates. Flexible subassemblies and arbitrary rotation are outside native writeback.
 - **[SLDDRW](DRAWING7.md)** — Refresh selected front and top plate views and existing bilateral or symmetric tolerances. Other annotations and thumbnails may stay stale.
 
-[Validation notes](ACCEPTANCE.md) separate the [7.0.1 results](docs/validation/wao-7.0.1.json), [7.0.0 measurements](docs/validation/wao-7.0.0.json) and earlier [isolated Windows run](docs/validation/final-evidence.json). Matching volume alone cannot prove design intent or lossless interoperability. WAO CAD is independent of Dassault Systèmes.
+[Validation notes](ACCEPTANCE.md) separate the [7.0.2 language and release checks](docs/validation/wao-7.0.2.json), [7.0.1 results](docs/validation/wao-7.0.1.json), [7.0.0 measurements](docs/validation/wao-7.0.0.json) and earlier [isolated Windows run](docs/validation/final-evidence.json). Matching volume alone cannot prove design intent or lossless interoperability. WAO CAD is independent of Dassault Systèmes.
 
 ## Under the hood
 
@@ -281,7 +284,7 @@ The independent reader opens supported **SLDPRT, SLDASM and SLDDRW** documents d
 | Read an existing design | [Native files](NATIVE.md) · [Nested assemblies](ASSEMBLY7.md) · [Linked drawings](DRAWING7.md) | [Independent reader](independent/src) |
 | Integrate an assistant | [MCP walkthrough](docs/agents.md) · [53-tool reference](docs/tool-reference.md) | [Tool definitions](src/policy.rt) · [Protocol tests](tools/test_assist.py) |
 
-The desktop and most specialist manuals are currently in Simplified Chinese. The first-part tutorial, agent walkthrough and tool reference include English.
+All 11 desktop views support English and Simplified Chinese. Most specialist manuals remain in Chinese. The first-part tutorial, agent walkthrough and tool reference include English.
 
 ## Build from source
 
@@ -295,7 +298,7 @@ The desktop and most specialist manuals are currently in Simplified Chinese. The
 | Optional checks | Node.js 22+ for UI tests. Python MCP SDK 1.x for `tools/test_release.py`. |
 | Build resources | Several GB of free disk and preferably at least 16 GB RAM for an optimized native worker build. |
 
-End users can skip the development tools by choosing the [setup kit](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Windows-x64.zip). The standard build omits the optional [SOLIDWORKS desktop adapter](DESKTOP.md).
+End users can skip the development tools by choosing the [setup kit](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Windows-x64.zip). The standard build omits the optional [SOLIDWORKS desktop adapter](DESKTOP.md).
 
 ### Get the source and compile
 
@@ -344,7 +347,7 @@ The [Windows CI workflow](.github/workflows/ci.yml) runs the Rust and UI checks.
 
 ## Build it with us
 
-A useful contribution can start with one synthetic part and one expected measurement. Write in English or Chinese.
+**[Pick a first contribution](docs/contribute.md)** · Review a CAD term in the browser, verify an exported clamp or document an MCP session. Examples and acceptance checks are included. Write in English or Chinese.
 
 - **Mechanical designers** — [Report a reproducible CAD problem](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new?template=01-bug.yml) with units, constraints and the first incorrect revision.
 - **Developers** — [Add a split-clamp edit and STEP regression · #1](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/1).
@@ -360,8 +363,9 @@ Keep customer files, credentials and proprietary manufacturing data out of publi
 
 <p align="center">
   <a href="#readme"><strong>English</strong></a> ·
-  <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Windows-x64.zip"><strong>下载 Windows 版</strong></a> ·
+  <a href="https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Windows-x64.zip"><strong>下载 Windows 版</strong></a> ·
   <a href="https://zhangtianruiwork-droid.github.io/WAO-CAD/assembly.html?lang=zh"><strong>三维装配演示</strong></a> ·
+  <a href="docs/contribute.md#第一次参与-wao-cad">第一次参与</a> ·
   <a href="#中文目录">中文目录</a> ·
   <a href="README.zh-CN.md">独立中文版</a>
 </p>
@@ -405,13 +409,15 @@ Keep customer files, credentials and proprietary manufacturing data out of publi
 | 入口 | 可以做什么 |
 |---|---|
 | **[在线剖切演示](https://zhangtianruiwork-droid.github.io/WAO-CAD/?lang=zh)** | 旋转样件，切换通孔与盲孔。浏览器展示两版实测网格，无需注册或上传文件。 |
-| **[下载 Windows x64 安装包](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Windows-x64.zip)** | **7.0.1 工程预览版**，简体中文桌面界面。无需订阅 AI 服务或安装 SOLIDWORKS。 |
-| **[下载带轮示例](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Pulley-Example.zip)** | 在自己的 CAD 软件中对比两份 STEP。压缩包附带设计参数与核验脚本。 |
+| **[下载 Windows x64 安装包](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Windows-x64.zip)** | **7.0.2 工程预览版**，同一安装包支持简体中文和英文。无需订阅 AI 服务或安装 SOLIDWORKS。 |
+| **[下载带轮示例](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Pulley-Example.zip)** | 在自己的 CAD 软件中对比两份 STEP。压缩包附带设计参数与核验脚本。 |
 | **[从源码构建](BUILD.md#developer-build)** | 编译 Rust 主程序与建模模块，运行测试，组装便携程序。 |
 
 **安装和首次建模**　把 ZIP 解压到有写入权限的空文件夹。运行 `WAO-CAD-Setup-x64.exe` 并输入 `y`，安装器会下载 Python 和 OCP，核对校验值并在同目录生成 `WAO-CAD-7.0-x64.exe`。打开它，依次选择 **零件工作台 → 新建 → 导入 7 个示例零件和装配 → 创建示例项目**。
 
-预览版尚未进行代码签名，请核对 [SHA-256 校验清单](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/SHA256SUMS.txt)。安装时预留 1 GB 空间，桌面端推荐使用 WebView2。内网电脑可[预先备好三份运行库](BUILD.md#windows-setup-kit)，使用 `--offline` 安装。安装后可以断网建模。[中文操作手册](GUIDE.zh-CN.md)
+**语言切换**　首次打开时跟随 WebView2 或浏览器的首选语言，中文环境使用简体中文，其他环境默认英文。保存修改后，点击顶部的 **English** 或 **中文** 即可切换，重启后仍然生效。项目名称和已保存的设计保持原样。部分底层诊断、归档图纸和报告保留原语言。[反馈术语或排版问题](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new?template=04-language.yml)。
+
+预览版尚未进行代码签名，请核对 [SHA-256 校验清单](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/SHA256SUMS.txt)。安装时预留 1 GB 空间，桌面端推荐使用 WebView2。内网电脑可[预先备好三份运行库](BUILD.md#windows-setup-kit)，使用 `--offline` 安装。安装后可以断网建模。[中文操作手册](GUIDE.zh-CN.md)
 
 ### 第一次打开工作台
 
@@ -450,7 +456,7 @@ $preview.report.step | Select-Object valid, faces, volume_mm3
 | P0001 | 8 mm | 10 mm | 31,095.221316 mm³ |
 | P0002 | 12 mm | 14 mm | 46,642.831974 mm³ |
 
-**[保存两版并核对修改历史 →](docs/first-part.md#安装板建模)**　[PowerShell 7 示例](examples/mounting_plate.ps1)会建立独立工作区，用 `(80 × 50 − 4 × π × 3²) × 板厚` 核对结果，并输出两份 STEP。脚本在 7.0.1 发布后添加，需从[当前源码](https://github.com/zhangtianruiwork-droid/WAO-CAD/archive/refs/heads/main.zip)单独获取。
+**[保存两版并核对修改历史 →](docs/first-part.md#安装板建模)**　[PowerShell 7 示例](examples/mounting_plate.ps1)会建立独立工作区，用 `(80 × 50 − 4 × π × 3²) × 板厚` 核对结果，并输出两份 STEP。脚本已包含在 Windows 安装包的 `examples` 目录。
 
 ### 特征参数速查
 
@@ -463,7 +469,7 @@ $preview.report.step | Select-Object valid, faces, volume_mm3
 | `pattern` 阵列 | 直线步距 `dx, dy` 或圆周中心 `cx, cy`，数量包括原始特征 | [双列鳍片](examples/heat-sink.json) |
 | `fillet` 圆角 | 半径 `radius`，边组可选 `vertical`、`top`、`bottom` 等 | [夹座底板](examples/split-clamp.json) |
 
-普通工作台零件从 `add` 开始。每一步都要改变体积，同时保持单个有效实体。7.0.1 支持 1–32 个特征，展开后最多 64 次操作，阵列数量为 2–32。坐标单位为毫米，角度单位为度。用 `studio_describe` 可查询完整规则，包括草图、制造特征和曲面选项。
+普通工作台零件从 `add` 开始。每一步都要改变体积，同时保持单个有效实体。7.0.2 支持 1–32 个特征，展开后最多 64 次操作，阵列数量为 2–32。坐标单位为毫米，角度单位为度。用 `studio_describe` 可查询完整规则，包括草图、制造特征和曲面选项。
 
 ## 用一道改孔任务验证结果
 
@@ -576,7 +582,7 @@ $hub.features | Format-Table name, op, shape
 if (!$server.HasExited) { Stop-Process -InputObject $server }
 ```
 
-该服务可写，请只在本机使用。最后一行会停止示例进程。工具调用使用 `application/json`。7.0.1 的 `/api/*` 请求体上限为 1 MiB。[HTTP 实现](src/http.rs) · [OpenAPI 目录](src/catalog.rs)
+该服务可写，请只在本机使用。最后一行会停止示例进程。工具调用使用 `application/json`。7.0.2 的 `/api/*` 请求体上限为 1 MiB。[HTTP 实现](src/http.rs) · [OpenAPI 目录](src/catalog.rs)
 
 ### 设计数据保存在哪里
 
@@ -606,7 +612,7 @@ if (!$server.HasExited) { Stop-Process -InputObject $server }
 - **[SLDASM 装配](ASSEMBLY7.md)**　展开嵌套实例，平移刚性组，求解支持的基准面配合。柔性子装配和任意旋转尚不能写回。
 - **[SLDDRW 工程图](DRAWING7.md)**　刷新指定板件的正视图、俯视图和已有双向或对称公差。其他标注和缩略图可能仍保留旧值。
 
-[验收说明](ACCEPTANCE.md) 分别列出 [7.0.1 结果](docs/validation/wao-7.0.1.json)、[7.0.0 记录](docs/validation/wao-7.0.0.json)与早期[隔离 Windows 测试](docs/validation/final-evidence.json)。体积一致无法单独证明设计意图完整保留，也无法保证任意文件无损往返。WAO CAD 与 Dassault Systèmes 无关联。
+[验收说明](ACCEPTANCE.md) 分别列出 [7.0.2 双语及发布验证](docs/validation/wao-7.0.2.json)、[7.0.1 结果](docs/validation/wao-7.0.1.json)、[7.0.0 记录](docs/validation/wao-7.0.0.json)与早期[隔离 Windows 测试](docs/validation/final-evidence.json)。体积一致无法单独证明设计意图完整保留，也无法保证任意文件无损往返。WAO CAD 与 Dassault Systèmes 无关联。
 
 ## 技术架构
 
@@ -627,7 +633,7 @@ if (!$server.HasExited) { Stop-Process -InputObject $server }
 | 读取已有设计 | [原生格式](NATIVE.md) · [嵌套装配](ASSEMBLY7.md) · [关联图纸](DRAWING7.md) | [独立读取引擎](independent/src) |
 | 集成 AI 助手 | [MCP 接入](docs/agents.zh-CN.md) · [53 个工具速查](docs/tool-reference.md) | [工具定义](src/policy.rt) · [协议测试](tools/test_assist.py) |
 
-桌面界面和大部分专项手册目前采用简体中文。入门教程、智能体接入流程和工具索引均提供中英文说明。
+11 个桌面工作台均支持中文和英文。大部分专项手册仍以中文为主。入门教程、智能体接入流程和工具索引均提供中英文说明。
 
 ## 从源码构建
 
@@ -641,7 +647,7 @@ if (!$server.HasExited) { Stop-Process -InputObject $server }
 | 可选测试 | 界面测试使用 Node.js 22 及以上版本。`tools/test_release.py` 需要 Python MCP SDK 1.x。 |
 | 构建资源 | 预留数 GB 磁盘空间。优化编译原生文档模块时，建议内存至少为 16 GB。 |
 
-直接使用[安装包](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.1/WAO-CAD-7.0.1-Windows-x64.zip)无需准备开发工具。标准构建不包含可选的 [SOLIDWORKS 桌面适配器](DESKTOP.md)。
+直接使用[安装包](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Windows-x64.zip)无需准备开发工具。标准构建不包含可选的 [SOLIDWORKS 桌面适配器](DESKTOP.md)。
 
 ### 获取源码并编译
 
@@ -690,7 +696,7 @@ python -B -X utf8 tools/test_assist.py $exe
 
 ## 一起完善 WAO CAD
 
-一个能公开的合成零件和一条预期测量值，就能帮助我们定位问题。欢迎使用中文或英文提交 Issue 和 Pull Request。
+**[选择第一项贡献](docs/contribute.md#第一次参与-wao-cad)**　可在线校对一个术语、验证夹座改孔体积，或分享一次只读 MCP 建模记录。每项都附有步骤和验收条件。欢迎使用中文或英文提交 Issue 和 Pull Request。
 
 - **机械设计师**可以[报告可复现的建模问题](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new?template=01-bug.yml)，请附上单位、约束和首次出错的版本。
 - **开发者**可以[为开口夹座补充一次修改和 STEP 回读测试 · #1](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/1)。

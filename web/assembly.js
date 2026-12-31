@@ -24,7 +24,7 @@ let busy=false,changed=false,selected=0,items=[],base=null,name='',plan=null,rep
 let frame=0,timer=null,toastTimer,exploded=false,dirty=false,lastText='',undo=[],redo=[]
 const assets=new Map(),meshFiles=new Map()
 const api=async(op,data={})=>{
- const r=await (await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:JSON.stringify(data)})).json()
+ const r=await (await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:JSON.stringify(data)})).json()
  if(!r.ok)throw Error(r.message||'本机请求失败')
  return r
 }
@@ -136,7 +136,7 @@ function tree(){
  const hits=hitKeys()
  $('#list').innerHTML=items.map((x,i)=>{
   const entry=plan?.order.find(e=>e.seed===i)
-  const title=entry?plan.bom[entry.ref]?.name:x.part
+  const title=Object.hasOwn(core,x.part)?core[x.part]:(entry?plan.bom[entry.ref]?.name:x.part)
   const hit=plan?.order.some(e=>e.seed===i&&hits.has(e.key))
   return `<div class="row ${selected===i?'active':''} ${hidden.has(x.key)?'faded':''} ${hit?'hit':''}">
   <button class="part" data-select="${i}"><b class="partchip" style="background:${esc(x.color||palette[i%palette.length])}"></b><span>${esc(title)} ${x.pattern?' × '+x.pattern.count:''}
@@ -411,7 +411,7 @@ const actions={
  bom(){
   requireFresh()
   modal('物料清单 · 当前草稿','<table><tr><th>组件</th><th>版本</th><th>数量</th><th>单件 mm³</th></tr>'+
-    plan.bom.map(b=>`<tr><td>${esc(b.name)}<br>${esc(b.part)}</td><td>${b.revision}</td><td>${b.count}</td><td>${fmt(b.volume_mm3)}</td></tr>`).join('')+
+    plan.bom.map(b=>`<tr><td>${esc(Object.hasOwn(core,b.part)?core[b.part]:b.name)}<br>${esc(b.part)}</td><td>${b.revision}</td><td>${b.count}</td><td>${fmt(b.volume_mm3)}</td></tr>`).join('')+
     '</table>'+line('实例合计',plan.order.length)+line('累计体积',fmt(plan.bom.reduce((n,b)=>n+b.count*b.volume_mm3,0))+' mm³')+
     '<p>按零件编号及引用版本分组。累计体积包含重叠区域。保存后可导出明细 CSV。</p>')
  },

@@ -6,8 +6,8 @@ Build an **80 × 50 × 8 mm** plate with four **Ø6 mm** through holes. Then thi
 
 ## Run the example
 
-1. On Windows x64, [set up WAO CAD 7.0.1](../BUILD.md#windows-setup-kit). The example runs locally without a separate Python installation, AI account or CAD application.
-2. **The 7.0.1 release ZIP predates this script.** Open [mounting_plate.ps1 on main](https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/mounting_plate.ps1) and choose **Download raw file**. If you already have the current main branch, copy `examples\mounting_plate.ps1` from it instead.
+1. On Windows x64, [set up WAO CAD 7.0.2](../BUILD.md#windows-setup-kit). The example runs locally without a separate Python installation, AI account or CAD application.
+2. Locate [mounting_plate.ps1](../examples/mounting_plate.ps1) under `examples` in the Windows kit or source checkout.
 3. Save the script beside the assembled `WAO-CAD-7.0-x64.exe`. Review the script, open PowerShell 7 in that folder and run the command below.
 
 ```powershell
@@ -55,8 +55,8 @@ Expect `P0002` first with `base = P0001`. The current feature heights are `12, 1
 
 ### 运行示例
 
-1. 在 Windows x64 上[完成 7.0.1 安装](../BUILD.md#windows-setup-kit)。整个示例在本地运行，无需另装 Python、其他 CAD 软件或登录 AI 账号。
-2. **已发布的 7.0.1 压缩包没有这个新增脚本。** 打开 [main 分支的 mounting_plate.ps1](https://github.com/zhangtianruiwork-droid/WAO-CAD/blob/main/examples/mounting_plate.ps1)，选择 **Download raw file** 下载原文件。已有最新 main 分支源码时，也可以直接复制其中的 `examples\mounting_plate.ps1`。
+1. 在 Windows x64 上[完成 7.0.2 安装](../BUILD.md#windows-setup-kit)。整个示例在本地运行，无需另装 Python、其他 CAD 软件或登录 AI 账号。
+2. 在 Windows 安装包或源码的 `examples` 目录中找到 [mounting_plate.ps1](../examples/mounting_plate.ps1)。
 3. 将脚本放到生成的 `WAO-CAD-7.0-x64.exe` 同一目录。检查脚本内容后，在该目录打开 PowerShell 7，执行下面的命令。
 
 ```powershell

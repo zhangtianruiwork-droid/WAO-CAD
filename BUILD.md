@@ -1,8 +1,8 @@
 # Building and installing WAO CAD
 
-Windows x64 · engineering preview 7.0.1
+Windows x64 · engineering preview 7.0.2
 
-The [release kit](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/latest) contains the compiled WAO host, workers, web assets and notices. It lets you build a portable executable locally without installing developer tooling. The desktop UI is in Simplified Chinese.
+The [release kit](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/latest) contains the compiled WAO host, workers, web assets and notices. It lets you build a portable executable locally without installing developer tooling. The desktop UI supports English and Simplified Chinese. Save edits, then select **English** or **中文** in the toolbar. The language preference lives in `ui-language` under `WAO_HOME`, outside the project tree. Delete only that preference file to restore automatic detection. The local HTTP view also accepts `?lang=en` or `?lang=zh` as a one-page preview.
 
 ## Windows setup kit
 
@@ -73,3 +73,11 @@ python -B -X utf8 tools/test_mcp7.py $exe native-examples/v7 target/mcp.json
 ```
 
 `python tools/build.py --with-sw` builds the separate desktop adapter with locally installed SOLIDWORKS interop assemblies and the .NET Framework C# compiler. Use a separate checkout. This option may require additional vendor permissions and is excluded from the public kit. See the [adapter guide](DESKTOP.md) and [validation notes](ACCEPTANCE.md).
+
+## Test the two interface languages
+
+The Rust build compiles the [English catalogs](locales) against the Chinese workbench sources. To check both sets of assets, language persistence, API isolation, and part names across a restart, run the following with Python 3.11+ and Node.js 22+.
+
+```powershell
+python -B -X utf8 tools/test_languages.py dist/WAO-CAD-7.0-x64.exe
+```

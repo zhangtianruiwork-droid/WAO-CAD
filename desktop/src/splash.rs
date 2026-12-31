@@ -121,7 +121,7 @@ unsafe extern "system" fn proc(hwnd: HWND, message: u32, wp: WPARAM, lp: LPARAM)
         label(
             dc,
             block(55, 86),
-            "正在准备本地建模环境…",
+            "Starting CAD…  /  正在启动…",
             scale(14),
             400,
             0x856953,

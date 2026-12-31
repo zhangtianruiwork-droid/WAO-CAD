@@ -12,7 +12,7 @@ const line=(k,v,cls='')=>`<div class="line"><span>${k}</span><b class="${cls}">$
 const block=(title,body,sub='')=>`<div class="block"><div class="sectionhead">${title}<span>${sub}</span></div>${body}</div>`
 const tip=t=>`<p class="tip">${t}</p>`
 const notice=(t,s='')=>`<div class="notice ${s}">${ico(s==='ok'?'CircleCheck':s?'TriangleAlert':'GitBranch')}<div>${esc(t)}</div></div>`
-const api=async(name,body={})=>(await fetch('/api/'+name,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:JSON.stringify(body)})).json()
+const api=async(name,body={})=>(await fetch('/api/'+name,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:JSON.stringify(body)})).json()
 let desc,model,draft,page='model',active='root',pending=false,ctl,toastTimer,zoom=1,proposed=null,dirtyTimer,mode='iso'
 const hidden=new Set(),names={flange:'凸台法兰',sleeve:'翻边轴套',shaft:'横孔转轴'}
 const statuses={interference:'检测到干涉',passed:'几何检查通过',review:'需复核'}

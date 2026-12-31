@@ -6,7 +6,7 @@ dialog.id='assistant';document.body.append(dialog)
 const $=s=>dialog.querySelector(s)
 const el=(s,v)=>{$(s).textContent=v}
 const call=async(op,obj)=>{
- const res=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:JSON.stringify(obj)})
+ const res=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:JSON.stringify(obj)})
  const data=await res.json()
  if(!data.ok)throw Error(data.message||'请求失败')
  return data
@@ -90,7 +90,7 @@ export function openAI(scope,read,apply,first='model') {
   select.onchange()
   hook('生成特征树',async()=>{
    const kind=select.value
-   if(!recipes[kind])return {...(await (await fetch('/samples.json')).json())[Number(kind)],note:'从内置示例派生 · '+names[kind]}
+   if(!recipes[kind])return {...(await (await fetch('/samples.json',{headers:{'X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'}})).json())[Number(kind)],note:'从内置示例派生 · '+names[kind]}
    const data={kind}
    for(const i of box.querySelectorAll('[data-dim]')){if(!Number.isFinite(i.valueAsNumber))throw Error('请输入尺寸');data[i.dataset.dim]=i.valueAsNumber}
    const result=await call('studio_recipe',data)

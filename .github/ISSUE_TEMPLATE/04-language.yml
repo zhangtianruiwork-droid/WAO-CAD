@@ -1,0 +1,35 @@
+name: English or Chinese UI · 界面翻译
+description: Suggest a CAD term or report clipped text in either language.
+title: "[UI] "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One screen and one term are enough. A source-only review is welcome.
+        只需提供一个界面和一个用词，也欢迎直接校对源码。请勿提交客户图纸、完整路径或账号信息。
+  - type: input
+    id: location
+    attributes:
+      label: Workbench and action · 工作台与操作
+      placeholder: Part studio → New → Import STEP
+    validations:
+      required: true
+  - type: input
+    id: wording
+    attributes:
+      label: Current text · 当前文字
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed wording or layout · 建议译法或排版
+      description: Explain the intended engineering meaning or the clipping you see. · 说明工程含义或文字截断位置。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: App version, language and window size · 程序版本、界面语言与窗口大小
+      placeholder: "7.0.2, English, 1280 × 720 or source review"

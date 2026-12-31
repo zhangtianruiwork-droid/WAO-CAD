@@ -59,7 +59,7 @@ const create = (k,id=newId()) => ({id,name:templates[k][1],features:clone(templa
 const record = v => ({id:v.id,name:v.name,features:clone(v.features)})
 const endpoint = (v,file) => '/studio-file/'+encodeURIComponent(v.id)+'/'+encodeURIComponent(v.revision)+'/'+file
 const api = async (name,body={},scope='studio') => {
- const req = await fetch('/api/'+scope+'_'+name,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:key(body)})
+ const req = await fetch('/api/'+scope+'_'+name,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:key(body)})
  const r = await req.json()
  if(!req.ok || !r.ok) throw new Error(r.message || r.code || '工作台请求失败')
  return r
@@ -451,7 +451,7 @@ const actions={
   if(!file.size || file.size>12*1024*1024)throw new Error('文件不能为空，大小不得超过 12 MiB')
   if(conflict())return
   await work('读取 STEP 并检查实体…',async()=>{
-   const response=await fetch('/import-step',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-WAO':'workbench'},body:file})
+   const response=await fetch('/import-step',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:file})
    const result=await response.json()
    if(!response.ok || !result.ok || typeof result.asset!=='string' || !/^[0-9a-f]{64}$/.test(result.asset))
     throw new Error(result.message||'未能导入 STEP，请检查文件格式和实体数量')

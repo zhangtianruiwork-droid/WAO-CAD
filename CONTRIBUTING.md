@@ -6,6 +6,8 @@ Bring a small design problem and a way to measure the result. A sketch with thre
 
 [Report a bug](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new?template=01-bug.yml) · [Report an AI integration issue](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new?template=02-agents.yml) · [Propose a feature](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new?template=03-proposal.yml)
 
+**[Choose a first contribution](docs/contribute.md)** · **[第一次参与](docs/contribute.md#第一次参与-wao-cad)** · [Report a translation or layout problem / 反馈译文](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/new?template=04-language.yml)
+
 ## Start with one change
 
 | Interest | Starting point | A useful contribution |

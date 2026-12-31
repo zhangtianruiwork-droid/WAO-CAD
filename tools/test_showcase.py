@@ -4,9 +4,9 @@ from tempfile import TemporaryDirectory
 import sys, json
 from test_studies import server, api, http
 
-def check(exe):
+def check(exe, query):
     with TemporaryDirectory(prefix='axis-library-') as t, server(exe,Path(t)):
-        code,headers,blob=http('/showcase.js')
+        code,headers,blob=http('/showcase.js'+query)
         assert code==200 and 'javascript' in headers['Content-Type']
         data=json.loads(blob.decode('utf8').split('export const showcase=',1)[1])
         assert len(data['parts'])==7
@@ -29,4 +29,5 @@ def check(exe):
         print('PASS offline showcase, assembly links, STEP readbacks and conflict check.')
 
 if __name__=='__main__':
-    check(Path(sys.argv[1]).resolve())
+    for query in ('', '?ui=en'):
+        check(Path(sys.argv[1]).resolve(), query)

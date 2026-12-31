@@ -26,7 +26,7 @@ const last=()=>key(p)===vision&&preview
 const changed=()=>mod&&key(p)!==key(init)
 const guard=()=>!changed()||confirm('工艺参数尚未保存，确定离开当前设计吗？')
 const api=async(op,data={})=>{
- const r=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:key(data)})
+ const r=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:key(data)})
  const res=await r.json()
  if(!r.ok||!res.ok)throw Error(res.message||res.code||'本机服务没有返回结果')
  return res

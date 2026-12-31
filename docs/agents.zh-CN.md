@@ -23,7 +23,7 @@
 ```
 
 - 首次试验时，将 `WAO_HOME` 指向一个新的可写目录。要和桌面工作台共用项目，请让两个进程使用相同的数据根目录。省略 `env` 时会使用进程已有的环境变量。未设置 `WAO_HOME` 时默认为 `%LOCALAPPDATA%\WAO CAD 7`。
-- 完成 `initialize` 和 `notifications/initialized` 后，检查 `tools/list`。WAO CAD 7.0.1 的只读模式应列出 **36 个工具**，其中有 `cad_studio_preview`，没有 `cad_studio_commit`。首次启动需要解压运行库，请预留时间。
+- 完成 `initialize` 和 `notifications/initialized` 后，检查 `tools/list`。WAO CAD 7.0.2 的只读模式应列出 **36 个工具**，其中有 `cad_studio_preview`，没有 `cad_studio_commit`。首次启动需要解压运行库，请预留时间。
 - 只读模式禁止该 MCP 进程提交设计、恢复版本、录入实测值或新增工程计算归档。程序仍会解压运行库、初始化法兰示例，还可能写入临时文件和审计记录。其他桌面、命令行或 HTTP 进程仍可写入。
 
 **数据边界。** 云端模型或 MCP 客户端可能收到提示词、特征定义、文件路径和工具结果。处理保密项目时，请使用企业批准的本地模型，并核对客户端日志、遥测和权限。可选的 HTTP 服务支持写入，请仅对本机开放。

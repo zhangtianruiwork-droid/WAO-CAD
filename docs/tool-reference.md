@@ -1,4 +1,4 @@
-# WAO CAD 7.0.1 tool reference
+# WAO CAD 7.0.2 tool reference
 
 **53 operations** · **36 in read-only MCP** · [Agent guide](agents.md) · [中文接入指南](agents.zh-CN.md) · [First part / 第一个零件](first-part.md)
 

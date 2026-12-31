@@ -252,7 +252,7 @@ export function openSketch({current,target,report,first,apply}) {
   const generation=++rev
   $('#skBadge').textContent='正在求解…'
   try{
-   const res=await fetch('/api/studio_solve',{method:'POST',headers:{'X-WAO':'workbench','Content-Type':'application/json'},body:JSON.stringify({sketch:s})})
+   const res=await fetch('/api/studio_solve',{method:'POST',headers:{'X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh','Content-Type':'application/json'},body:JSON.stringify({sketch:s})})
    const answer=await res.json()
    if(generation!==rev||!dialog.open)return false
    last=answer

@@ -27,7 +27,7 @@ fn endpoint(body: &V) -> Result<url::Url> {
     Ok(u)
 }
 
-pub fn generate(app: &App, b: &V) -> Result<V> {
+pub fn generate(app: &App, b: &V, english: bool) -> Result<V> {
     let url = endpoint(b)?;
     let key = b["key"].as_str().unwrap_or("").trim();
     let model = b["model"].as_str().unwrap_or("").trim();
@@ -49,15 +49,16 @@ pub fn generate(app: &App, b: &V) -> Result<V> {
     }
     let is_part = b["scope"] == "studio";
     let project = b["scope"] == "engineering";
-    let plan = json!({"drawing":{"title":"1..30 chars","tolerance":"optional only when requested 0.001..5 mm","finish":"up to 24 chars","hidden":"boolean","note":"up to 96 chars"},"process":{"suggestions":"array of 1..8 brief Chinese setup / inspection suggestions, max 160 chars each","note":"up to 120 chars"},"material":["steel","aluminum","stainless","abs"]});
+    let language = if english { "English" } else { "Chinese" };
+    let plan = json!({"drawing":{"title":"1..30 chars","tolerance":"optional only when requested 0.001..5 mm","finish":"up to 24 chars","hidden":"boolean","note":"up to 96 chars"},"process":{"suggestions":format!("array of 1..8 brief {language} setup / inspection suggestions, max 160 chars each"),"note":"up to 120 chars"},"material":["steel","aluminum","stainless","abs"]});
     let (instructions, schema) = if project {
-        ("Return JSON {material,drawing,process}. Use the supplied exact geometry and design intent. Preserve engineering units. Do not invent tolerances, measured values or material specifications. Use the user's selected material unless asked to change it. Include both drawing options and a reviewable process outline in Chinese. No code, G-code or Markdown.",&plan)
+        ("Return JSON {material,drawing,process}. Use the supplied exact geometry and design intent. Preserve engineering units. Do not invent tolerances, measured values or material specifications. Use the user's selected material unless asked to change it. Include both drawing options and a reviewable process outline. No code, G-code or Markdown.",&plan)
     } else if is_part {
         ("Return a single JSON object with name (up to 64 chars) and the COMPLETE ordered features array for one connected solid. Preserve unrelated features when modifying. No id or revision, no Markdown.",&app.grammar)
     } else {
         ("Return one JSON object containing only changes, a sparse object with changed flange parameter keys. No formulas. Material is steel, aluminum or stainless. No Markdown.",&app.desc["schema"])
     };
-    let sys=format!("You are a parametric mechanical CAD designer. All dimensions mm. Never execute commands. {instructions} Grammar: {schema}");
+    let sys=format!("You are a parametric mechanical CAD designer. All dimensions mm. Never execute commands. {instructions} Write new text in {language} unless asked otherwise. Keep existing names as provided. Grammar: {schema}");
     let user = json!({"instruction":prompt,"design":b["design"]}).to_string();
     let cfg = Agent::config_builder()
         .max_redirects(0)

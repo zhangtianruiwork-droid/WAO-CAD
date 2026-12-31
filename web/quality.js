@@ -13,7 +13,7 @@ const kind=()=>mode==='post'?'cam':'drawing'
 const date=x=>new Date(x).toLocaleString('zh-CN',{hour12:false})
 function status(s,bad=false){$('status').textContent=s;$('status').className=bad?'bad':''}
 async function call(op,args={}){
- const r=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench'},body:JSON.stringify(args)})
+ const r=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json','X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh'},body:JSON.stringify(args)})
  const v=await r.json();if(!v.ok)throw Error(v.message||v.code||'请求错误');return v
 }
 async function work(fn){

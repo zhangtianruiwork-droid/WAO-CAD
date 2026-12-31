@@ -12,7 +12,7 @@ async function work(fn){
  finally{busy=false;document.body.classList.remove('busy')}
 }
 async function api(op,args={},headers={}){
- const res=await fetch(op.startsWith('/')?op:'/api/native_'+op,{method:'POST',headers:{'X-WAO':'workbench','Content-Type':args instanceof File?'application/octet-stream':'application/json',...headers},body:args instanceof File?args:JSON.stringify(args)})
+ const res=await fetch(op.startsWith('/')?op:'/api/native_'+op,{method:'POST',headers:{'X-WAO':'workbench','X-WAO-Language':document.documentElement?.lang||'zh','Content-Type':args instanceof File?'application/octet-stream':'application/json',...headers},body:args instanceof File?args:JSON.stringify(args)})
  const v=await res.json()
  if(!v.ok)throw Error(v.message||v.code||'操作失败')
  return v
