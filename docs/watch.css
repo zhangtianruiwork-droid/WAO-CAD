@@ -71,7 +71,9 @@ figcaption { position: relative; gap: 20px; min-height: 60px; font-size: 14px; l
 h2 { font-size: 24px; line-height: 1.25; font-weight: 620; letter-spacing: -.025em }
 .more p { max-width: 62ch; color: #c1d2e2; margin-top: 11px }
 :lang(zh) .more p { max-width: 36em; line-height: 1.8 }
-.compare { margin-top: 10px; min-height: 36px; color: #ff955c; font-size: 15px }
+.sample-actions { display: flex; flex-wrap: wrap; align-items: center; margin-top: 10px; gap: 2px 22px; font-size: 15px }
+.sample-actions a { min-height: 40px }
+.compare { color: #ff955c }
 .links { font-size: 14px }
 .primary { width: 100%; justify-content: center; padding: 13px; background: var(--orange); color: #0c1823; border-radius: 6px; font-size: 15px; font-weight: 650 }
 .primary:hover { color: #071522; background: #ff995f }

@@ -4,6 +4,12 @@
 
 Pick one task. A reproducible result or a small pull request is welcome in English or Chinese. Use public examples only.
 
+## [#3 · Try a two-file geometry check](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/3)
+
+**Any STEP-capable solid modeler or OpenSCAD** · [Watch the edit](https://zhangtianruiwork-droid.github.io/WAO-CAD/watch.html?lang=en) · [Get the two STEP files](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Pulley-Example.zip)
+
+Open each pulley in your usual CAD tool. Record the solid count, validity and volume in mm³. Subtract the eight-hole volume from the six-hole volume. Does it match **6,355.442 mm³**? [Reply in #3](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/3) with your software version and method, including any import failure. For OpenSCAD, the issue gives a smaller annular part to construct and measure at different tessellations. Either test works without installing WAO CAD.
+
 ## Review one English label · Browser only
 
 1. Find `爆炸视图` in [the assembly toolbar](../web/assembly.html) and [the English catalog](../locales/assembly.json). Check whether **Exploded view** accurately describes the control.
@@ -36,6 +42,12 @@ Use [the local configuration](agents.md) with `--mcp-readonly` and a new `WAO_HO
 ## 第一次参与 WAO CAD
 
 任选一项，用中文或英文提交可复现实测记录或小型 PR。只使用公开样件。提交前请阅读[贡献指南](../CONTRIBUTING.md)。
+
+### [#3 · 用你常用的 CAD 复测带轮](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/3)
+
+**支持 STEP 的实体建模软件或 OpenSCAD** · [观看中文实录](https://zhangtianruiwork-droid.github.io/WAO-CAD/watch.html?lang=zh) · [下载两份 STEP 样件](https://github.com/zhangtianruiwork-droid/WAO-CAD/releases/download/v7.0.2/WAO-CAD-7.0.2-Pulley-Example.zip)
+
+分别打开两个版本，记录实体数量、有效性和体积。用六孔版本减去八孔版本，看看结果是否接近 **6,355.442 mm³**。欢迎在 [#3](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/3) 留下软件版本、测量方法和结果，导入失败也值得记录。如果使用 OpenSCAD，可按帖中尺寸独立建立环形腹板，比较不同细分数下的体积差。两种方式都无需安装 WAO CAD。
 
 ### 校对一个英文术语 · 只需浏览器
 

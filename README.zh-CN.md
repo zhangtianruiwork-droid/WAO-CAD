@@ -139,6 +139,8 @@ $preview.report.step | Select-Object valid, faces, volume_mm3
 
 **[在线切换六孔和八孔并下载两版特征 JSON →](https://zhangtianruiwork-droid.github.io/WAO-CAD/?lang=zh#pulley)**
 
+**[用自己的 CAD 复测两份 STEP，在 #3 分享结果](https://github.com/zhangtianruiwork-droid/WAO-CAD/issues/3)** · 无需安装 WAO CAD，提交一次导入记录就能参与。
+
 <details>
 <summary><strong>在 PowerShell 中复现实测数据</strong></summary>
 
